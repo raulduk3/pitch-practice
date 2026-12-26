@@ -4,7 +4,7 @@ These instructions apply to every contributor, human or automated. `CONTRIBUTING
 
 ## Source control
 
-Source control tier: 2 (see repos.conf). Find the tier with `raspy-loop tier <path>` before you change a file.
+Source control tier: 1 (see repos.conf). Find the tier with `raspy-loop tier <path>` before you change a file.
 
 | Command | Use |
 | --- | --- |
