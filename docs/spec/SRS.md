@@ -6,9 +6,9 @@ This is a requirements specification. It holds no design and no decision.
 
 | Field               | Value                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Product             | Name of the software.                                                                                                                |
-| Target version      | The release this document describes.                                                                                                 |
-| Scope               | What the software covers and what it does not.                                                                                       |
+| Product             | Pitch Practice.                                                                                                                |
+| Target version      | Unscheduled.                                                                                                 |
+| Scope               | Local vocal practice and note accuracy. The display is future scope.                                                                                       |
 | Authority           | This document decides what the software does. Where code and this document disagree, one is wrong; say which, with evidence.         |
 | Companion documents | [SDD.md](SDD.md) states how each requirement is met.                                                                                 |
 | Change control      | Only the owner's word changes a sentence. A change edits the exact lines. Git records the change. No decision record is written.     |
@@ -45,4 +45,40 @@ Example, not part of the specification:
 
 ## 1. System requirements
 
-No system requirements yet. The first changes that the owner accepts add them here.
+**VP-01.** The system MUST let a singer practice a local song and measure pitch accuracy for each lead note.
+<!-- id: SYS-VP-01 -->
+
+## 2. Song practice
+<!-- section: SRS-2 | sys: SYS-VP-01 -->
+
+**PR-01.** The system MUST separate a local song into vocals and accompaniment and save both tracks and the pitch analysis locally for repeat practice.
+<!-- id: SRS-PR-01 | sdd: SDD-1.1.1 | gap: #1 -->
+
+- Verified by: Reopen a complete song and confirm that neither separation nor analysis repeats.
+
+**PR-02.** The system MUST identify lead notes and preserve the original pitch curve, slides, vibrato and tuning.
+<!-- id: SRS-PR-02 | sdd: SDD-1.1.2 | gap: #1 -->
+
+- Verified by: Compare a solo glide and a duet with known pitches and mark uncertain intervals for review.
+
+**PR-03.** The singer MUST be able to hear the uncorrected microphone with either the original mix or the accompaniment through headphones.
+<!-- id: SRS-PR-03 | sdd: SDD-1.1.3 | gap: #1 -->
+
+- Verified by: Switch to accompaniment mid-note and verify uninterrupted playback and identical scores for identical microphone input.
+
+**PR-04.** The system MUST compare live pitch with the original voice at the same song time after compensation for device delay.
+<!-- id: SRS-PR-04 | sdd: SDD-1.1.4 | gap: #1 -->
+
+- Verified by: Inject a known delay, check alignment at both ends of a song and measure the time to the first pitch result.
+
+**PR-05.** For each note, the system MUST report median signed error, mean absolute error and the percentage of reliable target time within an adjustable tolerance.
+<!-- id: SRS-PR-05 | sdd: SDD-1.1.5 | gap: #1 -->
+
+- Behavior: The default tolerance is ±25 cents.
+
+- Verified by: Against 440 Hz, check 440 Hz (100%), 880 Hz (+1200 cents, 0%) and half silence after a correct half (50%).
+
+**PR-06.** The future display MUST show target notes, the original pitch curve and the live voice together with pitch, error, level and confidence.
+<!-- id: SRS-PR-06 | sdd: SDD-1.1.6 | gap: #1 -->
+
+- Verified by: Check that a known sharp input appears above the reference at the same time marker.

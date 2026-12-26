@@ -1,0 +1,108 @@
+{
+  "schema": "raspy/task@1",
+  "id": 1,
+  "title": "Test Pitch Coach for reuse",
+  "kind": "research",
+  "goal": "G-1",
+  "state": "ready",
+  "created": "2026-12-26",
+  "depends_on": [],
+  "refs": [
+    {
+      "type": "spec",
+      "id": "SRS-PR-01"
+    },
+    {
+      "type": "spec",
+      "id": "SDD-1.1.1"
+    },
+    {
+      "type": "spec",
+      "id": "SRS-PR-02"
+    },
+    {
+      "type": "spec",
+      "id": "SDD-1.1.2"
+    },
+    {
+      "type": "spec",
+      "id": "SRS-PR-03"
+    },
+    {
+      "type": "spec",
+      "id": "SDD-1.1.3"
+    },
+    {
+      "type": "spec",
+      "id": "SRS-PR-04"
+    },
+    {
+      "type": "spec",
+      "id": "SDD-1.1.4"
+    },
+    {
+      "type": "spec",
+      "id": "SRS-PR-05"
+    },
+    {
+      "type": "spec",
+      "id": "SDD-1.1.5"
+    },
+    {
+      "type": "spec",
+      "id": "SRS-PR-06"
+    },
+    {
+      "type": "spec",
+      "id": "SDD-1.1.6"
+    }
+  ],
+  "brief": "Test the existing song mode with wired headphones and local audio supplied by the user or original test tones. Start with a short clip, then a complete song and a duet. Compare an accurate take with one deliberately sharp note. Test the existing product only. Do not build a UI or copy code. Stop if the product meets all needs. Otherwise identify only the missing functions.",
+  "work": {
+    "sources": [
+      "https://pitch-coach.pages.dev/",
+      "https://github.com/zacharyfmarion/pitch-coach"
+    ],
+    "questions": [
+      "Which requirements pass in song mode, independently of exercise mode?",
+      "What limits apply to local processing, browser support, WebGPU and song duration?",
+      "Which components can we use directly or adapt under verified code and model licenses?"
+    ],
+    "deliverable": {
+      "format": "json",
+      "path": "docs/research/pitch-coach.json"
+    }
+  },
+  "acceptance": [
+    {
+      "by": "artifact",
+      "statement": "The report records the tested version, environment, inputs and repeatable steps.",
+      "path": "docs/research/pitch-coach.json"
+    },
+    {
+      "by": "artifact",
+      "statement": "Each requirement has a pass, fail or untested result with evidence or a specific blocker.",
+      "path": "docs/research/pitch-coach.json"
+    },
+    {
+      "by": "artifact",
+      "statement": "The report compares measured note errors and scores with the specified tone and silence cases.",
+      "path": "docs/research/pitch-coach.json"
+    },
+    {
+      "by": "artifact",
+      "statement": "The report records delay, drift, separation quality and the effect of vocal mute.",
+      "path": "docs/research/pitch-coach.json"
+    },
+    {
+      "by": "artifact",
+      "statement": "The report cites license evidence and treats uncertain reuse rights as unresolved.",
+      "path": "docs/research/pitch-coach.json"
+    },
+    {
+      "by": "artifact",
+      "statement": "The report counts supported requirements and recommends direct use, adaptation or replacement for each component.",
+      "path": "docs/research/pitch-coach.json"
+    }
+  ]
+}
