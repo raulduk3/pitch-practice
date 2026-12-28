@@ -4,16 +4,16 @@ These instructions apply to every contributor, human or automated. `CONTRIBUTING
 
 ## Source control
 
-Source control tier: 1 (see repos.conf). Find the tier with `raspy-loop tier <path>` before you change a file.
+Source control tier: 1 (see repos.conf). Find the tier with `raspy-implement tier <path>` before you change a file.
 
 | Command | Use |
 | --- | --- |
-| `raspy-loop tier <path>` | Print the tier of a repository. |
-| `raspy-loop start <repo> <type/slug>` | Start the goal branch (tiers 2 and 3). |
-| `raspy-loop go <repo>` | Give each ready task to a worker slot. |
-| `raspy-loop fold <repo> <N>` | Join a finished task into the goal branch. |
-| `raspy-loop land <repo>` | Land the goal. The owner runs this command. |
-| `raspy-loop tidy <repo>` | List merged refs and old worktrees to remove. |
+| `raspy-implement tier <path>` | Print the tier of a repository. |
+| `raspy-implement start <repo> <type/slug>` | Start the goal branch (tiers 2 and 3). |
+| `raspy-implement go <repo>` | Give each ready task to a worker slot. |
+| `raspy-implement fold <repo> <N>` | Join a finished task into the goal branch. |
+| `raspy-implement land <repo>` | Land the goal. The owner runs this command. |
+| `raspy-implement tidy <repo>` | List merged refs and old worktrees to remove. |
 
 ## Build and test
 
