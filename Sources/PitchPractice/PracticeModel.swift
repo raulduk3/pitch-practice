@@ -64,6 +64,8 @@ final class PracticeModel {
     private(set) var latest: ComparisonSample?
     /// The quality of the note in progress. The values of a note stay until the next note starts.
     private(set) var quality: NoteQuality?
+    /// The live cue of the session in progress.
+    private(set) var cue = CueReader()
     private(set) var delay = DeviceDelay()
     private(set) var rows: [NoteRow] = []
     private(set) var message: String?
@@ -212,6 +214,7 @@ final class PracticeModel {
         rows = []
         latest = nil
         quality = nil
+        cue = CueReader(toleranceCents: Double(toleranceCents), rate: engine.playbackRate)
         result = nil
         delay = engine.delay
         refresh()
@@ -263,6 +266,7 @@ final class PracticeModel {
         songTime = snapshot.songTime
         latest = snapshot.latest ?? latest
         delay = engine.delay
+        for sample in engine.samples(from: cue.sampleCount) { cue.add(sample) }
         if let analysis {
             quality = NoteQuality.inProgress(
                 notes: analysis.notes,

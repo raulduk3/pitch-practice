@@ -295,3 +295,70 @@ private func settingsModel(stored: Int? = nil, engines: Engines = Engines(), sav
     model.stop()
     #expect(model.result?.settings == PracticeSettings(transposeSemitones: -2, tempoPercent: 50))
 }
+
+/// The song is one tone of 220 Hz. The singer sings it flat, sharp or in tolerance.
+@MainActor
+@Test(arguments: [(-60.0, Cue.higher, 100), (60, .lower, 100), (0, .good, 100), (-60, .higher, 50)])
+func practiceGivesTheCueOfTheVoiceAndKeepsTheCentsForTheScores(cents: Double, cue: Cue, tempo: Int) async throws {
+    let microphone = SentMicrophone()
+    var engines: [PracticeEngine] = []
+    let model = PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
+        load: { _ in toneMaterial() },
+        permission: { true },
+        makeEngine: {
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: microphone, output: .offline, toleranceCents: $1)
+            engines.append(engine)
+            return engine
+        }
+    ))
+    await model.load()
+    model.setTempo(tempo)
+    await model.start()
+    #expect(model.cue.cue == nil)
+
+    let hz = 220 * pow(2, cents / 1200)
+    try sing(engines[0], microphone: microphone, hz: hz, blocks: 0..<12)
+    model.refresh()
+    #expect(model.state == .playing)
+    #expect(model.cue.cue == cue)
+    #expect(NoteDisplayArea(model: model).content(at: Date()).help?.cue == cue)
+
+    model.stop()
+    #expect(model.state == .finished)
+    #expect(abs(try #require(model.rows.first?.score?.medianSignedCents) - cents) < 5)
+    let after = try #require(NoteDisplayArea(model: model).content(at: Date()).help)
+    #expect(after.cue == nil)
+}
+
+/// Two tones of one song, 220 Hz and three semitones above it.
+@MainActor
+@Test func practiceShowsTheNextNoteInTheKeyThatTheSingerSet() async throws {
+    let engines = Engines()
+    let notes = [Note(start: 0, end: 1, hz: 220, uncertain: false), Note(start: 1, end: 2, hz: Semitone.hz(60), uncertain: false)]
+    let samples = (0..<200).map { PitchSample(time: Double($0) / 100, hz: $0 < 100 ? 220 : Semitone.hz(60), confidence: 0.9) }
+    let model = PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
+        load: { _ in PracticeMaterial(audio: material().audio, analysis: Analysis(interval: 0.01, samples: samples, notes: notes)) },
+        permission: { true },
+        makeEngine: {
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SilentMicrophone(), output: .offline, toleranceCents: $1)
+            engines.made.append(engine)
+            return engine
+        }
+    ))
+    await model.load()
+    model.setTransposition(-5)
+    #expect(model.phrases.map { $0.notes.map { Int($0.semitone.rounded()) } } == [[52, 55]])
+    let area = NoteDisplayArea(model: model)
+    #expect(try #require(area.content(at: Date()).help).next == nil)
+
+    await model.start()
+    _ = try engines.made[0].render(frameCount: 22_050)
+    model.pause()
+    #expect(area.content(at: Date()).help?.next == NextNote(semitones: 3))
+
+    model.sectionLoop.setStart(0)
+    model.sectionLoop.setEnd(1)
+    model.sectionLoop.toggleRepeat()
+    #expect(try #require(area.content(at: Date()).help).next == nil)
+    model.stop()
+}
