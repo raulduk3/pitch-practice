@@ -316,8 +316,16 @@ private func sharp(_ cents: Double) -> Double { 220 * pow(2, cents / 1200) }
     try practice.sing(sharp(60), blocks: 5)
     #expect(try help().cue == .lower)
 
+    // A pause shows no cue. After it, the voice needs the time of a first cue again.
     model.pause()
+    #expect(try help().cue == nil)
+    model.resume()
+    try practice.sing(sharp(60), blocks: 2)
+    #expect(try help().cue == nil)
+    try practice.sing(sharp(60), blocks: 3)
     #expect(try help().cue == .lower)
+
+    model.pause()
     model.move(to: 4.5)
     #expect(try help().cue == nil)
     #expect(try help().next == NextNote(semitones: 5))

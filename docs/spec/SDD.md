@@ -324,7 +324,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Round the difference of the two pitches to a semitone. Do not use the difference of the two note names, which can be one semitone more.
 - Show the next note from 1 s before its start, but not before the start of the current note. Show nothing when this time is less than 0.5 s.
 - The result depends on the song time only and has no state, so a move in the song needs no reset. During a drag, use the place of the drag.
-- Clear the cue at a move, also in a pause where no new sample comes. Show no cue during a drag.
+- Clear the cue at a move and at each refresh in a pause. Show no cue during a drag.
 - Draw the next note as a filled label with the color of the target notes, at a fixed place at the top of the plot next to the time marker. The cue is an outlined label at the voice and stays below that place.
 - VoiceOver says the word of the cue in place of the error, then the next note with its semitones and its direction.
 - Select the target of the tone in the core module: the first certain bar of the phrases that ends after the time at the marker.

@@ -86,8 +86,8 @@ public struct CueReader: Sendable, Equatable {
         differsSince = nil
     }
 
-    /// Call at a move in the song, so that the cue of the old place goes away before the next sample comes.
-    public mutating func moved() {
+    /// Call at a move in the song and in a pause, so that the old cue goes away before the next sample comes.
+    public mutating func reset() {
         clear()
         lastTime = nil
     }

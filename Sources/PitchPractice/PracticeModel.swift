@@ -264,7 +264,7 @@ final class PracticeModel {
 
     private func clearLiveValues() {
         samplesBeforeMove = cue.sampleCount
-        cue.moved()
+        cue.reset()
         latest = nil
         quality = nil
     }
@@ -352,6 +352,7 @@ final class PracticeModel {
         if snapshot.sampleCount > samplesBeforeMove { latest = snapshot.latest }
         delay = engine.delay
         for sample in engine.samples(from: cue.sampleCount) { cue.add(sample) }
+        if state == .paused { cue.reset() }
         if let analysis {
             quality = NoteQuality.inProgress(
                 notes: analysis.notes,

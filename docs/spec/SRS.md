@@ -185,7 +185,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The arrow of the cue shows the direction to go. In practice, no other mark at the voice has an arrow.
 - Behavior: A voice that is 1000 cents or more from the original gets the cue "octave higher" or "octave lower". Its error in the scores does not change.
 - Behavior: A cue stays for 0.6 s or more before a different cue replaces it. This time is real time at each tempo.
-- Behavior: The cue goes away after 0.3 s with no voice or with no original pitch, and at a move in the song.
+- Behavior: The cue goes away after 0.3 s with no voice or with no original pitch, at a move in the song and at a pause. After a pause, the cue starts new.
 - Behavior: Before a target note comes, an arrow and a number show its direction and its distance in semitones from the current note. In a stop, the distance is from the last note.
 - Behavior: The distance is in the key that the singer set. A note on the same rounded semitone has the word "same" and no arrow.
 - Behavior: The next note shows 1 s of real time before it comes. It has its own place, form and the word "next", so that it does not look like the cue.
