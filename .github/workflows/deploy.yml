@@ -32,6 +32,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # A tag on a commit that is not on main must not become a public release.
+      - name: Refuse a tag that is not on main
+        if: github.ref_type == 'tag'
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::The commit of the tag $GITHUB_REF_NAME is not on main. No release is made."
+            exit 1
+          fi
+
       - name: Test
         run: swift test
 
