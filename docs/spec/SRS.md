@@ -149,7 +149,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The length and the rate of the vibrato are in real time, also at a lower tempo. A note that the singer holds for 2 s shows 2 s.
 - Behavior: The strength is the mean level in dBFS and its steadiness. The steadiness is the standard deviation of the level in dB.
 - Behavior: The vibrato is its rate in Hz and its extent in cents, or none. The extent is half of the distance between the top and the bottom of the cycle.
-- Behavior: During practice, the values of the target note in progress are next to the note, the error, the level and the confidence. They stay until the next target note starts or the singer moves in the song.
+- Behavior: During practice, the values of the target note in progress are next to the note, the live cue, the level and the confidence. They stay until the next target note starts or the singer moves in the song.
 - Behavior: After a session, the note table shows the values of each note, also for each pass of a section. The takes view shows them for each note of two takes.
 - Behavior: In the range check, the values of the last held note show during each step. The result keeps the values of the lowest and of the highest note. They do not change which note is reliable.
 - Behavior: The values come from the samples that a take holds. A take that the program saved before this requirement gives the values with no change of its file.
@@ -172,6 +172,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The display follows a drag. The song plays on and goes to the new place at the end of the drag.
 - Behavior: The space bar starts, pauses and continues the song. The right arrow key goes to the start of the next phrase.
 - Behavior: The left arrow key goes to the start of the phrase in progress. In the first second of a phrase, it goes to the start of the phrase before it.
+- Behavior: Before the first phrase and in its first second, the left arrow key goes to 0:00. After the start of the last phrase, the right arrow key does nothing.
 - Behavior: A move does not end the session. One session stays one take with all its audio, and the playback of the take follows the moves.
 - Behavior: A move to a place outside a repeated section stops the repeat. A move in the section keeps it.
 - Behavior: A start begins at the current place. A stop keeps the place. A start at the end of the song begins at 0:00.
@@ -180,9 +181,9 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Verified by: Move forward and back with a known voice and a known delay, also in another key at a lower tempo, and confirm the alignment of the comparison.
 - Verified by: Play a take of a session with two moves and confirm that a known tone and the voice stay aligned.
 - Limits: A move, a pause, a continue and a start in the middle of the song have a fade of 10 ms, and a listen test judges their sound.
-- Limits: With the keyboard navigation of the system on, a slider, a stepper or a table with the focus keeps the arrow keys, and a button keeps the space bar.
+- Limits: With the keyboard navigation of the system on, a slider or a stepper with the focus keeps the arrow keys, and a button keeps the space bar.
 
-**PR-16.** The system MUST show the singer during practice in which direction to correct the voice and how far the next note is, and MUST play the target note as a tone on request.
+**PR-16.** The system MUST show in which direction to correct the voice and how far the next note is, and play the target note on request.
 <!-- id: SRS-PR-16 | sdd: SDD-1.1.16 -->
 
 - Behavior: The cue is "higher" for a flat voice, "lower" for a sharp voice and "good" for a voice in the tolerance. Each cue has a word and a shape.
