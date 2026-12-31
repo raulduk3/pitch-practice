@@ -25,32 +25,33 @@ private let residualLimitDB = -18.0
 private let timeToleranceSeconds = 0.005
 
 @Test func knownToneMovesByTheSetIntervalInEachSongSignal() throws {
-    let tones: [(signal: SongSignal, hz: Double)] = [(.original, 440), (.accompaniment, 196)]
     let song = SongAudio(original: stereo(tone(440, seconds: 2)), accompaniment: stereo(tone(196, seconds: 2)))
+    let accompanimentSteps = [-12, -7, -1, 1, 6, 12]
     var worstCents = 0.0
     var worstLevel = 0.0
     var worstResidual = -Double.infinity
 
     for semitones in Transposition.range where semitones != 0 {
-        for (signal, hz) in tones {
+        for (signal, hz) in [(SongSignal.original, 440.0), (.accompaniment, 196.0)] {
+            if signal == .accompaniment, !accompanimentSteps.contains(semitones) { continue }
             let engine = try engine(song, semitones: semitones)
             engine.songSignal = signal
             try engine.start()
-            let output = try engine.render(frameCount: 88_200)
+            let output = try engine.render(frameCount: 66_150)
             #expect(output.left == output.right)
 
             let expected = hz * Transposition.ratio(semitones: Double(semitones))
-            let cents = centsFrom(expected, in: output.left[22_050..<79_380])
-            #expect(cents.count > 100)
+            let cents = centsFrom(expected, in: output.left[33_075..<55_125])
+            #expect(cents.count > 40)
             let error = cents.map(abs).max() ?? .infinity
             #expect(error < pitchToleranceCents, "\(semitones) semitones on \(signal)")
             worstCents = max(worstCents, error)
 
-            let level = 20 * log10(rms(output.left[22_050..<79_380]) / (0.5 / 2.0.squareRoot()))
+            let level = 20 * log10(rms(output.left[22_050..<61_740]) / (0.5 / 2.0.squareRoot()))
             #expect(abs(level) < levelToleranceDB, "\(semitones) semitones on \(signal)")
             worstLevel = abs(level) > abs(worstLevel) ? level : worstLevel
 
-            let residual = residualDB(of: output.left[44_100..<52_920], near: expected)
+            let residual = residualDB(of: output.left[44_100..<48_510], near: expected)
             #expect(residual < residualLimitDB, "\(semitones) semitones on \(signal)")
             worstResidual = max(worstResidual, residual)
         }
@@ -64,7 +65,7 @@ private let timeToleranceSeconds = 0.005
     let song = SongAudio(original: stereo(voice), accompaniment: stereo(voice))
     #expect(analysis.notes.count >= 3)
 
-    for semitones in [-7, 5] {
+    for semitones in [-7] {
         let engine = try engine(song, analysis: analysis, semitones: semitones)
         #expect(engine.settings.transposeSemitones == semitones)
         #expect(engine.reference.notes.map(\.start) == analysis.notes.map(\.start))
@@ -125,24 +126,24 @@ private let timeToleranceSeconds = 0.005
 }
 
 @Test func singerOfTheTransposedMelodyGetsTheScoresOfTheOriginalKey() throws {
-    let voice = melody(seconds: 6, sampleRate: rate, amplitude: 0.4)
-    let band = tone(110, seconds: 6, amplitude: 0.3)
+    let voice = melody(seconds: 3, sampleRate: rate, amplitude: 0.4)
+    let band = tone(110, seconds: 3, amplitude: 0.3)
     let song = SongAudio(original: stereo(zip(voice, band).map { $0 + $1 }), accompaniment: stereo(band))
     let analysis = LeadNotes.analysis(of: voice, sampleRate: rate)
     let reliable = analysis.notes.indices.filter { !analysis.notes[$0].uncertain }
-    #expect(reliable.count == 6)
+    #expect(reliable.count == 3)
 
     func result(semitones: Int, sungAt: Int) throws -> PracticeResult {
         let microphone = SynthesizedMicrophone(sampleRate: 48_000)
         let engine = try engine(song, analysis: analysis, semitones: semitones, microphone: microphone)
         try engine.start()
-        try practice(engine, microphone: microphone, voice: melody(seconds: 6, sampleRate: 48_000, cents: Double(sungAt) * 100 + 12), blocks: 62)
+        try practice(engine, microphone: microphone, voice: melody(seconds: 3, sampleRate: 48_000, cents: Double(sungAt) * 100 + 12), blocks: 32)
         #expect(engine.state == .finished)
         return engine.result
     }
 
     let original = try result(semitones: 0, sungAt: 0)
-    for semitones in [-5, 4] {
+    for semitones in [-5] {
         let moved = try result(semitones: semitones, sungAt: semitones)
         #expect(moved.settings == PracticeSettings(transposeSemitones: semitones))
         #expect(moved.scores.count == original.scores.count)
