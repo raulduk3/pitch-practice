@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 .cache/
+.build/
 build/
 coverage/
 dist/
