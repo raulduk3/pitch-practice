@@ -21,6 +21,19 @@ struct PlaybackControls: View {
                 }
             }
             GridRow {
+                Text("Tempo")
+                HStack(spacing: 12) {
+                    Stepper(
+                        PracticeText.percent(Double(model.tempoPercent)),
+                        value: Binding(get: { model.tempoPercent }, set: { model.setTempo($0) }),
+                        in: Tempo.range,
+                        step: Tempo.step
+                    )
+                    Button("Full Tempo") { model.setTempo(Tempo.range.upperBound) }
+                        .disabled(model.tempoPercent == Tempo.range.upperBound)
+                }
+            }
+            GridRow {
                 Text("")
                 Text("A change during practice starts a new session at the same song time.")
                     .font(.caption)

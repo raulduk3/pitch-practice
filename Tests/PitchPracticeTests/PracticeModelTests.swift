@@ -235,3 +235,34 @@ private func settingsModel(stored: Int? = nil, engines: Engines = Engines(), sav
     model.setTransposition(5)
     #expect(engines.made.count == 3)
 }
+
+@MainActor
+@Test func tempoBelongsToThePracticeAndAChangeStartsANewSessionAtTheSameSongTime() async throws {
+    let engines = Engines()
+    let saved = Saved()
+    let model = settingsModel(stored: -2, engines: engines, saved: saved)
+    await model.load()
+    #expect(model.tempoPercent == 100)
+
+    model.setTempo(20)
+    #expect(model.tempoPercent == 50)
+    model.setTempo(75)
+    #expect(model.settings == PracticeSettings(transposeSemitones: -2, tempoPercent: 75))
+    #expect(saved.values.isEmpty)
+
+    await model.start()
+    #expect(engines.made[0].settings == model.settings)
+    #expect(engines.made[0].playbackRate == 0.75)
+    _ = try engines.made[0].render(frameCount: 88_200)
+    model.refresh()
+    #expect(abs(model.songTime - 1.5) < 1e-9)
+
+    model.setTempo(50)
+    #expect(engines.made.count == 2)
+    #expect(engines.made[1].playbackRate == 0.5)
+    #expect(model.state == .playing)
+    #expect(abs(model.songTime - 1.5) < 1e-9)
+
+    model.stop()
+    #expect(model.result?.settings == PracticeSettings(transposeSemitones: -2, tempoPercent: 50))
+}

@@ -62,6 +62,8 @@ final class PracticeModel {
     private(set) var analysis: Analysis?
     /// The transposition of the song in semitones. `setTransposition` changes it.
     private(set) var transposeSemitones: Int
+    /// The tempo of the practice as a percentage. It belongs to this view and is not saved. `setTempo` changes it.
+    private(set) var tempoPercent = 100
     /// The last complete session. A take is made from it.
     private(set) var result: PracticeResult?
 
@@ -86,7 +88,9 @@ final class PracticeModel {
         transposeSemitones = Transposition.clamped(song.transposeSemitones)
     }
 
-    var settings: PracticeSettings { PracticeSettings(transposeSemitones: transposeSemitones) }
+    var settings: PracticeSettings {
+        PracticeSettings(transposeSemitones: transposeSemitones, tempoPercent: tempoPercent)
+    }
 
     var duration: Double { loaded?.audio.duration ?? song.duration }
     var canStart: Bool { material == .ready && (state == .idle || state == .finished) }
@@ -118,6 +122,14 @@ final class PracticeModel {
         } catch {
             message = "The practice did not start: \(error.localizedDescription)"
         }
+    }
+
+    /// One session has one tempo, so a change during practice ends the session and starts a new one at the same song time.
+    func setTempo(_ percent: Int) {
+        let percent = Tempo.clamped(percent)
+        guard percent != tempoPercent else { return }
+        tempoPercent = percent
+        restartSession()
     }
 
     /// Saves the transposition with the song. One session has one transposition,
