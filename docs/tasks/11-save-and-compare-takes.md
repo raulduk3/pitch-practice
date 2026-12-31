@@ -14,8 +14,8 @@ Add SRS-PR-12 (takes) with its SDD item.
 
 ## Acceptance criteria
 
-- [ ] A take stays after a restart with its audio, curve and scores.
-- [ ] Two takes of one song show together with their scores.
+- [x] A take stays after a restart with its audio, curve and scores.
+- [x] Two takes of one song show together with their scores.
 
 ## Blocked by
 

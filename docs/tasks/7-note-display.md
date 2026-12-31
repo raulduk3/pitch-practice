@@ -14,7 +14,7 @@ Add SRS-PR-08 (note display) with its SDD item.
 
 ## Acceptance criteria
 
-- [ ] A known sharp input shows above its target note at the same time marker.
+- [x] A known sharp input shows above its target note at the same time marker.
 - [ ] The owner reviews the display on the Mac.
 
 ## Blocked by

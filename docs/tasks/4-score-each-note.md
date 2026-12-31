@@ -14,10 +14,10 @@ SRS-PR-05 and SDD-1.1.5: add code and tests, and remove the gap.
 
 ## Acceptance criteria
 
-- [ ] Against 440 Hz, a 440 Hz input scores 100%.
-- [ ] Against 440 Hz, an 880 Hz input reports +1200 cents and scores 0%.
-- [ ] A correct half followed by silence scores 50%.
-- [ ] A note with zero target duration returns no score.
+- [x] Against 440 Hz, a 440 Hz input scores 100%.
+- [x] Against 440 Hz, an 880 Hz input reports +1200 cents and scores 0%.
+- [x] A correct half followed by silence scores 50%.
+- [x] A note with zero target duration returns no score.
 
 ## Blocked by
 

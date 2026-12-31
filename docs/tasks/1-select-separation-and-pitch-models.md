@@ -16,10 +16,10 @@ SRS-PR-01 and SRS-PR-02 with SDD-1.1.1 and SDD-1.1.2. This task changes no item.
 
 ## Acceptance criteria
 
-- [ ] The report records each candidate, its version, the environment, the inputs and repeatable steps.
-- [ ] The report gives the measured run time and separation quality of each candidate for a complete song.
-- [ ] The report compares the measured pitch of known tones and a known glide with their true values.
-- [ ] The report cites license evidence for the code and the model weights of each candidate.
+- [x] The report records each candidate, its version, the environment, the inputs and repeatable steps.
+- [x] The report gives the measured run time and separation quality of each candidate for a complete song.
+- [x] The report compares the measured pitch of known tones and a known glide with their true values.
+- [x] The report cites license evidence for the code and the model weights of each candidate.
 - [ ] The report recommends one separation model and one pitch method, and the owner accepts them.
 
 ## Blocked by

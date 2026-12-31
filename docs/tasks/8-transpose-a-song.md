@@ -14,8 +14,8 @@ Add SRS-PR-09 (transposition) with its SDD item.
 
 ## Acceptance criteria
 
-- [ ] A known tone moves by the set interval in each track and in the targets.
-- [ ] The duration of the song does not change.
+- [x] A known tone moves by the set interval in each track and in the targets.
+- [x] The duration of the song does not change.
 - [ ] The owner hears a transposed song on the Mac and accepts the sound quality.
 
 ## Blocked by

@@ -14,8 +14,8 @@ Add SRS-PR-10 (slow practice) with its SDD item.
 
 ## Acceptance criteria
 
-- [ ] A known tone keeps its pitch at a lower tempo.
-- [ ] The target notes stay aligned with the audio at both ends of a song.
+- [x] A known tone keeps its pitch at a lower tempo.
+- [x] The target notes stay aligned with the audio at both ends of a song.
 
 ## Blocked by
 

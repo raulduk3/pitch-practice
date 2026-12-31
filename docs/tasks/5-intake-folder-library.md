@@ -14,9 +14,9 @@ Add SRS-PR-07 (intake folder) with its SDD item. SRS-PR-01, SRS-PR-02, SDD-1.1.1
 
 ## Acceptance criteria
 
-- [ ] A test clip in the intake folder becomes a complete library entry with no further action.
-- [ ] A second start of the program repeats no separation and no analysis.
-- [ ] A solo glide and a duet with known pitches give the known notes, and uncertain intervals are marked.
+- [x] A test clip in the intake folder becomes a complete library entry with no further action.
+- [x] A second start of the program repeats no separation and no analysis.
+- [x] A solo glide and a duet with known pitches give the known notes, and uncertain intervals are marked.
 
 ## Blocked by
 

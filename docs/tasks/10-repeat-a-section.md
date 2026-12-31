@@ -14,8 +14,8 @@ Add SRS-PR-11 (section loop) with its SDD item.
 
 ## Acceptance criteria
 
-- [ ] A marked section repeats until stop with no gap in playback.
-- [ ] Each pass has its own scores.
+- [x] A marked section repeats until stop with no gap in playback.
+- [x] Each pass has its own scores.
 
 ## Blocked by
 

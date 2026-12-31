@@ -14,8 +14,8 @@ Add SRS-PR-13 (range check) with its SDD item.
 
 ## Acceptance criteria
 
-- [ ] From known low and high input, the program reports the correct range.
-- [ ] For a test song above the range, the program suggests the transposition that puts each note in the range.
+- [x] From known low and high input, the program reports the correct range.
+- [x] For a test song above the range, the program suggests the transposition that puts each note in the range.
 
 ## Blocked by
 

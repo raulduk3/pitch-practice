@@ -14,9 +14,9 @@ The scope line of the SRS: the platform is macOS and the display is in scope. No
 
 ## Acceptance criteria
 
-- [ ] The build command exits 0 and the tests pass on the Mac build machine.
-- [ ] The program opens a window on the Mac.
-- [ ] `scripts/check` passes on the Linux machine.
+- [x] The build command exits 0 and the tests pass on the Mac build machine.
+- [x] The program opens a window on the Mac.
+- [x] `scripts/check` passes on the Linux machine.
 
 ## Blocked by
 
