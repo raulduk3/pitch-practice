@@ -65,14 +65,16 @@ private struct Transport: View {
             .help("\(name) the song. The space bar does the same.")
             .accessibilityLabel(name)
             VStack(alignment: .leading, spacing: 0) {
-                // The space to the right of the stop button is for one more button.
-                Button { model.stop() } label: {
-                    Image(systemName: "stop.fill")
-                        .frame(height: ControlSizes.labelHeight)
+                HStack(spacing: 6) {
+                    Button { model.stop() } label: {
+                        Image(systemName: "stop.fill")
+                            .frame(height: ControlSizes.labelHeight)
+                    }
+                    .disabled(model.state != .playing && model.state != .paused)
+                    .help("Stop the song and show the scores.")
+                    .accessibilityLabel("Stop")
+                    TargetToneButton(model: model)
                 }
-                .disabled(model.state != .playing && model.state != .paused)
-                .help("Stop the song and show the scores.")
-                .accessibilityLabel("Stop")
                 Spacer(minLength: 4)
                 Text("\(PracticeText.time(model.dragTime ?? model.songTime)) / \(PracticeText.time(model.duration))")
                     .monospacedDigit()
@@ -89,6 +91,28 @@ private struct Transport: View {
         case .playing: "Pause"
         case .paused: "Continue"
         }
+    }
+}
+
+/// Plays the target note at the time marker, or the next one. It shows the name of this note.
+private struct TargetToneButton: View {
+    let model: PracticeModel
+
+    var body: some View {
+        let label = model.target.flatMap { NoteLabel(hz: $0.hz) }
+        Button { model.hearTarget() } label: {
+            VStack(spacing: 0) {
+                Image(systemName: "tuningfork")
+                Text(PracticeText.note(label))
+                    .font(.caption)
+                    .lineLimit(1)
+            }
+            .frame(width: 26, height: ControlSizes.labelHeight)
+        }
+        .disabled(label == nil)
+        .help("Hear the note at the time marker, or the next one. Use it before the start or in a pause.")
+        .accessibilityLabel("Hear the note")
+        .accessibilityValue(label?.text ?? "No note")
     }
 }
 

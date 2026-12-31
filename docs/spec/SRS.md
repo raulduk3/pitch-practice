@@ -178,7 +178,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Limits: A move has no cross-fade, and a listen test judges its sound.
 - Limits: With the keyboard navigation of the system on, a slider, a stepper or a table with the focus keeps the arrow keys, and a button keeps the space bar.
 
-**PR-16.** The system MUST show the singer during practice in which direction to correct the voice and how far the next note is.
+**PR-16.** The system MUST show the singer during practice in which direction to correct the voice and how far the next note is, and MUST play the target note as a tone on request.
 <!-- id: SRS-PR-16 | sdd: SDD-1.1.16 -->
 
 - Behavior: The cue is "higher" for a flat voice, "lower" for a sharp voice and "good" for a voice in the tolerance. Each cue has a word and a shape.
@@ -190,11 +190,19 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The distance is in the key that the singer set. A note on the same rounded semitone has the word "same" and no arrow.
 - Behavior: The next note shows 1 s of real time before it comes. It has its own place, form and the word "next", so that it does not look like the cue.
 - Behavior: The cue and the next note do not show before the start and after the stop.
+- Behavior: Before the start, in a pause and after the stop, one button plays the target note at the time marker as a tone. With no target note there, it plays the next one.
+- Behavior: The tone has the pitch of the original voice in the key that the singer set. The button shows the name of the note.
+- Behavior: The button is off while the song plays and after the last note. A start of the song stops the tone.
+- Behavior: The tone does not go into the scores or into the take. It opens no microphone and asks for no permission.
 - Verified by: Give a flat, a sharp and a correct voice at two tempos, and confirm each cue and the error in cents in the scores after the stop.
 - Verified by: Give vibratos from 4 Hz to 8 Hz with an extent from 50 cents to 100 cents, and confirm one cue that does not change.
 - Verified by: Give a voice that corrects its pitch, a rest and a new note, and confirm the new cue in less than 0.4 s when the old cue is older than 0.6 s, and no cue in the rest.
 - Verified by: Give a next note above, below and on the same semitone, a stop and a transposition, and confirm the direction and the distance.
+- Verified by: Play the tone in three keys and confirm its pitch to 1 cent. Compare the scores, the voice file and the timeline of a paused session with and without a tone.
+- Verified by: Confirm that the button is off while the song plays, and that the tone asks for no permission.
 - Limits: The first cue of a voice comes after 0.35 s, so a shorter note after a rest gets no cue.
 - Limits: The cue "good" stays until the voice is 5 cents outside the tolerance, so that a small drift does not change it.
 - Limits: A distance that would show for less than 0.5 s does not show. A run of short notes thus gives no distances.
 - Limits: An uncertain note gives no distance. The first note of the song and a note after the end of a repeated section have none.
+- Limits: An uncertain note gives no tone. With loudspeakers, the microphone of a paused session also records the tone from the air.
+- Limits: The tone has a fixed level. The volume of the music does not change it, and a listen test judges its sound.

@@ -35,6 +35,7 @@ final class PracticeModel {
         /// The second value is the tolerance of the session in cents.
         var makeEngine: @MainActor (PracticeMaterial, Double) throws -> PracticeEngine
         var saveTransposition: @Sendable (Song, Int) throws -> Void = { _, _ in }
+        var makeTonePlayer: @MainActor () throws -> TonePlayer = { try TonePlayer() }
         /// Nil saves no take.
         var takeKeeper: @MainActor (Song) -> TakeKeeper? = { _ in nil }
 
@@ -112,6 +113,8 @@ final class PracticeModel {
     @ObservationIgnored private var loaded: PracticeMaterial?
     @ObservationIgnored private(set) var engine: PracticeEngine?
     @ObservationIgnored private var poll: Task<Void, Never>?
+    /// Nil when no tone sounds, so that nothing holds the audio output.
+    @ObservationIgnored private var tone: TonePlayer?
     /// The count of the comparison samples at the last move. The values of the moment come from the samples after it.
     @ObservationIgnored private var samplesBeforeMove = 0
     /// True while the start waits for the permission, so that a second key does not start a second session.
@@ -221,6 +224,7 @@ final class PracticeModel {
         sectionLoop.attach(to: engine)
         engine.seek(to: sectionLoop.startPlace(time))
         takeKeeper?.begin(engine)
+        tone?.stop()
         try engine.start()
         self.engine = engine
         rows = []
@@ -275,13 +279,40 @@ final class PracticeModel {
     }
 
     func resume() {
+        tone?.stop()
         engine?.resume()
         refresh()
     }
 
     func stop() {
+        tone?.stop()
         engine?.stop()
         refresh()
+    }
+
+    /// The note that `hearTarget` plays. Nil while the song plays, and after the last note.
+    var target: JoinedNote? {
+        state == .playing ? nil : JoinedNote.target(at: heardTime, in: phrases)
+    }
+
+    /// Plays the target note as a tone. It opens no microphone.
+    func hearTarget() {
+        guard let target else { return }
+        message = nil
+        do {
+            if let tone, tone.isPlaying { return try tone.play(hz: target.hz) }
+            tone?.close()
+            let player = try dependencies.makeTonePlayer()
+            try player.play(hz: target.hz)
+            tone = player
+            Task { [weak self] in
+                while player.isPlaying { try? await Task.sleep(for: .milliseconds(50)) }
+                player.close()
+                if self?.tone === player { self?.tone = nil }
+            }
+        } catch {
+            message = "The tone did not play: \(error.localizedDescription)"
+        }
     }
 
     /// Each session that ends becomes a take, when it has a note with a voice.
