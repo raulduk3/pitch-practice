@@ -199,6 +199,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Add an entry only when a check finishes. Keep each entry: one entry is less than 1 kB, so the history has no limit.
 - A file with no `checks` is one range from before the history. Read it as one entry. The next finished check writes the list with that entry first.
 - Read each field that is not a frequency or the date only when it is present. A quality that is not readable is absent, and the entry stays.
+- Only an absent file is an empty history. For a file that is present and is not a range file, refuse the save, keep the file and show a text.
+- An entry that is not readable is not in the history that the program shows. A save keeps that entry and each other field of the file with no change.
 - Compare the nearest semitone of each note. For a song, add the durations of the notes with a clear pitch at each semitone.
 - From each end of the song range, remove the semitones that hold 1 % or less of the note time together.
 - Examine each transposition of the transposition range in the sequence of its size, the downward one first. Use the first that leaves no note time outside the range.

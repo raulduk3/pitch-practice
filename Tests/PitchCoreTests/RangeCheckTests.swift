@@ -281,3 +281,33 @@ private func rangeRoot() -> URL {
     try Data("{\"checks\":[{\"date\":\"2027-01-15T08:00:00Z\",\"highHz\":329.63,\"lowHz\":110,\"lowQuality\":{\"seconds\":2},\"place\":\"home\"}],\"version\":3}".utf8).write(to: file)
     #expect(Library(root: root).rangeHistory() == [old])
 }
+
+@Test func saveKeepsEachEntryOfTheFileAndRefusesAFileThatIsNotARangeFile() throws {
+    let root = rangeRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let file = root.appendingPathComponent("range.json")
+    let next = try #require(VocalRange(lowHz: 98, highHz: 392, date: Date(timeIntervalSince1970: 1_800_086_400)))
+
+    // The second entry has no span, so this version does not read it. The other entries are the history.
+    let invalid = "{\"date\":\"2027-01-12T08:00:00Z\",\"highHz\":110,\"lowHz\":330,\"place\":\"home\"}"
+    try Data("{\"checks\":[{\"date\":\"2027-01-15T08:00:00Z\",\"highHz\":329.63,\"lowHz\":110},\(invalid),{\"date\":\"2027-01-15T08:00:00Z\",\"highHz\":261.63,\"lowHz\":130.81}],\"version\":3}".utf8).write(to: file)
+    let old = Library(root: root).rangeHistory()
+    #expect(old.map(\.lowHz) == [110, 130.81])
+
+    try Library(root: root).save(next)
+    #expect(Library(root: root).rangeHistory() == old + [next])
+    let saved = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? NSDictionary)
+    let checks = try #require(saved["checks"] as? [NSDictionary])
+    try #require(checks.count == 4)
+    #expect(checks[1] == (try JSONSerialization.jsonObject(with: Data(invalid.utf8)) as? NSDictionary))
+    #expect(saved["version"] as? Int == 3)
+
+    for content in ["{\"checks\":[{\"date\":\"2027-01-15T08:00", "[1,2]", "{\"checks\":7}", ""] {
+        let bytes = Data(content.utf8)
+        try bytes.write(to: file)
+        #expect(Library(root: root).rangeHistory().isEmpty)
+        #expect(throws: (any Error).self) { try Library(root: root).save(next) }
+        #expect(try Data(contentsOf: file) == bytes)
+    }
+}

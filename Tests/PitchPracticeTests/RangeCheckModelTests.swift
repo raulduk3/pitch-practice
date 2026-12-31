@@ -147,6 +147,40 @@ private let checkDate = Date(timeIntervalSince1970: 1_800_000_000)
     #expect(Library(root: root).vocalRange() == stored)
 }
 
+@MainActor
+@Test func finishedCheckKeepsARangeFileThatIsNotReadableAndShowsAText() async throws {
+    let root = temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let file = root.appendingPathComponent("range.json")
+    // The file of a history whose end is absent, as after a write that did not complete.
+    let bytes = Data("{\"checks\":[{\"date\":\"2027-01-10T08:00:00Z\",\"highHz\":392,\"lowHz\":98},{\"date\":\"2027-01-11T08:00".utf8)
+    try bytes.write(to: file)
+
+    let microphone = ToneMicrophone()
+    let advice = KeyAdvice(library: Library(root: root))
+    await advice.load(songs: [])
+    #expect(advice.range == nil)
+    let model = RangeCheckModel(advice: advice, dependencies: RangeCheckModel.Dependencies(
+        permission: { true },
+        makeSource: { LivePitchSource(microphone: microphone, output: .offline) },
+        now: { checkDate }
+    ))
+    await model.start()
+    microphone.sing(110)
+    await wait { model.canAdvance }
+    model.advance()
+    microphone.sing(329.63)
+    await wait { model.canAdvance }
+    model.advance()
+
+    #expect(try Data(contentsOf: file) == bytes)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == ["range.json"])
+    #expect(try #require(model.message).hasPrefix("The range was not saved: "))
+    #expect(advice.range == nil)
+    #expect(!microphone.isCapturing)
+}
+
 private final class Clock: @unchecked Sendable {
     var date = checkDate
 }
