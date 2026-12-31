@@ -111,10 +111,13 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 <!-- id: SRS-PR-11 | sdd: SDD-1.1.11 -->
 
 - Behavior: The singer marks the start and the end of the section on the time axis. The playback has no gap at the repeat.
-- Behavior: A pass is one play of the section from its start to its end. Each pass has its own score for each note in the section.
+- Behavior: A pass is one play of the section. Each pass has its own score for each note of the section that played in it.
+- Behavior: A note that did not play in the pass has no score and does not count in the summary. A note that played with no voice counts as 0 %.
+- Behavior: A pass that starts after the start of the section, skips a part or stops before the end shows "Not complete".
 - Behavior: A move in the section stays in the same pass. A move out of the section stops the repeat (SRS-PR-15).
 - Behavior: After the stop of the repeat, the song continues after the end of the section.
 - Verified by: Repeat a section of a known signal three times and confirm no gap, the song time of each pass and different scores for a singer who is sharp in one pass.
+- Verified by: Start a pass at the last note of a section, and move forward in a second pass. Confirm no score for each note that did not play and "Not complete".
 - Limits: A section is 1 s or longer. With no transposition at full tempo, the output at the repeat is exact to the sample. The repeat has no cross-fade, and a listen test judges its sound.
 
 **PR-12.** The system MUST save each take with its audio, pitch curve, scores, transposition and tempo, and show two takes of one song together.

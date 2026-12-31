@@ -178,7 +178,9 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - A voice that arrives after a wrap belongs to the pass before the wrap. The runs give its song time. With the minimum length, it arrives before the pass after the wrap ends.
 - Keep the number of the pass in each comparison sample, because one song time has one sample for each pass.
 - Score each pass from its own samples. Cut each note to the section, and score the part that is in the section.
-- A pass is complete when its voice came to the end of the section.
+- A note played in a pass when the pass has a comparison sample in its time, as in the summary of a take (SDD-1.1.12). Give a note that did not play no score.
+- A pass is complete when its samples fill the section from its start to its end with no gap of more than 0.1 s. A start and a pause can lose less than this.
+- A take keeps the scores of its passes as the program saved them.
 - Keep the passes in the result of the session.
 - The summary of a pass is the mean of the note scores. Each note counts with its duration.
 - Set each mark at the song time that the singer hears. In the settings, move a mark in steps of 0.1 s.

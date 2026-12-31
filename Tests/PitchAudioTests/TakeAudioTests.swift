@@ -233,6 +233,7 @@ func playbackOfATakeAlignsTheVoiceWithTheAccompanimentByTheDeviceDelay(tempo: In
     #expect(take.info.section == section)
     #expect(take.info.passCount == 3)
     #expect(take.passes.map(\.number) == [1, 2, 3])
+    #expect(take.passes.map(\.isComplete) == [true, true, false])
     #expect(take.info.timeline.runs == [
         TakeRun(stream: 0, songTime: 1, plays: true),
         TakeRun(stream: 1.2, songTime: 1, plays: true),

@@ -104,8 +104,7 @@ private func loopPosition(_ section: SongSection) -> (Double) -> SongPosition? {
     let third = result.passes[2].notes.map(\.score)
     let flat = try #require(third[0]?.medianSignedCents)
     #expect(abs(flat + 40) < 1e-6)
-    #expect(third[1]?.medianSignedCents == nil)
-    #expect(third[1]?.percentInTolerance == 0)
+    #expect(third[1] == nil)
 
     // One song time has one sample for each pass, and the number of the pass tells them apart.
     let atOneTime = result.samples.filter { abs($0.time - 1.5) < 1e-9 }
@@ -186,4 +185,30 @@ private func loopPosition(_ section: SongSection) -> (Double) -> SongPosition? {
 
     let empty = ScoreSummary(notes: notes, scores: [nil, nil, nil, nil])
     #expect(empty == ScoreSummary(meanAbsCents: nil, meanSignedCents: nil, percentInTolerance: nil, scoredNotes: 0))
+}
+
+@Test func aNoteThatDidNotPlayInAPassHasNoScoreAndThePassIsNotComplete() throws {
+    let section = try SongSection(start: 1, end: 4)
+    var session = PracticeSession(reference: reference)
+    session.start()
+    let silence = voice(from: 2, to: 3, cents: 0, clock: 17).map { YINFrame(time: $0.time, hz: 0, confidence: 0, rms: 0) }
+    // Pass 1 starts at the third note. Pass 2 goes forward from the first note to the third one. Pass 3 plays each note.
+    session.add(
+        voice(from: 3, to: 4, cents: 0, clock: 12)
+            + voice(from: 1, to: 2, cents: 0, clock: 13) + voice(from: 3, to: 4, cents: 0, clock: 15)
+            + voice(from: 1, to: 2, cents: 0, clock: 16) + silence + voice(from: 3, to: 4, cents: 0, clock: 18),
+        position: loopPosition(section)
+    )
+
+    let passes = session.result.passes
+    #expect(passes.map(\.isComplete) == [false, false, true])
+    let played = passes.map { $0.notes.map { $0.score != nil } }
+    #expect(played == [[false, false, true], [true, false, true], [true, true, true]])
+    #expect(passes.map(\.summary.scoredNotes) == [1, 2, 3])
+    let within = try passes.map { try #require($0.summary.percentInTolerance) }
+    #expect(within[0] > 95)
+    #expect(within[1] > 95)
+    // The second note played with no voice, so it counts.
+    #expect(passes[2].notes[1].score?.percentInTolerance == 0)
+    #expect(abs(within[2] - 66) < 2)
 }

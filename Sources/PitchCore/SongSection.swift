@@ -67,6 +67,7 @@ public struct SectionNoteScore: Codable, Sendable, Equatable {
     public var index: Int
     /// The note with its start and its end inside the section.
     public var note: Note
+    /// Nil when the note did not play in the pass or has no reliable target time.
     public var score: NoteScore?
 
     public init(index: Int, note: Note, score: NoteScore?) {
@@ -80,7 +81,7 @@ public struct SectionPass: Codable, Sendable, Equatable {
     /// From 1, in the sequence of the session. Each comparison sample of the pass holds this number.
     public var number: Int
     public var section: SongSection
-    /// False when the playback left the pass before the end of the section.
+    /// False when the pass started after the start of the section, skipped a part of it or stopped before its end.
     public var isComplete: Bool
     public var notes: [SectionNoteScore]
 

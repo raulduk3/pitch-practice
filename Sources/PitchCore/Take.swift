@@ -227,21 +227,43 @@ extension PracticeResult {
     /// The summary of the notes that the session played: each note that has a comparison sample in its time.
     /// A note after the stop, or outside a repeated section, does not count.
     public func summary(of notes: [Note]) -> ScoreSummary {
-        let times = samples.map(\.time).sorted()
+        let times = PlayedTimes(samples.map(\.time))
         var played: [Note] = []
         var playedScores: [NoteScore?] = []
-        for (note, score) in zip(notes, scores) {
-            var low = 0
-            var high = times.count
-            while low < high {
-                let middle = (low + high) / 2
-                if times[middle] < note.start { low = middle + 1 } else { high = middle }
-            }
-            guard low < times.count, times[low] < note.end else { continue }
+        for (note, score) in zip(notes, scores) where times.contain(note) {
             played.append(note)
             playedScores.append(score)
         }
         return ScoreSummary(notes: played, scores: playedScores)
+    }
+}
+
+/// The song times that played: those of the comparison samples, with a voice or with none.
+struct PlayedTimes {
+    /// The song played through a gap of this time. The pitch detection needs up to 0.1 s of signal at a start and after a pause.
+    private static let maxGap = 0.1
+
+    private let times: [Double]
+
+    init(_ times: [Double]) {
+        self.times = times.sorted()
+    }
+
+    /// True when a part of the note played.
+    func contain(_ note: Note) -> Bool {
+        var low = 0
+        var high = times.count
+        while low < high {
+            let middle = (low + high) / 2
+            if times[middle] < note.start { low = middle + 1 } else { high = middle }
+        }
+        return low < times.count && times[low] < note.end
+    }
+
+    /// True when the section played from its start to its end.
+    func fill(_ section: SongSection) -> Bool {
+        let edges = [section.start] + times + [section.end]
+        return zip(edges, edges.dropFirst()).allSatisfy { $1 - $0 <= Self.maxGap }
     }
 }
 

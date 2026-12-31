@@ -146,7 +146,7 @@ public struct PracticeSession: Sendable {
     /// The count of the passes that have a sample.
     public var passCount: Int { passes.count }
 
-    /// Each pass with the scores of its own samples, for the notes in its section.
+    /// Each pass with the scores of its own samples, for the notes in its section. A note that did not play in the pass has no score.
     public func sectionPasses() -> [SectionPass] {
         guard !passes.isEmpty else { return [] }
         var live = [[PitchSample]](repeating: [], count: passes.count)
@@ -156,12 +156,12 @@ public struct PracticeSession: Sendable {
         return passes.enumerated().map { index, pass in
             let (part, indices) = reference.cut(to: pass.section)
             let scores = NoteScorer.score(reference: part, live: live[index], toleranceCents: toleranceCents)
-            let heardUntil = live[index].map(\.time).max() ?? -.infinity
+            let played = PlayedTimes(live[index].map(\.time))
             return SectionPass(
                 number: index + 1,
                 section: pass.section,
-                isComplete: heardUntil >= pass.section.end - LiveGrid.maxGap,
-                notes: zip(indices, zip(part.notes, scores)).map { SectionNoteScore(index: $0, note: $1.0, score: $1.1) }
+                isComplete: played.fill(pass.section),
+                notes: zip(indices, zip(part.notes, scores)).map { SectionNoteScore(index: $0, note: $1.0, score: played.contain($1.0) ? $1.1 : nil) }
             )
         }
     }
