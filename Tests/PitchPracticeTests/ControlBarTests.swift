@@ -226,7 +226,9 @@ private func longSong() -> PracticeModel {
     let model = session.model
     func press(_ label: String) async throws {
         let (elements, host) = try await elements(of: PracticeView(model: model) {}, size: minimum)
+        try withExtendedLifetime(host) {
             try #require(elements.first { $0.label == label && controlRoles.contains($0.role) }).perform("Press")
+        }
     }
     try await press("Original voice")
     #expect(model.originalVoice.isOn)

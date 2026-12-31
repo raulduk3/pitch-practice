@@ -17,10 +17,6 @@ private func pitch(of samples: ArraySlice<Float>) throws -> Double {
     return Double(crossings.count - 1) * sampleRate / (last - first)
 }
 
-private func largestStep(_ samples: some Collection<Float>) -> Float {
-    zip(samples, samples.dropFirst()).map { abs($1 - $0) }.max() ?? 0
-}
-
 private func rms(_ samples: some Collection<Float>) -> Double {
     sqrt(samples.reduce(0) { $0 + Double($1) * Double($1) } / Double(samples.count))
 }
