@@ -304,7 +304,9 @@ private func longSong() -> PracticeModel {
     let model = session.model
     func perform(_ action: String, _ label: String) async throws {
         let (elements, host) = try await elements(of: SettingsPanel(model: model), size: CGSize(width: 420, height: 300))
+        try withExtendedLifetime(host) {
             try #require(elements.first { $0.label == label && controlRoles.contains($0.role) }).perform(action)
+        }
     }
     try await perform("Increment", "Tolerance")
     #expect(model.toleranceCents == Tolerance.standard + Tolerance.step)

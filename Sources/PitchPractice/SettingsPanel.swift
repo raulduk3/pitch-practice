@@ -60,7 +60,7 @@ struct SettingsPanel: View {
             .frame(width: 72, alignment: .leading)
     }
 
-    private func mark(_ name: String, _ time: Double?, set: @escaping (Double) -> Void) -> some View {
+    private func mark(_ name: String, _ time: Double?, set: @escaping @MainActor (Double) -> Void) -> some View {
         GridRow {
             Text(name)
             Stepper(

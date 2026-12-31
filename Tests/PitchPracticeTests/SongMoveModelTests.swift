@@ -474,6 +474,7 @@ func aRepeatAndANewMarkOfItLeaveNoOldCueAndNoOldValues(isPaused: Bool) async thr
     #expect(keys == [.playPause, .nextPhrase, .nextPhrase])
 }
 
+@MainActor
 @Test func theSongBarMapsAPlaceToItsPointAndBack() {
     let bar = SongBarGeometry(width: 612, duration: 300)
     for time in [0.0, 75, 299, 300] {
