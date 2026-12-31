@@ -213,17 +213,17 @@ func moveInARepeatedSectionStaysInItsPass(tempo: Int) throws {
         if block == back { engine.seek(to: 2) }
     }
     #expect(abs(engine.songTime - 2.5) < 0.2)
-    #expect(engine.passCount == 2)
     let samples = engine.samples()
     #expect(samples.filter { abs($0.time - 2.5) < 0.001 && $0.pass == 1 }.count == 2)
-    #expect(engine.passes.map(\.number) == [1, 2])
-    #expect(engine.passes.map(\.isComplete) == [true, false])
+    let passes = engine.result.passes
+    #expect(passes.map(\.number) == [1, 2])
+    #expect(passes.map(\.isComplete) == [true, false])
 
     engine.stopRepeat()
     engine.seek(to: 3.5)
     try practiceOn(engine, microphone: microphone, from: stop, blocks: 5)
     #expect(abs(engine.songTime - (3.5 + 0.5 * rate)) < 0.2)
-    #expect(engine.passCount == 2)
+    #expect(engine.result.passes.count == 2)
     #expect(try #require(engine.samples().last).pass == nil)
     engine.stop()
 }

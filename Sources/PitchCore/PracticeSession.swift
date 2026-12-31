@@ -143,9 +143,6 @@ public struct PracticeSession: Sendable {
         return passes.count
     }
 
-    /// The count of the passes that have a sample.
-    public var passCount: Int { passes.count }
-
     /// Each pass with the scores of its own samples, for the notes in its section. A note that did not play in the pass has no score.
     public func sectionPasses() -> [SectionPass] {
         guard !passes.isEmpty else { return [] }

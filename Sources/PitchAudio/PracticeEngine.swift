@@ -289,15 +289,6 @@ public final class PracticeEngine: @unchecked Sendable {
         shared.withLock { _ in renderer.clearLoop() }
     }
 
-    /// The count of the passes that have a comparison sample. The last of them can be in progress.
-    public var passCount: Int {
-        shared.withLock { $0.session.passCount }
-    }
-
-    public var passes: [SectionPass] {
-        shared.withLock { $0.session.sectionPasses() }
-    }
-
     /// Opens the microphone and starts the song at the current song time.
     public func start() throws {
         guard shared.withLock({ $0.session.state == .idle }) else { return }

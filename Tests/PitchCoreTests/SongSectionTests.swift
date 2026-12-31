@@ -110,7 +110,6 @@ private func loopPosition(_ section: SongSection) -> (Double) -> SongPosition? {
     let atOneTime = result.samples.filter { abs($0.time - 1.5) < 1e-9 }
     #expect(atOneTime.map(\.pass) == [1, 2, 3])
     #expect(Set(result.samples.compactMap(\.pass)) == [1, 2, 3])
-    #expect(session.passCount == 3)
 
     let decoded = try JSONDecoder().decode(PracticeResult.self, from: JSONEncoder().encode(result))
     #expect(decoded == result)

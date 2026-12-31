@@ -151,7 +151,6 @@ func eachPassHasItsOwnScoresWithALowerTempoAndAnInjectedDelay(tempo: Int, semito
 
     let result = engine.result
     #expect(result.passes.count >= 3)
-    #expect(engine.passes == result.passes)
     for (pass, cents) in zip(result.passes, sharp) {
         #expect(pass.section == section)
         #expect(pass.isComplete)
