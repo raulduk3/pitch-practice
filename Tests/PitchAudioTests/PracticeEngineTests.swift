@@ -17,11 +17,6 @@ private func twoToneSong(seconds: Double = 2) -> (song: SongAudio, vocals: [Floa
     return (SongAudio(vocals: stereo(vocals), accompaniment: stereo(accompaniment)), vocals, accompaniment)
 }
 
-/// The largest change from one sample to the next one.
-private func largestStep(_ samples: [Float]) -> Float {
-    maxDifference(samples.dropFirst(), samples.dropLast())
-}
-
 /// A voiced melody of 6 s as the original voice, with a low tone as the accompaniment.
 private func melodySong() -> (song: SongAudio, analysis: Analysis) {
     let voice = melody(seconds: 6, sampleRate: rate, amplitude: 0.4)
@@ -141,18 +136,19 @@ private func melodySong() -> (song: SongAudio, analysis: Analysis) {
 
     engine.pause()
     #expect(engine.state == .paused)
+    #expect(engine.songTime == 0.1)
     let silence = try engine.render(frameCount: 4410)
-    #expect(silence.left.allSatisfy { $0 == 0 })
+    #expect(silence.left.dropFirst(441).allSatisfy { $0 == 0 })
     #expect(engine.songTime == 0.1)
 
     engine.resume()
     let resumed = try engine.render(frameCount: 4410)
-    #expect(maxDifference(resumed.left, accompaniment[4410..<8820]) < 1e-4)
+    #expect(maxDifference(resumed.left, fadedIn(accompaniment[4410..<8820])) < 1e-4)
 
     engine.seek(to: 1.5)
     #expect(engine.songTime == 1.5)
     let moved = try engine.render(frameCount: 4410)
-    #expect(maxDifference(moved.left, accompaniment[66_150..<70_560]) < 1e-4)
+    #expect(maxDifference(moved.left.dropFirst(441), accompaniment[66_591..<70_560]) < 1e-4)
     #expect(abs(engine.songTime - 1.6) < 1e-9)
 }
 

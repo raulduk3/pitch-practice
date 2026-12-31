@@ -297,3 +297,35 @@ func playbackOfATakeFollowsEachMoveOfTheSession(tempo: Int, semitones: Int) thro
         #expect(abs(voice[index] - band[index]) < 0.005)
     }
 }
+
+@Test func playbackOfATakeMakesNoClickAtAMoveAndAtAPauseAndRepeatsASectionExactly() throws {
+    // Each cut is at a peak of the tone of 100 Hz, and a move goes to the opposite peak.
+    let song = tone(100, seconds: 4)
+    let run = { (stream: Int, frame: Int, plays: Bool) in
+        TakeRun(stream: Double(stream) / sampleRate, songTime: Double(frame) / sampleRate, plays: plays)
+    }
+    let section = try SongSection(start: 44_431 / sampleRate, end: 88_751 / sampleRate)
+    let repeatStart = 88_420 + (88_751 - 44_431)
+    let timeline = TakeTimeline(end: Double(repeatStart + 22_050) / sampleRate, runs: [
+        run(0, 0, true),
+        run(44_210, 100_000, false),
+        run(66_260, 44_210, true),
+        run(88_420, 44_431, true),
+        run(repeatStart, 44_431, true),
+    ])
+    let player = try TakePlayer(
+        accompaniment: stereo(song),
+        voice: stereo([Float](repeating: 0, count: repeatStart + 22_050)),
+        take: TakeInfo(id: "a", date: Date(), section: section, timeline: timeline),
+        output: .offline
+    )
+    try player.start()
+    let output = try player.render(frameCount: repeatStart + 22_050).left
+
+    #expect(largestStep(output[..<repeatStart]) < largestStep(song) + 2 * 0.5 / 441)
+    #expect(output[..<44_210] == song[..<44_210])
+    #expect(output[44_651..<66_260].allSatisfy { $0 == 0 })
+    #expect(Array(output[66_710..<88_420]) == Array(song[44_660..<66_370]))
+    #expect(Array(output[88_870..<repeatStart]) == Array(song[44_881..<88_751]))
+    #expect(Array(output[repeatStart..<(repeatStart + 8820)]) == Array(song[44_431..<53_251]))
+}

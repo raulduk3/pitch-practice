@@ -56,11 +56,12 @@ private func rampSong(seconds: Double) -> (song: SongAudio, frames: [Float]) {
 
     engine.repeatSection(try SongSection(start: 2, end: 3))
     let looped = try engine.render(frameCount: 44_100 + 4410).left
-    #expect(looped == Array(frames[88_200..<132_300]) + Array(frames[88_200..<92_610]))
+    // The move to the section has a fade of 10 ms, and the repeat has none.
+    #expect(looped.dropFirst(450) == (frames[88_200..<132_300] + frames[88_200..<92_610]).dropFirst(450))
 
     engine.repeatSection(try SongSection(start: 0.5, end: 1.5))
     let second = try engine.render(frameCount: 44_100 + 4410).left
-    #expect(second == Array(frames[22_050..<66_150]) + Array(frames[22_050..<26_460]))
+    #expect(second.dropFirst(450) == (frames[22_050..<66_150] + frames[22_050..<26_460]).dropFirst(450))
     #expect(abs(engine.songTime - 0.6) < 1e-9)
 }
 

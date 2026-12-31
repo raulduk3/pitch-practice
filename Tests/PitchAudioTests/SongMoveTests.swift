@@ -170,7 +170,9 @@ func markerStaysAtTheNewPlaceUntilTheOutputSoundsIt(tempo: Int, semitones: Int) 
     #expect(engine.heardTime == 2.5)
     engine.resume()
     let output = try engine.render(frameCount: 4410)
-    #expect(output.left == Array(song.accompaniment.left[110_250..<114_660]))
+    let expected = fadedIn(song.accompaniment.left[110_250..<114_660])
+    #expect(zip(output.left, expected).allSatisfy { abs($0 - $1) < 1e-4 })
+    #expect(output.left.dropFirst(450) == expected.dropFirst(450))
     #expect(abs(engine.songTime - 2.6) < 1e-9)
 }
 
@@ -224,6 +226,69 @@ func moveInARepeatedSectionStaysInItsPass(tempo: Int) throws {
     #expect(engine.passCount == 2)
     #expect(try #require(engine.samples().last).pass == nil)
     engine.stop()
+}
+
+/// A tone of 100 Hz. Its period is 441 frames, so a place with a fraction of the period gives the phase.
+private let slowTone = tone(100, seconds: 4)
+
+private func slowToneEngine() throws -> PracticeEngine {
+    let engine = try PracticeEngine(
+        song: SongAudio(vocals: stereo(slowTone), accompaniment: stereo(slowTone)),
+        analysis: Analysis(interval: 0.01, samples: [], notes: []),
+        microphone: SynthesizedMicrophone(),
+        output: .offline
+    )
+    engine.monitoring.isOn = false
+    return engine
+}
+
+/// The steps of the tone and of a full fade together.
+private let largestStepWithNoClick = largestStep(slowTone) + 2 * 0.5 / 441
+
+@Test func moveDuringPlaybackMakesNoClickAndKeepsTheTimeOfTheNewPlace() throws {
+    let engine = try slowToneEngine()
+    try engine.start()
+    // The output goes from a peak of the tone to its opposite peak.
+    var output = try engine.render(frameCount: 44_210).left
+    let place = 2 * 44_100 + 331
+    engine.seek(to: Double(place) / sampleRate)
+    let moved = try engine.render(frameCount: 4410).left
+    output += moved
+    #expect(largestStep(output) < largestStepWithNoClick)
+    #expect(moved.dropFirst(450) == slowTone[(place + 450)..<(place + 4410)])
+    #expect(engine.timeline.runs == [
+        TakeRun(stream: 0, songTime: 0, plays: true),
+        TakeRun(stream: 44_210 / sampleRate, songTime: Double(place) / sampleRate, plays: true),
+    ])
+}
+
+@Test func movesThatComeBeforeTheEndOfAFadeMakeNoClick() throws {
+    let engine = try slowToneEngine()
+    try engine.start()
+    var output = try engine.render(frameCount: 44_210).left
+    for move in 1...60 {
+        engine.seek(to: (Double(move % 7) * 22_050 + 331 - Double(move % 2) * 220) / sampleRate)
+        output += try engine.render(frameCount: 50 + move).left
+    }
+    output += try engine.render(frameCount: 4410).left
+    #expect(largestStep(output) < largestStepWithNoClick)
+    #expect((output.map(abs).max() ?? 1) <= 0.5001)
+}
+
+@Test func pauseAndContinueMakeNoClickAndKeepTheSongTime() throws {
+    let engine = try slowToneEngine()
+    try engine.start()
+    var output = try engine.render(frameCount: 44_210).left
+    engine.pause()
+    let paused = try engine.render(frameCount: 4410).left
+    #expect(paused.dropFirst(441).allSatisfy { $0 == 0 })
+    #expect(engine.songTime == 44_210 / sampleRate)
+    engine.resume()
+    let resumed = try engine.render(frameCount: 4410).left
+    #expect(resumed.dropFirst(450) == slowTone[(44_210 + 450)..<(44_210 + 4410)])
+    output += paused + resumed
+    #expect(largestStep(output) < largestStepWithNoClick)
+    #expect(engine.timeline.runs.map(\.songTime) == [0, 44_210 / sampleRate, 44_210 / sampleRate])
 }
 
 /// Continues a session with silence at the microphone.
