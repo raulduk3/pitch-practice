@@ -50,9 +50,13 @@ public final class PracticeEngine: @unchecked Sendable {
 
     private let engine = AVAudioEngine()
     private let renderer: SongRenderer
-    /// The one point that carries the song signal only. A time-pitch unit for transposition and tempo
-    /// goes between this mixer and the main mixer, so the microphone route does not pass it.
+    private let clock = OutputClock()
+    /// The one point that carries the song signal only. The time-pitch unit goes between this mixer
+    /// and the main mixer, so the microphone route does not pass it.
     private let songMixer = AVAudioMixerNode()
+    private let timePitch = AVAudioUnitTimePitch()
+    private let format: AVAudioFormat
+    private let analysis: Analysis
     private let monitorMixer = AVAudioMixerNode()
     private let microphone: any MicrophoneSource
     private let output: Output
@@ -77,6 +81,7 @@ public final class PracticeEngine: @unchecked Sendable {
     ) throws {
         let renderer = SongRenderer(song)
         self.renderer = renderer
+        self.analysis = analysis
         duration = song.duration
         self.microphone = microphone
         self.output = output
@@ -86,31 +91,64 @@ public final class PracticeEngine: @unchecked Sendable {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: StereoAudio.sampleRate, channels: 2) else {
             throw PracticeEngineError.renderFailed
         }
+        self.format = format
         if output == .offline {
             try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
         }
-        let songNode = AVAudioSourceNode(format: format) { _, timestamp, frameCount, audioBufferList in
+        let songNode = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
             guard buffers.count == 2, let left = buffers[0].mData, let right = buffers[1].mData else {
                 return kAudioUnitErr_FormatNotSupported
             }
-            let stamp = timestamp.pointee
-            // Offline rendering has no host time. Its clock is the count of rendered frames.
-            let clock = stamp.mFlags.contains(.hostTimeValid)
-                ? AVAudioTime.seconds(forHostTime: stamp.mHostTime)
-                : stamp.mSampleTime / StereoAudio.sampleRate
             renderer.render(
                 frameCount: Int(frameCount),
                 left: left.assumingMemoryBound(to: Float.self),
-                right: right.assumingMemoryBound(to: Float.self),
-                clock: clock
+                right: right.assumingMemoryBound(to: Float.self)
+            )
+            return noErr
+        }
+        let clock = clock
+        let clockNode = AVAudioSourceNode(format: format) { isSilence, timestamp, frameCount, audioBufferList in
+            for buffer in UnsafeMutableAudioBufferListPointer(audioBufferList) {
+                if let data = buffer.mData { memset(data, 0, Int(buffer.mDataByteSize)) }
+            }
+            isSilence.pointee = true
+            let stamp = timestamp.pointee
+            // Offline rendering has no host time. Its clock is the count of rendered frames.
+            clock.tick(
+                clock: stamp.mFlags.contains(.hostTimeValid)
+                    ? AVAudioTime.seconds(forHostTime: stamp.mHostTime)
+                    : stamp.mSampleTime / StereoAudio.sampleRate,
+                frameCount: Int(frameCount)
             )
             return noErr
         }
         engine.attach(songNode)
         engine.attach(songMixer)
+        engine.attach(clockNode)
         engine.connect(songNode, to: songMixer, format: format)
-        engine.connect(songMixer, to: engine.mainMixerNode, format: format)
+        engine.connect(clockNode, to: engine.mainMixerNode, format: format)
+    }
+
+    /// The transposition of the session. Set it before `start`: one session has one transposition, so a later value has no effect.
+    public var settings: PracticeSettings {
+        get { shared.withLock { $0.session.settings } }
+        set {
+            shared.withLock { shared in
+                guard shared.session.state == .idle, newValue != shared.session.settings else { return }
+                shared.session = PracticeSession(
+                    reference: analysis,
+                    delay: shared.session.delay,
+                    toleranceCents: shared.session.toleranceCents,
+                    settings: newValue
+                )
+            }
+        }
+    }
+
+    /// The analysis of the song at the transposition of the session. The comparison and the scores use it.
+    public var reference: Analysis {
+        shared.withLock { $0.session.reference }
     }
 
     public var songSignal: SongSignal {
@@ -137,7 +175,10 @@ public final class PracticeEngine: @unchecked Sendable {
         set { shared.withLock { $0.session.delay.offset = newValue } }
     }
 
-    public var songTime: Double { renderer.songTime }
+    /// The song time that the output sounds.
+    public var songTime: Double {
+        renderer.shownFrame(atStream: Double(clock.frames)) / StereoAudio.sampleRate
+    }
 
     public var state: PracticeState { snapshot.state }
 
@@ -146,7 +187,7 @@ public final class PracticeEngine: @unchecked Sendable {
             finishAtTheEnd(&shared)
             return PracticeSnapshot(
                 state: shared.session.state,
-                songTime: renderer.songTime,
+                songTime: songTime,
                 sampleCount: shared.session.samples.count,
                 latest: shared.session.samples.last
             )
@@ -165,14 +206,26 @@ public final class PracticeEngine: @unchecked Sendable {
     /// Opens the microphone and starts the song at the current song time.
     public func start() throws {
         guard shared.withLock({ $0.session.state == .idle }) else { return }
+        let settings = settings
         if !isWired {
             let node = microphone.attach(to: engine)
-            let format = node.outputFormat(forBus: 0)
-            guard format.sampleRate > 0, format.channelCount > 0 else { throw PracticeEngineError.noMicrophone }
+            let microphoneFormat = node.outputFormat(forBus: 0)
+            guard microphoneFormat.sampleRate > 0, microphoneFormat.channelCount > 0 else {
+                throw PracticeEngineError.noMicrophone
+            }
             engine.attach(monitorMixer)
-            engine.connect(node, to: monitorMixer, format: format)
+            engine.connect(node, to: monitorMixer, format: microphoneFormat)
             engine.connect(monitorMixer, to: engine.mainMixerNode, format: nil)
             monitorMixer.outputVolume = monitoringValue.gain
+            if settings.transposeSemitones == 0 {
+                // The song in its original key does not pass the unit, so its samples do not change.
+                engine.connect(songMixer, to: engine.mainMixerNode, format: format)
+            } else {
+                timePitch.pitch = Float(Transposition.cents(semitones: settings.transposeSemitones))
+                engine.attach(timePitch)
+                engine.connect(songMixer, to: timePitch, format: format)
+                engine.connect(timePitch, to: engine.mainMixerNode, format: format)
+            }
             isWired = true
         }
         engine.prepare()
@@ -180,7 +233,8 @@ public final class PracticeEngine: @unchecked Sendable {
         microphone.startCapture { [weak self] in self?.capture($0) }
 
         let inputLatency = microphone.latency
-        let outputLatency = output == .device ? engine.outputNode.presentationLatency : 0
+        let unitLatency = settings.transposeSemitones == 0 ? 0 : timePitch.latency
+        let outputLatency = (output == .device ? engine.outputNode.presentationLatency : 0) + unitLatency
         shared.withLock { shared in
             shared.session.delay.inputLatency = inputLatency
             shared.session.delay.outputLatency = outputLatency
@@ -239,7 +293,7 @@ public final class PracticeEngine: @unchecked Sendable {
     private func capture(_ buffer: MicrophoneBuffer) {
         microphoneTap?(buffer)
         shared.withLock { shared in
-            guard shared.session.state == .playing, let songTime = renderer.songTime(atClock: buffer.time) else {
+            guard shared.session.state == .playing, let songTime = songTime(atClock: buffer.time) else {
                 shared.tracker?.reset()
                 return
             }
@@ -250,17 +304,23 @@ public final class PracticeEngine: @unchecked Sendable {
                 shared.session.add(frames)
             }
             let heardUntil = songTime + Double(buffer.samples.count) / buffer.sampleRate - shared.session.delay.total
-            if renderer.isAtEnd, heardUntil >= duration {
+            if heardUntil >= duration {
                 shared.session.finish()
             }
         }
     }
 
+    /// The song time that the output sounded at a time of the clock of the engine. Nil when the song did not play there.
+    private func songTime(atClock time: Double) -> Double? {
+        guard let frames = clock.frames(atClock: time), let frame = renderer.songFrame(atStream: frames) else { return nil }
+        return frame / StereoAudio.sampleRate
+    }
+
     /// The voice of the last note arrives after the last frame of the song, later by the device delay.
     /// The microphone ends the session when it gave that voice. This limit ends it when the microphone gives nothing.
     private func finishAtTheEnd(_ shared: inout Shared) {
-        if shared.session.state == .playing, renderer.isAtEnd,
-           renderer.secondsPastEnd > shared.session.delay.total + Self.endGrace {
+        guard shared.session.state == .playing, let frame = renderer.songFrame(atStream: Double(clock.frames)) else { return }
+        if frame / StereoAudio.sampleRate - duration > shared.session.delay.total + Self.endGrace {
             shared.session.finish()
         }
     }

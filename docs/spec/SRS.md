@@ -58,3 +58,10 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 <!-- id: SRS-PR-07 | sdd: SDD-1.1.6 -->
 
 - Verified by: Put a test clip into the intake folder and confirm a complete library entry with no further action.
+
+**PR-09.** The singer MUST be able to transpose the accompaniment, the guide vocal and the target notes together by semitones at the same tempo.
+<!-- id: SRS-PR-09 | sdd: SDD-1.1.9 -->
+
+- Behavior: The range is from 12 semitones down to 12 semitones up. The program saves the transposition with the song, and the scores use the transposed target notes.
+- Verified by: Transpose a known tone and confirm the interval in each song signal and in the target notes, the same duration, and the same scores for a singer in the new key.
+- Limits: The pitch of a transposed tone is correct to 3 cents, its level to 1.5 dB and its time to 5 ms. The owner judges the sound quality of a transposed song by ear.

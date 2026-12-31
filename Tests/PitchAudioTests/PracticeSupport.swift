@@ -92,3 +92,44 @@ func practice(
     }
     return StereoAudio(left: left, right: right)
 }
+
+func rms(_ samples: ArraySlice<Float>) -> Double {
+    sqrt(samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(max(samples.count, 1)))
+}
+
+/// The voiced pitch values of YIN in a part of a signal, as cents from `expected`.
+func centsFrom(_ expected: Double, in samples: ArraySlice<Float>) -> [Double] {
+    YIN(sampleRate: StereoAudio.sampleRate).frames(in: Array(samples)).filter(\.isVoiced).map {
+        Cents.between($0.hz, and: expected)
+    }
+}
+
+/// The first frame from `start` at which the level of a window of 256 frames goes above, or below, half of `amplitude` as RMS.
+func levelCrossing(in samples: [Float], from start: Int = 0, rising: Bool, amplitude: Double = 0.5) -> Int? {
+    let window = 256
+    let limit = amplitude / 2 / 2.0.squareRoot()
+    for position in stride(from: start, to: samples.count - window, by: 8) {
+        let level = rms(samples[position..<(position + window)])
+        if rising ? level > limit : level < limit { return position + window / 2 }
+    }
+    return nil
+}
+
+/// The level in dB, from the level of the signal, of what stays when the best sine near `hz` is taken away.
+/// A pure tone gives a large negative value.
+func residualDB(of samples: ArraySlice<Float>, near hz: Double) -> Double {
+    let signal = samples.map(Double.init)
+    let power = signal.reduce(0) { $0 + $1 * $1 }
+    var best = Double.infinity
+    for step in -20...20 {
+        let omega = 2 * Double.pi * hz * pow(2, Double(step) / 12_000) / StereoAudio.sampleRate
+        var sine = 0.0, cosine = 0.0
+        for (index, value) in signal.enumerated() {
+            sine += value * sin(omega * Double(index))
+            cosine += value * cos(omega * Double(index))
+        }
+        let fitted = 2 * (sine * sine + cosine * cosine) / Double(signal.count)
+        best = min(best, max(power - fitted, 1e-12))
+    }
+    return 10 * log10(best / power)
+}

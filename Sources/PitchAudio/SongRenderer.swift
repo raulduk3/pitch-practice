@@ -1,8 +1,8 @@
 import Foundation
 import Synchronization
 
-/// Gives the song signal from one frame position. That position is the one playback clock:
-/// both song signals are read at it, so a change of the signal cannot move the song time.
+/// Gives the song signal from one frame position. Both song signals are read at it,
+/// so a change of the signal cannot move the song time.
 /// `render` runs on the audio thread: it takes no lock and makes no allocation.
 final class SongRenderer: @unchecked Sendable {
     /// 10 ms. A change of the signal with no cross-fade gives a click.
@@ -18,12 +18,47 @@ final class SongRenderer: @unchecked Sendable {
     /// 0 is the original mix and 1 is the accompaniment. Only `render` uses it.
     private var blend: Float = 0
 
-    /// The clock time and the frame position at the start of the last render. A sequence lock keeps them one pair.
-    private let anchorSequence = Atomic<Int>(0)
-    private let anchorClock = Atomic<UInt64>(0)
-    private let anchorFrame = Atomic<Int>(0)
-    private let anchorAdvances = Atomic<Bool>(false)
-    private let framesPastEnd = Atomic<Int>(0)
+    /// The count of the frames that `render` gave, song and silence. A time-pitch unit takes frames
+    /// before the output sounds them, so the output sounds an earlier index of this stream.
+    private let stream = Atomic<Int>(0)
+    private let jumped = Atomic<Bool>(true)
+    /// Only `render` uses these two.
+    private var expectedStart = 0
+    private var wasPlaying = false
+
+    /// A run is a part of the stream in which the song position does not jump and the play state does not change.
+    /// The last two runs stay, because the output can still sound the run before the current one.
+    private struct Run {
+        var stream = 0
+        var frame = 0
+        var plays = false
+    }
+
+    private final class RunCell: Sendable {
+        let stream = Atomic<Int>(0)
+        let frame = Atomic<Int>(0)
+        let plays = Atomic<Bool>(false)
+
+        var run: Run {
+            get {
+                Run(
+                    stream: stream.load(ordering: .sequentiallyConsistent),
+                    frame: frame.load(ordering: .sequentiallyConsistent),
+                    plays: plays.load(ordering: .sequentiallyConsistent)
+                )
+            }
+            set {
+                stream.store(newValue.stream, ordering: .sequentiallyConsistent)
+                frame.store(newValue.frame, ordering: .sequentiallyConsistent)
+                plays.store(newValue.plays, ordering: .sequentiallyConsistent)
+            }
+        }
+    }
+
+    /// A sequence lock keeps the two runs one pair.
+    private let runSequence = Atomic<Int>(0)
+    private let current = RunCell()
+    private let previous = RunCell()
 
     init(_ song: SongAudio) {
         self.song = song
@@ -47,44 +82,54 @@ final class SongRenderer: @unchecked Sendable {
         get { position.load(ordering: .sequentiallyConsistent) }
         set {
             position.store(min(max(newValue, 0), frameCount), ordering: .sequentiallyConsistent)
-            framesPastEnd.store(0, ordering: .sequentiallyConsistent)
+            jumped.store(true, ordering: .sequentiallyConsistent)
         }
     }
 
-    var songTime: Double { Double(frame) / StereoAudio.sampleRate }
-    var isAtEnd: Bool { frame >= frameCount }
-    /// How long the clock continued after the last frame of the song.
-    var secondsPastEnd: Double { Double(framesPastEnd.load(ordering: .sequentiallyConsistent)) / StereoAudio.sampleRate }
+    /// The song frame at an index of the stream, with a fraction. Nil where the stream holds no playing song.
+    /// After the last frame of the song the value continues, so that a voice which arrives late still gets its song time.
+    func songFrame(atStream index: Double) -> Double? {
+        guard let (current, previous) = runs() else { return nil }
+        let run = index >= Double(current.stream) ? current : previous
+        guard run.plays, index >= Double(run.stream) else { return nil }
+        return Double(run.frame) + index - Double(run.stream)
+    }
 
-    /// The song time that the clock gave to the output at `clock`. Nil when the song did not advance.
-    func songTime(atClock clock: Double) -> Double? {
+    /// The song frame to show for an index of the stream. Where the stream holds no playing song, it is the frame at which the song continues.
+    func shownFrame(atStream index: Double) -> Double {
+        if jumped.load(ordering: .sequentiallyConsistent) { return Double(frame) }
+        guard let (current, _) = runs() else { return Double(frame) }
+        return min(songFrame(atStream: index) ?? Double(current.frame), Double(frameCount))
+    }
+
+    private func runs() -> (current: Run, previous: Run)? {
         while true {
-            let sequence = anchorSequence.load(ordering: .sequentiallyConsistent)
+            let sequence = runSequence.load(ordering: .sequentiallyConsistent)
             guard sequence > 0 else { return nil }
             guard sequence.isMultiple(of: 2) else { continue }
-            let anchor = Double(bitPattern: anchorClock.load(ordering: .sequentiallyConsistent))
-            let frame = anchorFrame.load(ordering: .sequentiallyConsistent)
-            let advances = anchorAdvances.load(ordering: .sequentiallyConsistent)
-            guard anchorSequence.load(ordering: .sequentiallyConsistent) == sequence else { continue }
-            return advances ? Double(frame) / StereoAudio.sampleRate + (clock - anchor) : nil
+            let pair = (current.run, previous.run)
+            guard runSequence.load(ordering: .sequentiallyConsistent) == sequence else { continue }
+            return pair
         }
     }
 
-    func render(frameCount count: Int, left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>, clock: Double) {
+    private func open(_ run: Run) {
+        runSequence.add(1, ordering: .sequentiallyConsistent)
+        previous.run = current.run
+        current.run = run
+        runSequence.add(1, ordering: .sequentiallyConsistent)
+    }
+
+    func render(frameCount count: Int, left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>) {
         let start = position.load(ordering: .sequentiallyConsistent)
         let isPlaying = playing.load(ordering: .sequentiallyConsistent)
         let advances = isPlaying && start < frameCount
 
-        if isPlaying, !advances {
-            // The last pair stays, so that the voice which arrives after the last frame still gets its song time.
-            framesPastEnd.add(count, ordering: .sequentiallyConsistent)
-        } else {
-            anchorSequence.add(1, ordering: .sequentiallyConsistent)
-            anchorClock.store(clock.bitPattern, ordering: .sequentiallyConsistent)
-            anchorFrame.store(start, ordering: .sequentiallyConsistent)
-            anchorAdvances.store(advances, ordering: .sequentiallyConsistent)
-            anchorSequence.add(1, ordering: .sequentiallyConsistent)
+        // The end of the song opens no run: the stream continues as if the song did.
+        if jumped.exchange(false, ordering: .sequentiallyConsistent) || start != expectedStart || isPlaying != wasPlaying {
+            open(Run(stream: stream.load(ordering: .sequentiallyConsistent), frame: start, plays: isPlaying))
         }
+        wasPlaying = isPlaying
 
         let wanted: Float = accompaniment.load(ordering: .sequentiallyConsistent) ? 1 : 0
         if snap.exchange(false, ordering: .sequentiallyConsistent) || !advances {
@@ -117,5 +162,7 @@ final class SongRenderer: @unchecked Sendable {
             // A seek during this render wins: the exchange fails and the new position stays.
             _ = position.compareExchange(expected: start, desired: start + available, ordering: .sequentiallyConsistent)
         }
+        expectedStart = start + available
+        stream.add(count, ordering: .sequentiallyConsistent)
     }
 }

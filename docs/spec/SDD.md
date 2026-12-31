@@ -93,3 +93,15 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Keep the model weights out of the repository and out of each release.
 - When `PITCH_MODEL_DIR` names a folder, use the model in that folder and download nothing.
 - Show the state of the download, and show a clear text when it fails.
+
+#### SDD-1.1.9 Transposition
+<!-- id: SDD-1.1.9 | implements: SRS-PR-09 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine | tests: Tests/PitchAudioTests/TranspositionEngineTests.swift, Tests/PitchCoreTests/TranspositionTests.swift -->
+
+- Move the song signal with one time-pitch unit between the song mixer and the main mixer. The microphone route does not pass the unit.
+- At zero semitones, connect the song mixer to the main mixer with no unit, so that the samples of the song do not change.
+- Multiply each frequency of the analysis by 2 to the power of (semitones / 12). Do not change a time.
+- Keep one transposition for one session. A change during practice ends the session and starts a new session at the same song time.
+- Count the frames of the output with a node that is not behind the unit. The song time is the frame of the song that the output sounds.
+- The unit takes frames before the output sounds them. Keep the last two runs of the song stream to find the frame that sounds.
+- Add the latency that the unit reports to the output latency of the device delay.
+- Save the transposition in the file of the song.
