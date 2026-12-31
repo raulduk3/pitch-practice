@@ -62,11 +62,15 @@ struct SectionPassesView: View {
             HStack(alignment: .top, spacing: 16) {
                 SectionPassTable(passes: loop.passes, selection: $loop.selectedPass)
                 Divider()
-                SectionNoteTable(pass: loop.shownPass)
+                SectionNoteTable(pass: loop.shownPass, qualities: loop.shownQualities)
             }
             VStack(alignment: .leading, spacing: 12) {
                 SectionPassTable(passes: loop.passes, selection: $loop.selectedPass)
-                SectionNoteTable(pass: loop.shownPass)
+                SectionNoteTable(pass: loop.shownPass, qualities: loop.shownQualities)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                SectionPassTable(passes: loop.passes, selection: $loop.selectedPass)
+                SectionNoteTable(pass: loop.shownPass, qualities: loop.shownQualities, isNarrow: true)
             }
         }
     }
@@ -95,6 +99,27 @@ struct SectionPassTable: View {
 
 struct SectionNoteTable: View {
     let pass: SectionPass?
+    /// The quality of each note of the pass. With no value, the table has no column for it.
+    var qualities: [NoteQuality?]?
+    /// The quality of a note goes into a second row below its scores.
+    var isNarrow = false
+
+    static let noteColumns: [PlainTable.Column] = [
+        .init(title: "Note", width: 34),
+        .init(title: "Time", width: 52),
+        .init(title: "Pitch", width: 40),
+        .init(title: "Median error"),
+        .init(title: "Mean error", width: 70),
+        .init(title: "In tolerance", width: 70),
+    ]
+
+    /// The cells of the scores of each note, then the cells of its quality.
+    static func rows(_ pass: SectionPass?, qualities: [NoteQuality?]) -> [PlainTable.Row] {
+        (pass?.notes ?? []).enumerated().map { offset, note in
+            let quality = offset < qualities.count ? QualityText.cells(qualities[offset]) : []
+            return PlainTable.Row(id: note.index, cells: SectionText.noteCells(note) + quality)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -102,17 +127,19 @@ struct SectionNoteTable: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 6)
-            PlainTable(
-                columns: [
-                    .init(title: "Note", width: 34),
-                    .init(title: "Time", width: 52),
-                    .init(title: "Pitch", width: 40),
-                    .init(title: "Median error"),
-                    .init(title: "Mean error", width: 70),
-                    .init(title: "In tolerance", width: 70),
-                ],
-                rows: (pass?.notes ?? []).map { PlainTable.Row(id: $0.index, cells: SectionText.noteCells($0)) }
-            )
+            if let qualities, isNarrow {
+                PlainTable(
+                    columns: QualityText.narrowColumns,
+                    rows: (pass?.notes ?? []).enumerated().flatMap { offset, note in
+                        QualityText.narrowRows(id: note.index, scores: SectionText.noteCells(note), quality: offset < qualities.count ? qualities[offset] : nil)
+                    }
+                )
+            } else {
+                PlainTable(
+                    columns: Self.noteColumns + (qualities == nil ? [] : QualityText.columns),
+                    rows: Self.rows(pass, qualities: qualities ?? [])
+                )
+            }
         }
     }
 }

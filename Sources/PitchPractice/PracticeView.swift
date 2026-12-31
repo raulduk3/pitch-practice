@@ -149,33 +149,35 @@ private struct SoundControls: View {
     }
 }
 
-private struct ScoreList: View {
+/// The scores and the quality of each note of the last session.
+struct ScoreList: View {
     let rows: [NoteRow]
 
     var body: some View {
-        Table(rows) {
-            TableColumn("Note") { row in
-                Text("\(row.id)").monospacedDigit()
-            }
-            .width(40)
-            TableColumn("Time") { row in
-                Text(PracticeText.time(row.note.start)).monospacedDigit()
-            }
-            .width(50)
-            TableColumn("Pitch") { row in
-                Text(PracticeText.note(NoteLabel(hz: row.note.hz)))
-            }
-            .width(50)
-            TableColumn("Median error") { row in
-                Text(PracticeText.scoreRemark(row) ?? PracticeText.cents(row.score?.medianSignedCents)).monospacedDigit()
-            }
-            TableColumn("Mean error") { row in
-                Text(PracticeText.scoreRemark(row) == nil ? PracticeText.cents(row.score?.meanAbsCents) : "").monospacedDigit()
-            }
-            TableColumn("In tolerance") { row in
-                Text(row.note.uncertain ? "" : PracticeText.percent(row.score?.percentInTolerance)).monospacedDigit()
+        ScrollView {
+            ViewThatFits(in: .horizontal) {
+                PlainTable(
+                    columns: SectionNoteTable.noteColumns + QualityText.columns,
+                    rows: rows.map { PlainTable.Row(id: $0.id, cells: Self.scoreCells($0) + QualityText.cells($0.quality)) }
+                )
+                PlainTable(
+                    columns: QualityText.narrowColumns,
+                    rows: rows.flatMap { QualityText.narrowRows(id: $0.id, scores: Self.scoreCells($0), quality: $0.quality) }
+                )
             }
         }
         .frame(minHeight: 160)
+    }
+
+    static func scoreCells(_ row: NoteRow) -> [String] {
+        let remark = PracticeText.scoreRemark(row)
+        return [
+            "\(row.id)",
+            PracticeText.time(row.note.start),
+            PracticeText.note(NoteLabel(hz: row.note.hz)),
+            remark ?? PracticeText.cents(row.score?.medianSignedCents),
+            remark == nil ? PracticeText.cents(row.score?.meanAbsCents) : "",
+            row.note.uncertain ? "" : PracticeText.percent(row.score?.percentInTolerance),
+        ]
     }
 }

@@ -14,11 +14,11 @@ Add SRS-PR-14 (note quality) with its SDD item.
 
 ## Acceptance criteria
 
-- [ ] A synthesized tone of a known length gives that length, and a tone with a break gives the longest run.
-- [ ] A tone with a known level gives that level, and a known level change gives the expected steadiness.
-- [ ] A tone with a known vibrato rate and extent gives both within a stated tolerance, and a steady tone gives no vibrato.
-- [ ] An earlier take file gives the values with no change of the file.
-- [ ] The scores of the earlier tests do not change.
+- [x] A synthesized tone of a known length gives that length, and a tone with a break gives the longest run.
+- [x] A tone with a known level gives that level, and a known level change gives the expected steadiness.
+- [x] A tone with a known vibrato rate and extent gives both within a stated tolerance, and a steady tone gives no vibrato.
+- [x] An earlier take file gives the values with no change of the file.
+- [x] The scores of the earlier tests do not change.
 
 ## Blocked by
 

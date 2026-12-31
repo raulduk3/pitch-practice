@@ -202,3 +202,23 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - The suggestion is one of three cases: the song fits, a transposition fits, or a transposition leaves a stated note time below and above the range.
 - Read the analysis of each ready song one time, off the main thread. Show the suggestion in the library list only when a range is stored.
 - Save an applied suggestion as the transposition of the song.
+
+#### SDD-1.1.14 Note quality
+<!-- id: SDD-1.1.14 | implements: SRS-PR-14 | code: Sources/PitchCore/NoteQuality.swift#NoteQuality, Sources/PitchCore/NoteQuality.swift#VibratoDetector, Sources/PitchPractice/NoteQualityText.swift#QualityText | tests: Tests/PitchCoreTests/NoteQualityTests.swift, Tests/PitchPracticeTests/NoteQualityViewTests.swift -->
+
+- Measure one note from its samples in the sequence of time: the time, the pitch or none, and the level as RMS. The input does not depend on practice.
+- A sample with a pitch is voiced. The voiced time is the count of these samples times the interval of 10 ms.
+- A run continues through two absent samples or fewer. The length of a run is the time from its first to its last sample plus one interval.
+- Change the level of each voiced sample to dBFS, with a floor of -100 dBFS. Report the mean and the standard deviation of these values.
+- Find the vibrato in the longest run. Change its pitch to cents. Give each absent sample the value on the line between its neighbors.
+- Subtract from each value the mean of the 25 values around it. This removes the center of the note, a glide and a slow drift.
+- Do not read 0.12 s at each end of the run. A run of 1 s then holds three cycles of the lowest rate.
+- Correlate the result with itself at each lag to 0.28 s. The first peak after the first negative value is one cycle. A parabola through three lags gives its place.
+- Report no vibrato when the peak is below 0.5, when the rate is outside 3.75 Hz to 8.25 Hz, or when the extent is below 10 cents.
+- The extent is the amplitude of the result at the rate, with a Hann window, divided by the gain of the trend removal at that rate.
+- For the notes of a session or of a take, put each sample at its slot. The last sample of a slot counts, as in the scores. For a pass, use only its samples.
+- Compute the values when the program shows them. A take of 15 minutes needs about 0.14 s in a debug build, so `take.json` gets no new field.
+- The note in progress is the last target note with a clear pitch that starts at or before the last sample. Measure it at each refresh of 50 ms from the last 3000 samples.
+- Show the values of the note in progress in a second line of the readout, at fixed places. Keep the note display below it.
+- Show the values as three columns in each note table. Where the width is too small, show them as a second row below the scores of each note.
+- For two takes, show the values of both takes in one row. Where the width is too small, show one row for each take.
