@@ -205,7 +205,11 @@ final class SongRenderer: @unchecked Sendable {
         // The end of the song opens no run: the stream continues as if the song did.
         if isJump || isPlaying != wasPlaying {
             open(run(stream: streamStart, frame: start, plays: isPlaying))
-            if wasPlaying { cutSignal() }
+            if wasPlaying {
+                cutSignal()
+            } else if isPlaying, start > 0 {
+                fade.start()
+            }
         }
         wasPlaying = isPlaying
 

@@ -262,6 +262,22 @@ private let largestStepWithNoClick = largestStep(slowTone) + 2 * 0.5 / 441
     ])
 }
 
+@Test func startInTheMiddleOfTheSongFadesInAndAStartAtZeroIsExact() throws {
+    // A peak of the tone.
+    let place = 44_210
+    let engine = try slowToneEngine()
+    engine.seek(to: Double(place) / sampleRate)
+    try engine.start()
+    let output = try engine.render(frameCount: 4410).left
+    #expect(largestStep([0] + output) < largestStepWithNoClick)
+    #expect(output.dropFirst(450) == slowTone[(place + 450)..<(place + 4410)])
+    #expect(engine.timeline.runs == [TakeRun(stream: 0, songTime: Double(place) / sampleRate, plays: true)])
+
+    let atZero = try slowToneEngine()
+    try atZero.start()
+    #expect(try atZero.render(frameCount: 4410).left == Array(slowTone[..<4410]))
+}
+
 @Test func movesThatComeBeforeTheEndOfAFadeMakeNoClick() throws {
     let engine = try slowToneEngine()
     try engine.start()

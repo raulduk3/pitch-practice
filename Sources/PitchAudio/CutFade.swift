@@ -1,4 +1,4 @@
-/// Fades out the signal that a move or a pause cuts, while the signal after the cut fades in.
+/// Fades out the signal that a move or a pause cuts, while the signal after the cut fades in. A start in the middle also fades in.
 /// The signal after the cut keeps its time. A cut during a fade adds its tail to the tails before it.
 /// Only one thread uses it after the init. It takes no lock, and only the init makes an allocation.
 final class CutFade: @unchecked Sendable {
@@ -38,6 +38,9 @@ final class CutFade: @unchecked Sendable {
         }
         level = 0
     }
+
+    /// The signal starts after silence.
+    func start() { level = 0 }
 
     /// The next frame of the output. The signal fades in while `plays` is true.
     func next(_ frame: (left: Float, right: Float), plays: Bool) -> (left: Float, right: Float) {

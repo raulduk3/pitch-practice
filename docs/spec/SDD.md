@@ -211,7 +211,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Do not write a piece that arrives after the end of the session. The complete voice file stays.
 - Keep the timeline of the session in the take: each run of the song stream, the time of the first voice sample and the latency of the time-pitch unit.
 - For the playback of a take, play the accompaniment along the timeline through a time-pitch unit with the settings of the take.
-- In that playback, give each move and each pause of the timeline the fades of the session (SDD-1.1.15). The repeat of the section of the take has no fade.
+- In that playback, give the start, each move and each pause of the timeline the fades of the session (SDD-1.1.15). The repeat of the section of the take has no fade.
 - The voice file is real time. Start it earlier than the song by the device delay minus the latency of the unit.
 - The summary of a take counts each note that has a comparison sample in its time. Each note counts with its duration.
 - The summary holds the mean absolute error, the mean signed error and the percentage in tolerance. A note with no voice counts as 0 % in tolerance.
@@ -285,7 +285,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - At a move during playback, fade out the signal of the old place and fade in the signal of the new place. The two fades take the same 10 ms.
 - The run of the new place starts at the first frame of the fade, so a fade changes no song time.
 - A pause fades out in the 10 ms after the held song time, and the song continues at the held song time with a fade in of 10 ms.
-- The start of a session and the repeat of a section have no fade.
+- A session that starts after 0:00 fades in for 10 ms from its first frame, because the signal there can be at a peak.
+- A start at 0:00 and the repeat of a section have no fade.
 - At the cut, put the full tail of the old signal in a buffer with a fixed size. A cut during a fade adds its tail there, so quick moves also make no click. The render call takes no lock and makes no allocation.
 - Do not reset the pitch detection at a move. The runs give each pitch value its song time, so a voice that arrives after the move gets the place before it.
 - Keep the last 64 runs, and copy each new run to the timeline of the take at each piece of the microphone signal and at each refresh.

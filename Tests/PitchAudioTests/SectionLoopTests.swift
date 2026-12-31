@@ -32,10 +32,11 @@ private func rampSong(seconds: Double) -> (song: SongAudio, frames: [Float]) {
 
     // Three passes and a part of the fourth: the frame after the last frame of the section is its first frame.
     let expected = output.indices.map { frames[first + $0 % length] }
-    #expect(output == expected)
+    // The start in the middle of the song has a fade of 10 ms, and the repeat has none.
+    #expect(output.dropFirst(450) == expected.dropFirst(450))
     #expect(output[length - 1] == frames[first + length - 1])
     #expect(output[length] == frames[first])
-    #expect(lap.right + rest.right == expected)
+    #expect(lap.right + rest.right == output)
     #expect(abs(engine.songTime - (1 + 20_000 / sampleRate)) < 1e-9)
     #expect(engine.state == .playing)
 

@@ -192,6 +192,7 @@ private final class TakeSong: @unchecked Sendable {
             self.parts = parts
             end = Int((timeline.end * sampleRate).rounded())
         }
+        if parts[0].plays, parts[0].frame > 0 { fade.start() }
     }
 
     func render(frameCount count: Int, isPlaying: Bool, left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>) {
@@ -203,6 +204,7 @@ private final class TakeSong: @unchecked Sendable {
                     while part + 1 < parts.count, parts[part + 1].stream <= stream {
                         let old = parts[part]
                         part += 1
+                        if !old.plays, parts[part].plays, parts[part].frame > 0 { fade.start() }
                         guard parts[part].isCut else { continue }
                         fade.cut { index in
                             let frame = old.frame + stream - old.stream + index

@@ -330,3 +330,22 @@ func playbackOfATakeFollowsEachMoveOfTheSession(tempo: Int, semitones: Int) thro
     #expect(Array(output[88_870..<repeatStart]) == Array(song[44_881..<88_751]))
     #expect(Array(output[repeatStart..<(repeatStart + 8820)]) == Array(song[44_431..<53_251]))
 }
+
+@Test func playbackOfATakeThatStartsInTheMiddleOfTheSongFadesIn() throws {
+    // A peak of the tone.
+    let place = 44_210
+    let song = tone(100, seconds: 2)
+    let player = try TakePlayer(
+        accompaniment: stereo(song),
+        voice: stereo([Float](repeating: 0, count: 8820)),
+        take: TakeInfo(id: "a", date: Date(), timeline: TakeTimeline(
+            end: 8820 / sampleRate,
+            runs: [TakeRun(stream: 0, songTime: Double(place) / sampleRate, plays: true)]
+        )),
+        output: .offline
+    )
+    try player.start()
+    let output = try player.render(frameCount: 8820).left
+    #expect(largestStep([0] + output) < largestStep(song) + 2 * 0.5 / 441)
+    #expect(output.dropFirst(450) == song[(place + 450)..<(place + 8820)])
+}
