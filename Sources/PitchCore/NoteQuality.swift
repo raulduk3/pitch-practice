@@ -232,7 +232,7 @@ extension ComparisonSample {
 
 extension NoteQuality {
     /// The quality of each note from the samples of a session or of a take, in the sequence of `notes`.
-    /// Where one song time has more than one sample, the last sample counts, as in the scores.
+    /// Where a note has more than one try, the last try counts, as in the scores.
     /// An element is nil when the voice has no pitch in the note.
     /// `rate` is the rate that the song played at, so that the values are in real time.
     public static func ofNotes(
@@ -243,14 +243,12 @@ extension NoteQuality {
     ) -> [NoteQuality?] {
         guard interval > 0 else { return notes.map { _ in nil } }
         let slot = { (time: Double) in Int((time / interval).rounded()) }
-        var bySlot: [Int: VoiceSample] = [:]
-        for sample in samples where sample.time.isFinite {
-            bySlot[slot(sample.time)] = sample.voiceSample
-        }
+        let tries = NoteTries(samples, interval: interval)
         return notes.map { note in
             guard note.start.isFinite, note.end.isFinite else { return nil }
             let slots = slot(note.start)..<max(slot(note.start), slot(note.end))
-            return measure(slots.compactMap { bySlot[$0] }, interval: interval, rate: rate)
+            let lastTry = tries.last(in: slots)
+            return measure(slots.compactMap { lastTry[$0]?.voiceSample }, interval: interval, rate: rate)
         }
     }
 
@@ -268,7 +266,7 @@ extension NoteQuality {
 
     /// The quality of the note in progress: the last note with a clear pitch that starts at or before the last sample.
     /// The values of a note stay after its end until the next such note starts.
-    /// `samples` are the last samples of the session in the sequence of time; they must reach back to the start of the note.
+    /// `samples` are the last samples of the session with no move back (`lastPlay`); they must reach back to the start of the note.
     public static func inProgress(
         notes: [Note],
         samples: some BidirectionalCollection<ComparisonSample>,

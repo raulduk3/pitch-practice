@@ -114,12 +114,3 @@ extension Analysis {
         return (Analysis(interval: interval, samples: inside, notes: notes), indices)
     }
 }
-
-extension Array where Element == ComparisonSample {
-    /// The samples at the end that are in the same pass as the last sample.
-    /// Their times rise, which the samples of two passes together do not.
-    public var lastPass: ArraySlice<ComparisonSample> {
-        guard let pass = last?.pass, let other = lastIndex(where: { $0.pass != pass }) else { return self[...] }
-        return self[(other + 1)...]
-    }
-}

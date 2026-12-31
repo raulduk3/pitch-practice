@@ -39,7 +39,7 @@ struct NoteDisplayArea: View {
         return NoteDisplayContent(
             analysis: model.analysis,
             phrases: model.phrases,
-            live: Array(model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)).lastPass),
+            live: Array(model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)).lastPlay),
             latest: model.latest,
             quality: model.quality,
             // The sound of a song time reaches the ear later by the output latency.

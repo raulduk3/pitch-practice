@@ -184,7 +184,9 @@ private func median(_ values: [Double]) -> Double {
 
     let again = session.add(frames)
     #expect(again.count >= frames.count - 2)
-    #expect(session.scores()[0]?.percentInTolerance ?? 0 > 45)
+    // The move back starts a new try, and that try holds one quarter of the note.
+    let score = session.scores()[0]?.percentInTolerance ?? 0
+    #expect(score > 20 && score < 26)
 }
 
 @Test func trackerGivesTheSameFramesForEachPieceSize() {

@@ -5,6 +5,7 @@ public enum NoteScorer {
 
     /// Returns one element for each note of the reference, in the same sequence.
     /// An element is nil when the note has no reliable target time.
+    /// `live` is in the sequence of the session. A note that has more than one try gets the score of its last try.
     public static func score(
         reference: Analysis,
         live: [PitchSample],
@@ -15,7 +16,7 @@ public enum NoteScorer {
 
         let slot = { (time: Double) in Int((time / interval).rounded()) }
         let targetHz = pitchBySlot(reference.samples, slot: slot)
-        let liveHz = pitchBySlot(live, slot: slot)
+        let tries = NoteTries(live, interval: interval, time: \.time) { pitch($0) != nil }
 
         return reference.notes.map { note in
             guard !note.uncertain else { return nil }
@@ -23,8 +24,9 @@ public enum NoteScorer {
             let targets = slots.compactMap { index in targetHz[index].map { (index, $0) } }
             guard !targets.isEmpty else { return nil }
 
+            let lastTry = tries.last(in: slots)
             let errors = targets.compactMap { index, target in
-                liveHz[index].map { Cents.between($0, and: target) }
+                lastTry[index].flatMap(pitch).map { Cents.between($0, and: target) }
             }
             let within = errors.filter { abs($0) <= toleranceCents }.count
             return NoteScore(
@@ -38,11 +40,15 @@ public enum NoteScorer {
     private static func pitchBySlot(_ samples: [PitchSample], slot: (Double) -> Int) -> [Int: Double] {
         var result: [Int: Double] = [:]
         for sample in samples {
-            if let hz = sample.hz, hz > 0, hz.isFinite, sample.time.isFinite {
+            if let hz = pitch(sample), sample.time.isFinite {
                 result[slot(sample.time)] = hz
             }
         }
         return result
+    }
+
+    private static func pitch(_ sample: PitchSample) -> Double? {
+        sample.hz.flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
     }
 
     private static func median(_ values: [Double]) -> Double? {

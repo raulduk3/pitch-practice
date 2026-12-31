@@ -75,7 +75,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Keep the emitted samples as the result of the session, and score each note from them.
 
 #### SDD-1.1.5 Note accuracy
-<!-- id: SDD-1.1.5 | implements: SRS-PR-05 | code: Sources/PitchCore/NoteScorer.swift#NoteScorer, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/NoteScorerTests.swift, Tests/PitchPracticeTests/TakesTests.swift -->
+<!-- id: SDD-1.1.5 | implements: SRS-PR-05 | code: Sources/PitchCore/NoteScorer.swift#NoteScorer, Sources/PitchCore/NoteTries.swift#NoteTries, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/NoteScorerTests.swift, Tests/PitchCoreTests/NoteTriesTests.swift, Tests/PitchPracticeTests/TakesTests.swift -->
 
 - Use twelve-tone equal temperament with A4 at 440 Hz for labels only.
 - Compute cents as 1200 × log₂(live Hz / reference Hz) without rounding or octave reduction.
@@ -84,6 +84,11 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Divide time within tolerance by reliable target duration, including missed time in the denominator.
 - Exclude rests and uncertain targets.
 - Return no score for zero target duration and no error statistics without valid pairs.
+- Cut the samples of a session into plays: a new play starts where the song time goes back by more than 50 ms. A pause or a move forward starts none.
+- A try is the part of one play that is in the note. It has a voice when 10 % of the slots of the note or more have a pitch.
+- A try is full when 20 % of the slots or less are absent, or three slots or less in a short note.
+- Score the last full try with a voice. With none, score the last try with a voice, and then the last try. Do not mix the samples of two tries.
+- Use the same try for the score, for the quality of the note (SDD-1.1.14) and for the voice curve of a take (SDD-1.1.12). For a pass, use only the samples of the pass.
 - The practice view has one tolerance control with steps of 5 cents. The note display uses the same value for the height of each target bar.
 - Keep one tolerance for one session. A change during practice ends the session and starts a new session at the same song time.
 
@@ -171,7 +176,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Keep the passes in the result of the session.
 - The summary of a pass is the mean of the note scores. Each note counts with its duration.
 - Set each mark at the song time that the singer hears. Move a mark in steps of 0.1 s.
-- Show the section on the note display as a band with a line at each mark. Show the voice of the pass in progress only.
+- Show the section on the note display as a band with a line at each mark. Show the voice of the pass in progress only, from the last move back.
 - Show one line for each pass with its summary, and the notes of the selected pass.
 - Keep the note display at its minimum height. Let the controls and the scores below it scroll when the window is too low.
 
@@ -192,7 +197,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - The summary of a take counts each note that has a comparison sample in its time. Each note counts with its duration.
 - The summary holds the mean absolute error, the mean signed error and the percentage in tolerance. A note with no voice counts as 0 % in tolerance.
 - Put two takes in the sequence of their dates. Show one row for each note with its score in both takes and the change.
-- Show the two voice curves over the target notes in the key of the first take. Move the voice of the second take by the difference of the keys.
+- Show the two voice curves, each with the last try of each note, over the target notes in the key of the first take. Move the voice of the second take by the difference of the keys.
 - Ask for a confirmation before the delete of a take. The delete removes the folder of the take.
 
 #### SDD-1.1.13 Range check
@@ -236,14 +241,14 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - The rate range is 4 Hz to 8 Hz with a tolerance of 0.1 Hz. Report no vibrato when the rate is outside 3.9 Hz to 8.1 Hz, or when the extent is below 10 cents or above 200 cents.
 - The limit of 200 cents is above the extent of a wide vibrato of a trained voice, which is about 150 cents.
 - The extent is the amplitude of the result at the rate, with a Hann window, divided by the gain of the trend removal at that rate.
-- For the notes of a session or of a take, put each sample at its slot. The last sample of a slot counts, as in the scores. For a pass, use only its samples.
+- For the notes of a session or of a take, put each sample at its slot. The last try of a note counts, as in the scores (SDD-1.1.5). For a pass, use only its samples.
 - The slots are on the 10 ms grid of the song. After the slot step, divide each time and the interval by the playback rate. The result is the real interval.
 - The length and the rate of the vibrato are then in real time. At a tempo of 50 %, the real interval is 20 ms.
 - The playback rate is the rate step that the audio plays at, not the percentage of the settings. For a take, it is the rate of its timeline.
 - A take with no rate in its timeline gets the rate step of its tempo, as the playback of the take does.
-- Compute the values when the program shows them. A take of 15 minutes needs about 0.14 s in a debug build, so `take.json` gets no new field.
+- Compute the values when the program shows them. A take of 15 minutes needs about 0.3 s in a debug build, so `take.json` gets no new field.
 - For two takes, compute the values one time when the singer selects the takes. The readout at the time marker reads the values of the full note of the first take.
-- The note in progress is the last target note with a clear pitch that starts at or before the last sample. Measure it at each refresh of 50 ms from the last 3000 samples.
+- The note in progress is the last target note with a clear pitch that starts at or before the last sample. Measure it at each refresh of 50 ms from the last 3000 samples, and only from those after the last move back.
 - In the range check, measure the frames of the run of a held note (SDD-1.1.13) with the same measurement. Each frame of the run has a pitch.
 - Show the values of the last held note of the step. They stay after the end of the note until the next held note.
 - Keep for each end of the range the values of the run that set it, to the end of that run. A run that loses its oldest frames is a new run.

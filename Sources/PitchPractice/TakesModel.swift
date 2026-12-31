@@ -156,8 +156,8 @@ final class TakesModel {
                 comparison: comparison,
                 analysis: moved,
                 phrases: Phrase.phrases(of: moved.notes),
-                first: Self.curve(first.samples),
-                second: Self.curve(second.samples).map { sample in
+                first: first.samples.lastTries(of: analysis.notes, interval: analysis.interval),
+                second: second.samples.lastTries(of: analysis.notes, interval: analysis.interval).map { sample in
                     ComparisonSample(
                         time: sample.time,
                         hz: sample.hz.map { $0 * ratio },
@@ -173,10 +173,5 @@ final class TakesModel {
             pair = nil
             message = "The takes did not open: \(error.localizedDescription)"
         }
-    }
-
-    /// The samples in the sequence of time. Of a take with a repeated section, the last pass.
-    private static func curve(_ samples: [ComparisonSample]) -> [ComparisonSample] {
-        samples.lastPass.sorted { $0.time < $1.time }
     }
 }

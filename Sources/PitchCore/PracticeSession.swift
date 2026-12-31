@@ -164,7 +164,7 @@ public struct PracticeSession: Sendable {
         }
     }
 
-    /// Where one song time has more than one sample, the last sample counts.
+    /// A note that has more than one try gets the score of its last try.
     public func scores() -> [NoteScore?] {
         NoteScorer.score(reference: reference, live: samples.map(\.pitchSample), toleranceCents: toleranceCents)
     }

@@ -266,7 +266,7 @@ final class PracticeModel {
         if let analysis {
             quality = NoteQuality.inProgress(
                 notes: analysis.notes,
-                samples: engine.samples(from: max(snapshot.sampleCount - Self.qualitySamples, 0)).lastPass,
+                samples: engine.samples(from: max(snapshot.sampleCount - Self.qualitySamples, 0)).lastPlay,
                 interval: analysis.interval,
                 rate: engine.playbackRate
             )
