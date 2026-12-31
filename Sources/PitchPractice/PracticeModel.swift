@@ -187,6 +187,8 @@ final class PracticeModel {
         guard semitones != transposeSemitones else { return }
         transposeSemitones = semitones
         analysis = loaded?.analysis.transposed(semitones: Double(semitones))
+        // The last voice was a try of the target in the old key.
+        clearLiveValues()
         do {
             try dependencies.saveTransposition(song, semitones)
         } catch {

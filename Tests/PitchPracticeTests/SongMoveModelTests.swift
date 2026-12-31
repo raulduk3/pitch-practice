@@ -359,6 +359,26 @@ func aRepeatAndANewMarkOfItLeaveNoOldCueAndNoOldValues(isPaused: Bool) async thr
 }
 
 @MainActor
+@Test func aMoveAndANewKeyAfterTheStopLeaveNoOldValuesAndKeepTheScores() async throws {
+    let practice = await Practice()
+    let model = practice.model!
+    for change in [{ model.move(to: 1) }, { model.setTransposition(2) }] {
+        model.move(to: 4)
+        await model.start()
+        try practice.sing(sharp(-60), blocks: 8)
+        model.stop()
+        let rows = model.rows
+        #expect(rows.count == notes.count)
+        #expect(model.latest != nil)
+        #expect(model.quality != nil)
+        change()
+        #expect(model.latest == nil)
+        #expect(model.quality == nil)
+        #expect(model.rows == rows)
+    }
+}
+
+@MainActor
 @Test func aFocusedControlKeepsItsKeysOnlyWithTheKeyboardNavigation() {
     #expect(PlaybackKey(keyCode: 49, modifiers: []) == .playPause)
     #expect(PlaybackKey(keyCode: 123, modifiers: [.function, .numericPad]) == .previousPhrase)
