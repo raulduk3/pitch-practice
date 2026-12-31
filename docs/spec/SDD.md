@@ -211,7 +211,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 <!-- id: SDD-1.1.14 | implements: SRS-PR-14 | code: Sources/PitchCore/NoteQuality.swift#NoteQuality, Sources/PitchCore/NoteQuality.swift#VibratoDetector, Sources/PitchPractice/NoteQualityText.swift#QualityText, Sources/PitchCore/RangeCheck.swift#RangeCheck | tests: Tests/PitchCoreTests/NoteQualityTests.swift, Tests/PitchPracticeTests/NoteQualityViewTests.swift, Tests/PitchCoreTests/RangeCheckTests.swift, Tests/PitchAudioTests/LivePitchSourceTests.swift, Tests/PitchPracticeTests/RangeCheckModelTests.swift -->
 
 - Measure one note from its samples in the sequence of time: the time, the pitch or none, and the level as RMS. The input does not depend on practice.
-- A sample with a pitch is voiced. The voiced time is the count of these samples times the interval of 10 ms.
+- A sample with a pitch is voiced. The voiced time is the count of these samples times the real interval.
 - A run continues through two absent samples or fewer. The length of a run is the time from its first to its last sample plus one interval.
 - Change the level of each voiced sample to dBFS, with a floor of -100 dBFS. Report the mean and the standard deviation of these values.
 - Find the vibrato in the longest run. Change its pitch to cents. Give each absent sample the value on the line between its neighbors.
@@ -221,6 +221,10 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Report no vibrato when the peak is below 0.5, when the rate is outside 3.75 Hz to 8.25 Hz, or when the extent is below 10 cents.
 - The extent is the amplitude of the result at the rate, with a Hann window, divided by the gain of the trend removal at that rate.
 - For the notes of a session or of a take, put each sample at its slot. The last sample of a slot counts, as in the scores. For a pass, use only its samples.
+- The slots are on the 10 ms grid of the song. After the slot step, divide each time and the interval by the playback rate. The result is the real interval.
+- The length and the rate of the vibrato are then in real time. At a tempo of 50 %, the real interval is 20 ms.
+- The playback rate is the rate step that the audio plays at, not the percentage of the settings. For a take, it is the rate of its timeline.
+- A take with no rate in its timeline gets the rate step of its tempo, as the playback of the take does.
 - Compute the values when the program shows them. A take of 15 minutes needs about 0.14 s in a debug build, so `take.json` gets no new field.
 - The note in progress is the last target note with a clear pitch that starts at or before the last sample. Measure it at each refresh of 50 ms from the last 3000 samples.
 - In the range check, measure the frames of the run of a held note (SDD-1.1.13) with the same measurement. Each frame of the run has a pitch.

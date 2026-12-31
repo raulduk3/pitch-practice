@@ -29,6 +29,7 @@ final class SectionLoopModel {
     @ObservationIgnored private var songDuration = Double.infinity
     @ObservationIgnored private var seenPassCount = 0
     @ObservationIgnored private var interval = NoteQuality.interval
+    @ObservationIgnored private var rate = 1.0
 
     var marks: SectionMarks { SectionMarks(start: start, end: end, isRepeating: isRepeating) }
 
@@ -85,6 +86,7 @@ final class SectionLoopModel {
         self.engine = engine
         songDuration = engine.duration
         interval = engine.reference.interval
+        rate = engine.playbackRate
         passes = []
         qualities = []
         selectedPass = nil
@@ -98,12 +100,12 @@ final class SectionLoopModel {
         guard count != seenPassCount else { return }
         seenPassCount = count
         passes = Array(engine.passes.dropLast())
-        qualities = NoteQuality.ofPasses(passes, samples: engine.samples(), interval: interval)
+        qualities = NoteQuality.ofPasses(passes, samples: engine.samples(), interval: interval, rate: rate)
     }
 
     func finish(_ result: PracticeResult) {
         passes = result.passes
-        qualities = NoteQuality.ofPasses(passes, samples: result.samples, interval: interval)
+        qualities = NoteQuality.ofPasses(passes, samples: result.samples, interval: interval, rate: rate)
         engine = nil
     }
 

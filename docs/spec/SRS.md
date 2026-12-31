@@ -122,6 +122,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 
 - Behavior: The values are information only. They do not change a pitch score.
 - Behavior: The length is the time with a pitch in the note, and the longest run with no break.
+- Behavior: The length and the rate of the vibrato are in real time, also at a lower tempo. A note that the singer holds for 2 s shows 2 s.
 - Behavior: The strength is the mean level in dBFS and its steadiness. The steadiness is the standard deviation of the level in dB.
 - Behavior: The vibrato is its rate in Hz and its extent in cents, or none. The extent is half of the distance between the top and the bottom of the cycle.
 - Behavior: During practice, the values of the target note in progress are next to the note, the error, the level and the confidence. They stay until the next target note starts.
@@ -129,6 +130,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: In the range check, the values of the last held note show during each step. The result keeps the values of the lowest and of the highest note. They do not change which note is reliable.
 - Behavior: The values come from the samples that a take holds. A take that the program saved before this requirement gives the values with no change of its file.
 - Verified by: Give a tone of a known length, level and vibrato, and confirm each value. Give a steady tone, a glide, a pitch step and noise, and confirm no vibrato.
+- Verified by: Practice at a tempo of 50 % with a tone of a known length and vibrato, and confirm the length and the rate in real time. Do the same for a stored take.
 - Limits: Two absent samples or fewer are no break. The level is the mean of the dB values of the samples with a pitch, not of the power.
 - Limits: A vibrato has a rate from 4 Hz to 8 Hz, an extent of 10 cents or more and a regular cycle. It needs a run of 1 s or longer.
 - Limits: For a sine vibrato, the rate is correct to 0.25 Hz and the extent to 5 cents. The pitch detector reads the extent of a fast vibrato some cents low.

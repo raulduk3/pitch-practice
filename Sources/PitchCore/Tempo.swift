@@ -11,4 +11,9 @@ public enum Tempo {
     public static func rate(percent: Int) -> Double {
         Double(percent) / 100
     }
+
+    /// The rate that the audio plays at for a rate of the settings. The time-pitch unit has rate steps of 1/512.
+    public static func unitRate(_ rate: Double) -> Double {
+        (rate * 512).rounded() / 512
+    }
 }

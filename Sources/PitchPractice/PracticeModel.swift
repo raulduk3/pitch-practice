@@ -259,7 +259,8 @@ final class PracticeModel {
             quality = NoteQuality.inProgress(
                 notes: analysis.notes,
                 samples: engine.samples(from: max(snapshot.sampleCount - Self.qualitySamples, 0)).lastPass,
-                interval: analysis.interval
+                interval: analysis.interval,
+                rate: engine.playbackRate
             )
         }
         sectionLoop.refresh()
@@ -271,7 +272,7 @@ final class PracticeModel {
         sectionLoop.finish(result)
         if engine.endedByDeviceChange { message = PracticeText.deviceChanged }
         keepTake(of: engine)
-        let qualities = NoteQuality.ofNotes(engine.reference.notes, samples: result.samples, interval: engine.reference.interval)
+        let qualities = NoteQuality.ofNotes(engine.reference.notes, samples: result.samples, interval: engine.reference.interval, rate: engine.playbackRate)
         rows = zip(engine.reference.notes, result.scores).enumerated().map { index, pair in
             NoteRow(id: index + 1, note: pair.0, score: pair.1, quality: qualities[index])
         }

@@ -56,9 +56,11 @@ public struct NoteQuality: Codable, Sendable, Equatable {
     }
 
     /// The quality of one note from its samples in the sequence of time. Nil when no sample has a pitch.
+    /// The samples have the time of the song on the grid of `interval`. `rate` is the seconds of song in one second of clock.
+    /// The two lengths and the rate of the vibrato are in real time: the time of the voice, not of the song.
     /// The cost rises with the count of the samples only, so a display can call it at each refresh for the note in progress.
-    public static func measure(_ samples: [VoiceSample], interval: Double = NoteQuality.interval) -> NoteQuality? {
-        guard interval > 0 else { return nil }
+    public static func measure(_ samples: [VoiceSample], interval: Double = NoteQuality.interval, rate: Double = 1) -> NoteQuality? {
+        guard interval > 0, rate > 0 else { return nil }
         let voiced = samples.filter { sample in
             guard let hz = sample.hz else { return false }
             return hz > 0 && hz.isFinite && sample.time.isFinite
@@ -72,12 +74,13 @@ public struct NoteQuality: Codable, Sendable, Equatable {
         let longest = longestRun(of: voiced, interval: interval)
         let first = voiced[longest.lowerBound]
         let last = voiced[longest.upperBound - 1]
+        let realInterval = interval / rate
         return NoteQuality(
-            voicedSeconds: Double(voiced.count) * interval,
-            longestRunSeconds: last.time - first.time + interval,
+            voicedSeconds: Double(voiced.count) * realInterval,
+            longestRunSeconds: (last.time - first.time) / rate + realInterval,
             levelDBFS: mean,
             steadinessDB: variance.squareRoot(),
-            vibrato: VibratoDetector.vibrato(inCents: cents(of: voiced[longest], interval: interval), interval: interval)
+            vibrato: VibratoDetector.vibrato(inCents: cents(of: voiced[longest], interval: interval), interval: realInterval)
         )
     }
 
@@ -226,10 +229,12 @@ extension NoteQuality {
     /// The quality of each note from the samples of a session or of a take, in the sequence of `notes`.
     /// Where one song time has more than one sample, the last sample counts, as in the scores.
     /// An element is nil when the voice has no pitch in the note.
+    /// `rate` is the rate that the song played at, so that the values are in real time.
     public static func ofNotes(
         _ notes: [Note],
         samples: some Sequence<ComparisonSample>,
-        interval: Double = NoteQuality.interval
+        interval: Double = NoteQuality.interval,
+        rate: Double = 1
     ) -> [NoteQuality?] {
         guard interval > 0 else { return notes.map { _ in nil } }
         let slot = { (time: Double) in Int((time / interval).rounded()) }
@@ -240,7 +245,7 @@ extension NoteQuality {
         return notes.map { note in
             guard note.start.isFinite, note.end.isFinite else { return nil }
             let slots = slot(note.start)..<max(slot(note.start), slot(note.end))
-            return measure(slots.compactMap { bySlot[$0] }, interval: interval)
+            return measure(slots.compactMap { bySlot[$0] }, interval: interval, rate: rate)
         }
     }
 
@@ -248,10 +253,11 @@ extension NoteQuality {
     public static func ofPasses(
         _ passes: [SectionPass],
         samples: [ComparisonSample],
-        interval: Double = NoteQuality.interval
+        interval: Double = NoteQuality.interval,
+        rate: Double = 1
     ) -> [[NoteQuality?]] {
         passes.map { pass in
-            ofNotes(pass.notes.map(\.note), samples: samples.lazy.filter { $0.pass == pass.number }, interval: interval)
+            ofNotes(pass.notes.map(\.note), samples: samples.lazy.filter { $0.pass == pass.number }, interval: interval, rate: rate)
         }
     }
 
@@ -261,9 +267,10 @@ extension NoteQuality {
     public static func inProgress(
         notes: [Note],
         samples: some BidirectionalCollection<ComparisonSample>,
-        interval: Double = NoteQuality.interval
+        interval: Double = NoteQuality.interval,
+        rate: Double = 1
     ) -> NoteQuality? {
         guard let now = samples.last?.time, let note = notes.last(where: { !$0.uncertain && $0.start <= now }) else { return nil }
-        return ofNotes([note], samples: samples.lazy.filter { $0.time >= note.start - interval }, interval: interval)[0]
+        return ofNotes([note], samples: samples.lazy.filter { $0.time >= note.start - interval }, interval: interval, rate: rate)[0]
     }
 }

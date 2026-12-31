@@ -274,6 +274,41 @@ private func samples(from start: Double, to end: Double, level: Double = 0.1, pa
     #expect(abs(next.levelDBFS + 13.98) < 0.01)
 }
 
+/// At a lower tempo the engine gives one sample for each interval of song, which is `interval / rate` of real time.
+@Test(arguments: [0.5, 0.75, 307.0 / 512])
+func noteAtALowerTempoGivesItsLengthAndItsVibratoInRealTime(rate: Double) throws {
+    // The voice holds the note for 2.4 s with a vibrato of 5.5 Hz. In the song, the note has 2.4 s times the rate.
+    let note = Note(start: 1, end: 1 + 2.4 * rate, hz: 220, uncertain: false)
+    let voice = samples(from: note.start, to: note.end) { 40 * sin(2 * .pi * 5.5 * $0 / rate) }
+    let quality = try #require(NoteQuality.ofNotes([note], samples: voice, rate: rate)[0])
+    #expect(abs(quality.voicedSeconds - 2.4) < interval / rate)
+    #expect(abs(quality.longestRunSeconds - 2.4) < interval / rate)
+    let found = try #require(quality.vibrato)
+    #expect(abs(found.rateHz - 5.5) < rateTolerance)
+    #expect(abs(found.extentCents - 40) < extentTolerance)
+
+    #expect(NoteQuality.inProgress(notes: [note], samples: voice, rate: rate) == quality)
+    let pass = SectionPass(number: 1, section: try SongSection(start: 1, end: 3), isComplete: true, notes: [SectionNoteScore(index: 0, note: note, score: nil)])
+    #expect(NoteQuality.ofPasses([pass], samples: voice.map { sample in
+        var sample = sample
+        sample.pass = 1
+        return sample
+    }, rate: rate) == [[quality]])
+
+    // A cycle of 3 Hz of the voice is 6 Hz in the time of the song at half of the tempo. It is no vibrato.
+    let slowCycle = samples(from: note.start, to: note.end) { 40 * sin(2 * .pi * 3 * $0 / rate) }
+    #expect(try #require(NoteQuality.ofNotes([note], samples: slowCycle, rate: rate)[0]).vibrato == nil)
+}
+
+@Test func takeGivesTheRateThatItsSongPlayedAt() {
+    let date = Date(timeIntervalSince1970: 1_798_567_200)
+    let settings = PracticeSettings(transposeSemitones: 0, tempoPercent: 60)
+    #expect(TakeInfo(id: "a", date: date, settings: settings, timeline: TakeTimeline(rate: 0.75)).playbackRate == 0.75)
+    // A take with no rate in its timeline gets the rate step of its tempo, as the playback of the take does.
+    #expect(TakeInfo(id: "a", date: date, settings: settings, timeline: TakeTimeline(rate: 0)).playbackRate == 307.0 / 512)
+    #expect(TakeInfo(id: "a", date: date).playbackRate == 1)
+}
+
 /// The text of a `take.json` as the program wrote it before it measured the quality of a note.
 private func earlierTakeFile() -> String {
     let voice = (100..<300).map { slot -> String in

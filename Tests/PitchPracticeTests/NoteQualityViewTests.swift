@@ -104,6 +104,58 @@ private func vibratoPieces(count: Int) -> [[Float]] {
     }
 }
 
+/// The song plays at half of its tempo, so the voice has two seconds for each second of song.
+@MainActor
+@Test func practiceAtALowerTempoGivesTheLengthAndTheVibratoInRealTime() async throws {
+    let microphone = SentMicrophone()
+    var engines: [PracticeEngine] = []
+    let model = PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
+        load: { _ in toneMaterial(seconds: 3) },
+        permission: { true },
+        makeEngine: {
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: microphone, output: .offline, toleranceCents: $1)
+            engines.append(engine)
+            return engine
+        }
+    ))
+    await model.load()
+    model.setTempo(50)
+    await model.start()
+    #expect(engines[0].playbackRate == 0.5)
+
+    let pieces = vibratoPieces(count: 72)
+    func sing(_ blocks: Range<Int>) throws {
+        for block in blocks {
+            _ = try engines[0].render(frameCount: 4410)
+            microphone.send(MicrophoneBuffer(samples: pieces[block], sampleRate: 48_000, time: Double(block) / 10))
+        }
+    }
+
+    try sing(0..<30)
+    model.refresh()
+    #expect(model.state == .playing)
+    let live = try #require(model.quality)
+    #expect(live.longestRunSeconds > 2.5)
+    #expect(live.longestRunSeconds < 3.05)
+    let liveVibrato = try #require(live.vibrato)
+    #expect(abs(liveVibrato.rateHz - 5.5) < 0.25)
+    #expect(abs(liveVibrato.extentCents - 40) < 5)
+
+    try sing(30..<72)
+    model.refresh()
+    #expect(model.state == .finished)
+    let row = try #require(model.rows.first)
+    let quality = try #require(row.quality)
+    let voiceSeconds = 2 * (row.note.end - row.note.start)
+    #expect(quality.voicedSeconds > voiceSeconds - 0.5)
+    #expect(quality.voicedSeconds <= voiceSeconds + 0.021)
+    #expect(quality.longestRunSeconds > voiceSeconds - 0.5)
+    let found = try #require(quality.vibrato)
+    #expect(abs(found.rateHz - 5.5) < 0.25)
+    #expect(abs(found.extentCents - 40) < 5)
+    print("note quality at a tempo of 50 %: \(quality)")
+}
+
 /// The images are the visual proof of the note table of a session with the quality of each note.
 @MainActor
 @Test(arguments: [ColorScheme.light, ColorScheme.dark])

@@ -156,8 +156,8 @@ final class TakesModel {
                         confidence: sample.confidence
                     )
                 },
-                firstQuality: NoteQuality.ofNotes(analysis.notes, samples: first.samples, interval: analysis.interval),
-                secondQuality: NoteQuality.ofNotes(analysis.notes, samples: second.samples, interval: analysis.interval)
+                firstQuality: NoteQuality.ofNotes(analysis.notes, samples: first.samples, interval: analysis.interval, rate: first.info.playbackRate),
+                secondQuality: NoteQuality.ofNotes(analysis.notes, samples: second.samples, interval: analysis.interval, rate: second.info.playbackRate)
             )
         } catch {
             pair = nil

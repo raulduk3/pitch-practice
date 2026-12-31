@@ -172,7 +172,7 @@ public final class PracticeEngine: @unchecked Sendable {
                     toleranceCents: shared.session.toleranceCents,
                     settings: newValue
                 )
-                rate.store(Self.unitRate(newValue.rate).bitPattern, ordering: .sequentiallyConsistent)
+                rate.store(Tempo.unitRate(newValue.rate).bitPattern, ordering: .sequentiallyConsistent)
             }
         }
     }
@@ -209,10 +209,6 @@ public final class PracticeEngine: @unchecked Sendable {
     /// The seconds of song in one second of clock. The unit has rate steps of 1/512, so this is the step nearest to the tempo of the settings.
     public var playbackRate: Double {
         Double(bitPattern: rate.load(ordering: .sequentiallyConsistent))
-    }
-
-    static func unitRate(_ rate: Double) -> Double {
-        (rate * 512).rounded() / 512
     }
 
     /// The song time that the output sounds.

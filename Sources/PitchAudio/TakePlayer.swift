@@ -31,7 +31,7 @@ public final class TakePlayer: @unchecked Sendable {
             throw PracticeEngineError.renderFailed
         }
         let sampleRate = StereoAudio.sampleRate
-        let rate = take.timeline.rate > 0 ? take.timeline.rate : PracticeEngine.unitRate(take.settings.rate)
+        let rate = take.playbackRate
         let voiceLead = Int((take.timeline.voiceLead(delay: take.delay) * sampleRate).rounded())
         let voiceSeconds = Double(voice.frameCount - voiceLead) / sampleRate
         let songSeconds = (take.timeline.runs.isEmpty ? accompaniment.duration : take.timeline.end) / rate

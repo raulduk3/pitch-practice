@@ -337,6 +337,27 @@ private func takesModel(_ library: Library, players: Players = Players()) -> Tak
     #expect(model.pair == nil)
 }
 
+@MainActor
+@Test func takeWithALowerTempoGivesTheLengthOfEachNoteInRealTime() throws {
+    let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let fixture = try fixture(root: root)
+    let model = takesModel(fixture.library)
+    model.reload()
+    model.toggleSelection(fixture.early.info)
+    model.toggleSelection(fixture.late.info)
+    let pair = try #require(model.pair)
+    #expect(pair.comparison.first.settings.tempoPercent == 80)
+    #expect(pair.comparison.second.settings.tempoPercent == 100)
+
+    // The first note has 0.8 s of song. At a tempo of 80 % the voice holds it for 1.0 s.
+    let slow = try #require(pair.firstQuality[0])
+    #expect(abs(slow.voicedSeconds - 1.0) < 1e-6)
+    #expect(abs(slow.longestRunSeconds - 1.0) < 1e-6)
+    let full = try #require(pair.secondQuality[0])
+    #expect(abs(full.voicedSeconds - 0.8) < 1e-6)
+}
+
 @Test func textsOfATakeArePlain() throws {
     #expect(TakeText.key(0) == "Original")
     #expect(TakeText.key(1) == "1 semitone up")

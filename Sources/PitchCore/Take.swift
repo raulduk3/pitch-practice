@@ -129,6 +129,12 @@ public struct TakeInfo: Codable, Sendable, Equatable, Identifiable {
         )
     }
 
+    /// The seconds of song in one second of clock in the session of the take.
+    /// A take with no rate in its timeline gets the rate step of its tempo.
+    public var playbackRate: Double {
+        timeline.rate > 0 ? timeline.rate : Tempo.unitRate(settings.rate)
+    }
+
     /// A name that sorts by the date and is different for two takes of one second.
     public static func makeID(date: Date = Date()) -> String {
         let formatter = DateFormatter()

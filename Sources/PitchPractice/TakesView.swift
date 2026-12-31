@@ -206,7 +206,8 @@ struct TakeCurves: View {
             quality: NoteQuality.inProgress(
                 notes: pair.analysis.notes,
                 samples: pair.first.prefix { $0.time <= time },
-                interval: pair.analysis.interval
+                interval: pair.analysis.interval,
+                rate: pair.comparison.first.playbackRate
             ),
             now: time,
             toleranceCents: pair.comparison.first.toleranceCents,
