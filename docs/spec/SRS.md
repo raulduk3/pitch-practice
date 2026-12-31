@@ -117,7 +117,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Limits: A note is reliable when the singer holds it in a span of one semitone for 0.5 s. Each moment of it has a confidence of 0.85 or more and a level of -40 dBFS or more. The range and the notes use the nearest semitone.
 - Limits: An uncertain note does not count. The notes at each end of the song range that hold 1 % of the note time or less do not count. The suggestion is from 12 semitones down to 12 semitones up.
 
-**PR-14.** The system MUST report the length, the strength and the vibrato of each sung note during practice and in each take.
+**PR-14.** The system MUST report the length, the strength and the vibrato of each sung note in practice, in each take and in the range check.
 <!-- id: SRS-PR-14 | sdd: SDD-1.1.14 -->
 
 - Behavior: The values are information only. They do not change a pitch score.
