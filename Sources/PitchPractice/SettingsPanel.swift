@@ -60,11 +60,11 @@ struct SettingsPanel: View {
             .frame(width: 72, alignment: .leading)
     }
 
-    private func mark(_ name: String, _ time: Double?, set: @escaping @MainActor (Double) -> Void) -> some View {
+    private func mark(_ name: String, _ time: Double?, set: @escaping (Double) -> Void) -> some View {
         GridRow {
             Text(name)
             Stepper(
-                value: Binding(get: { time ?? 0 }, set: set),
+                value: Binding(get: { time ?? 0 }, set: { set($0) }),
                 in: 0...max(model.duration, 0),
                 step: SectionLoopModel.step
             ) { value(SectionText.time(time)) }
