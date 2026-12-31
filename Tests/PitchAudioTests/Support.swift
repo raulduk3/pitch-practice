@@ -8,9 +8,9 @@ func temporaryFolder() throws -> URL {
     return folder
 }
 
-func tone(_ hz: Double, seconds: Double, amplitude: Double = 0.5) -> [Float] {
-    (0..<Int(seconds * StereoAudio.sampleRate)).map {
-        Float(amplitude * sin(2 * Double.pi * hz * Double($0) / StereoAudio.sampleRate))
+func tone(_ hz: Double, seconds: Double, amplitude: Double = 0.5, sampleRate: Double = StereoAudio.sampleRate) -> [Float] {
+    (0..<Int(seconds * sampleRate)).map {
+        Float(amplitude * sin(2 * Double.pi * hz * Double($0) / sampleRate))
     }
 }
 
