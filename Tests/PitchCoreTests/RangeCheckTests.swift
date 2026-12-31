@@ -111,8 +111,8 @@ private func sing(_ samples: [Float], to check: inout RangeCheck, tracker: inout
     var check = RangeCheck()
     var clock = 10.0
 
-    let low = silence(seconds: 0.2) + tone(a2, seconds: 1) + tone(73.42, seconds: 0.2) + tone(a2, seconds: 0.4)
-        + noise(seconds: 0.4) + silence(seconds: 0.2) + tone(82.41, seconds: 0.6, amplitude: 0.008)
+    let low = silence(seconds: 0.1) + tone(a2, seconds: 0.7) + tone(73.42, seconds: 0.2) + tone(a2, seconds: 0.3)
+        + noise(seconds: 0.3) + silence(seconds: 0.1) + tone(82.41, seconds: 0.6, amplitude: 0.008)
     sing(low, to: &check, tracker: &tracker, clock: &clock)
     guard case .lowest(let lowHeld?) = check.step else {
         Issue.record("no lowest note: \(check.step)")
@@ -121,8 +121,8 @@ private func sing(_ samples: [Float], to check: inout RangeCheck, tracker: inout
     #expect(abs(Cents.between(lowHeld, and: a2)) < 10)
 
     check.advance()
-    let high = silence(seconds: 0.2) + tone(e4, seconds: 1) + tone(2 * e4, seconds: 0.3) + tone(e4, seconds: 0.3)
-        + tone(e4 * 1.5, seconds: 0.15) + noise(seconds: 0.4) + silence(seconds: 0.2)
+    let high = silence(seconds: 0.1) + tone(e4, seconds: 0.7) + tone(2 * e4, seconds: 0.3) + tone(e4, seconds: 0.3)
+        + tone(e4 * 1.5, seconds: 0.15) + noise(seconds: 0.3)
     sing(high, to: &check, tracker: &tracker, clock: &clock)
     guard case .highest(_, let highHeld?) = check.step else {
         Issue.record("no highest note: \(check.step)")

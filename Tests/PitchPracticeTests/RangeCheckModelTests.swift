@@ -29,9 +29,9 @@ private final class ToneMicrophone: MicrophoneSource, @unchecked Sendable {
 
     var isCapturing: Bool { handler != nil }
 
-    /// One second of a tone in pieces of 0.1 s.
+    /// A tone of 0.7 s in pieces of 0.1 s.
     func sing(_ hz: Double) {
-        for block in 0..<10 {
+        for block in 0..<7 {
             let samples = (0..<4800).map { Float(0.3 * sin(2 * Double.pi * hz * Double(block * 4800 + $0) / rate)) }
             handler?(MicrophoneBuffer(samples: samples, sampleRate: rate, time: clock))
             clock += 0.1
