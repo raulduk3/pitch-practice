@@ -28,7 +28,8 @@ final class SectionLoopModel {
     @ObservationIgnored var goToStart: (Double) -> Void = { _ in }
 
     @ObservationIgnored private weak var engine: PracticeEngine?
-    @ObservationIgnored private var songDuration = Double.infinity
+    /// The limit of each mark. The practice model sets it when it opens the song.
+    @ObservationIgnored var songDuration = Double.infinity
     @ObservationIgnored private var interval = NoteQuality.interval
     @ObservationIgnored private var rate = 1.0
 
@@ -43,7 +44,6 @@ final class SectionLoopModel {
     var problem: String? {
         guard let start, let end, section == nil else { return nil }
         if end <= start { return "The end of the section must be after its start." }
-        if end > songDuration { return "The end of the section must be in the song." }
         return "A section must be \(SectionText.seconds(SongSection.minimumSeconds)) or longer."
     }
 
@@ -58,12 +58,12 @@ final class SectionLoopModel {
     }
 
     func setStart(_ time: Double) {
-        start = Self.rounded(time)
+        start = mark(at: time)
         apply()
     }
 
     func setEnd(_ time: Double) {
-        end = Self.rounded(time)
+        end = mark(at: time)
         apply()
     }
 
@@ -108,7 +108,6 @@ final class SectionLoopModel {
     /// A new session starts. A repeat stays on.
     func attach(to engine: PracticeEngine) {
         self.engine = engine
-        songDuration = engine.duration
         interval = engine.reference.interval
         rate = engine.playbackRate
         passes = []
@@ -145,8 +144,8 @@ final class SectionLoopModel {
         engine?.stopRepeat()
     }
 
-    private static func rounded(_ time: Double) -> Double {
-        (max(time, 0) * 100).rounded() / 100
+    private func mark(at time: Double) -> Double {
+        min((max(time, 0) * 100).rounded() / 100, songDuration)
     }
 }
 

@@ -14,9 +14,9 @@ private final class Made {
 }
 
 @MainActor
-private func model(_ made: Made) -> PracticeModel {
+private func model(_ made: Made, seconds: Double = 3) -> PracticeModel {
     PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
-        load: { _ in toneMaterial(seconds: 3) },
+        load: { _ in toneMaterial(seconds: seconds) },
         permission: { true },
         makeEngine: {
             let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: made.microphone, output: .offline, toleranceCents: $1)
@@ -118,6 +118,28 @@ private func model(_ made: Made) -> PracticeModel {
     _ = try made.engines[0].render(frameCount: 4410)
     model.refresh()
     #expect(abs(model.songTime - 0.3) < 1e-9)
+    model.stop()
+}
+
+/// The length of the song is not a multiple of 0.01 s, so a rounded mark can be after its end.
+@MainActor
+@Test func aMarkAtTheEndOfTheSongStaysInTheSongAndKeepsTheRepeatAtTheStart() async {
+    let model = model(Made(), seconds: 3.017)
+    await model.load()
+    let loop = model.sectionLoop
+    loop.setStart(1)
+    model.move(to: model.duration)
+    loop.setEnd(model.heardTime)
+    #expect(loop.end == model.duration)
+    loop.toggleRepeat()
+
+    await model.start()
+    #expect(loop.isRepeating)
+    #expect(loop.problem == nil)
+    #expect(model.songTime == 1)
+    loop.setEnd(99)
+    #expect(loop.end == model.duration)
+    #expect(loop.isRepeating)
     model.stop()
 }
 

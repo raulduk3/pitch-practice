@@ -142,6 +142,7 @@ final class PracticeModel {
         do {
             let loaded = try await Task.detached(priority: .userInitiated) { try load(song) }.value
             self.loaded = loaded
+            sectionLoop.songDuration = loaded.audio.duration
             transposeSemitones = Transposition.clamped(loaded.transposeSemitones ?? song.transposeSemitones)
             analysis = loaded.analysis.transposed(semitones: Double(transposeSemitones))
             material = .ready

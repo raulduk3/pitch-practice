@@ -181,6 +181,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Keep the passes in the result of the session.
 - The summary of a pass is the mean of the note scores. Each note counts with its duration.
 - Set each mark at the song time that the singer hears. In the settings, move a mark in steps of 0.1 s.
+- Round each mark to 10 ms. A mark that is then after the end of the song is at the end of the song.
 - Show the reason why two marks make no section in the bar, above the buttons of the section, and in the settings.
 - Show the section on the note display as a band with a line at each mark. Show the voice of the pass in progress only, from the last move back.
 - Compute the summaries and the note quality of the passes at the end of the session. During the session, the view has no pass.
