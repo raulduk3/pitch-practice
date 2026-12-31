@@ -104,7 +104,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Show the state of the download, and show a clear text when it fails.
 
 #### SDD-1.1.8 Note display
-<!-- id: SDD-1.1.8 | implements: SRS-PR-08 | code: Sources/PitchCore/NoteDisplay.swift#NoteDisplay, Sources/PitchPractice/NoteDisplayArea.swift#NoteDisplayArea | tests: Tests/PitchCoreTests/NoteDisplayTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift -->
+<!-- id: SDD-1.1.8 | implements: SRS-PR-08 | code: Sources/PitchCore/NoteDisplay.swift#NoteDisplay, Sources/PitchCore/Phrase.swift#Phrase, Sources/PitchPractice/NoteDisplayArea.swift#NoteDisplayArea | tests: Tests/PitchCoreTests/NoteDisplayTests.swift, Tests/PitchCoreTests/PhraseTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift -->
 
 - Compute the geometry in the core module with no display framework. The display module only draws it.
 - Show 8 s of song time. Put the time marker at 30 % of the width. A later time is to the right of the marker.
@@ -112,6 +112,11 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Map pitch to height on a semitone scale. A higher pitch is higher in the display.
 - Fit the pitch range to the notes near the visible time, with a margin of 2 semitones and a span of 12 semitones or more.
 - Fix the pitch range at each 2 s of song time and move it without a jump between these times.
+- Join the saved notes into phrases in the core module. A note after a gap at the phrase limit or longer starts a new phrase. The limit is one value of the display rules.
+- Measure the gap from the end of the last sound. An uncertain note that is not shown is sound.
+- Add a note to the bar before it when both are certain or both are uncertain, the time between them is below the phrase limit and the pitches agree to 60 cents.
+- Compare the note with the pitch of the full bar, so that a slow drift through small pieces is not one bar. This pitch is the mean of the pieces on the semitone scale, with their lengths as weights.
+- Keep in each bar the positions of its pieces in the analysis. The scores and the length, strength and vibrato values use the pieces.
 - Show each target note as a bar. The height of the bar is the tolerance on each side of the note.
 - Show the original pitch curve as a line. Break the line at a rest and at a step of more than 3 semitones.
 - Show the live voice as a thicker line and as a point at the time marker.

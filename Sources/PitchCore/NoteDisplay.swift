@@ -54,6 +54,10 @@ public struct NoteDisplayRules: Sendable, Equatable {
     public var emptyRange = PitchRange(low: 55, high: 67)
     /// An uncertain note that is shorter is not shown.
     public var minimumUncertainSeconds = 0.25
+    /// A stop of the original voice of this time or more ends a phrase.
+    public var phraseGapSeconds = 0.3
+    /// Two adjacent pieces with this pitch difference or less are one bar.
+    public var joinCents = 60.0
     /// A step between two adjacent samples that is larger breaks the curve. A voice does not move this fast in 10 ms.
     public var maximumCurveStepSemitones = 3.0
 
@@ -256,7 +260,7 @@ public enum NoteDisplay {
         )
     }
 
-    private static func isShown(_ note: Note, rules: NoteDisplayRules) -> Bool {
+    static func isShown(_ note: Note, rules: NoteDisplayRules) -> Bool {
         !note.uncertain || note.end - note.start >= rules.minimumUncertainSeconds
     }
 
