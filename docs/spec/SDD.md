@@ -17,7 +17,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - This document states no requirement. A new behavior goes to the SRS first.
 - Each item is a `#### SDD-<chapter>.<section>.<n> Title` heading that states one technical contract.
 - A trace comment follows it: `<!-- id: SDD-x.y.z | implements: SRS-XX-nn | code: path#Symbol | tests: path -->`.
-- `gap: #N` in a trace comment cites the task in `docs/tasks/` that carries the absent code or tests.
+- `gap: #N` in a trace comment cites the issue that carries the absent code or tests.
 - A cited item is never renumbered. New items are appended.
 
 ## 1. Audio and analysis

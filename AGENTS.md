@@ -52,7 +52,7 @@ No attribution trailer and no generated-with line: every commit, pull request an
 - `README.md` says what the repository contains and how to use it.
 - `docs/VERSIONING.md` defines the SemVer/git graph contract.
 - `docs/spec/` holds the specification: `SRS.md` states each requirement and `SDD.md` states its design. Git records each change.
-- `docs/tasks/` holds the goals and the issues, one file `<number>-<slug>.md` for each.
+- The issue tracker holds the goals and the issues.
 
 If code and contract disagree, say so with evidence and fix the one that is wrong. Do not improvise a local workaround.
 

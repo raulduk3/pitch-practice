@@ -18,7 +18,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Chapter 1 holds the system requirements. Each other section names one of them as its owner.
 - Each requirement is one sentence on a `**XX-nn.**` line. A trace comment follows it: `<!-- id: SRS-XX-nn | sdd: SDD-x.y.z -->`.
 - `Verified by` states the proof of a requirement. A requirement names no file and no function.
-- `gap: #N` in a trace comment cites the task in `docs/tasks/` that carries the absent work.
+- `gap: #N` in a trace comment cites the issue that carries the absent work.
 
 ## 1. System requirements
 

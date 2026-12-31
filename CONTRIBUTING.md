@@ -13,7 +13,7 @@ Commit messages use `type(scope): summary`. Types: `feat`, `fix`, `docs`, `test`
 
 ## Tasks
 
-Planned work is in `docs/tasks/`: one file `<number>-<slug>.md` for a goal and one for each small change.
+Planned work is on the issue tracker: one issue for a goal and one issue for each small change.
 
 ## What gates a merge
 
