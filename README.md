@@ -1,12 +1,11 @@
-# pitch-practice
+# Pitch Practice
 
-What this repository contains, how to use it, and where the contracts are. Written in the first pull request.
+Pitch Practice is a local macOS program that coaches a singer: it shows the notes of a song and measures each sung note.
 
 ```sh
-scripts/check
-python3 scripts/version.py
+swift build
+swift test
+swift run PitchPractice
 ```
 
-- Working policy: [CONTRIBUTING.md](CONTRIBUTING.md); contributor instructions: [AGENTS.md](AGENTS.md).
-- Versioning: [docs/VERSIONING.md](docs/VERSIONING.md).
-- Specification: [docs/spec/](docs/spec/).
+A push of a `vX.Y.Z` tag builds the app as a download on the GitHub release.

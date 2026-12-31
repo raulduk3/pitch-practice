@@ -7,7 +7,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 | Field | Value |
 | --- | --- |
 | Product | Pitch Practice. |
-| Scope | Local vocal practice and note accuracy. The display is future scope. |
+| Scope | Local vocal practice and note accuracy on macOS, with the display. Lyrics and song downloads are out of scope. |
 | Authority | This document decides what the software does. Where code and this document disagree, one is wrong; say which, with evidence. |
 | Companion documents | [SDD.md](SDD.md) states how each requirement is met. |
 | Change control | Only the owner's word changes a sentence. A change edits the exact lines. Git records the change. |

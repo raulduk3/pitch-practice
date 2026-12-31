@@ -8,6 +8,8 @@ The repository uses SemVer derived from the git graph. Nobody types the working 
 - `vX.Y.Z-rc.N` is a release-candidate tag. It lives on `main`, is annotated, and is created by the owner.
 - Other version-like tags are not part of the product version contract.
 
+A push of a `vX.Y.Z` tag builds the macOS app and attaches its zip file to the GitHub release of that tag.
+
 ## Derived versions
 
 Run:
