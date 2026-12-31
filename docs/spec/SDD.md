@@ -155,6 +155,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Set each mark at the song time that the singer hears. Move a mark in steps of 0.1 s.
 - Show the section on the note display as a band with a line at each mark. Show the voice of the pass in progress only.
 - Show one line for each pass with its summary, and the notes of the selected pass.
+- Keep the note display at its minimum height. Let the controls and the scores below it scroll when the window is too low.
 
 #### SDD-1.1.12 Takes
 <!-- id: SDD-1.1.12 | implements: SRS-PR-12 | code: Sources/PitchCore/Take.swift#Take, Sources/PitchAudio/TakeRecorder.swift#TakeRecorder, Sources/PitchAudio/TakePlayer.swift#TakePlayer, Sources/PitchPractice/TakesModel.swift#TakesModel | tests: Tests/PitchCoreTests/TakeTests.swift, Tests/PitchAudioTests/TakeAudioTests.swift, Tests/PitchPracticeTests/TakesTests.swift -->

@@ -60,18 +60,18 @@ struct SectionPassesView: View {
     @Bindable var loop: SectionLoopModel
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            ScrollView {
+        // The two tables go side by side where the width permits it, and one below the other in a narrow window.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 16) {
                 SectionPassTable(passes: loop.passes, selection: $loop.selectedPass)
-            }
-            .frame(maxWidth: .infinity)
-            Divider()
-            ScrollView {
+                Divider()
                 SectionNoteTable(pass: loop.shownPass)
             }
-            .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 12) {
+                SectionPassTable(passes: loop.passes, selection: $loop.selectedPass)
+                SectionNoteTable(pass: loop.shownPass)
+            }
         }
-        .frame(minHeight: 150)
     }
 }
 

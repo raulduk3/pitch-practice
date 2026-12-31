@@ -41,22 +41,41 @@ struct PracticeView: View {
                 Divider()
                 NoteDisplayArea(model: model)
                 Divider()
-                PlaybackControls(model: model)
-                SectionControls(model: model)
-                SoundControls(model: model)
-                if !model.sectionLoop.passes.isEmpty {
-                    Divider()
-                    SectionPassesView(loop: model.sectionLoop)
-                } else if !model.rows.isEmpty {
-                    Divider()
-                    ScoreList(rows: model.rows)
-                } else {
-                    Spacer(minLength: 0)
+                // The priority gives the note display its minimum height first. The controls scroll in the height that stays.
+                ViewThatFits(in: .vertical) {
+                    PracticeControls(model: model)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ScrollView {
+                        PracticeControls(model: model)
+                    }
                 }
+                .layoutPriority(1)
             }
         }
         .padding(16)
         .task { await model.load() }
+    }
+}
+
+/// The controls and the scores below the note display.
+private struct PracticeControls: View {
+    let model: PracticeModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            PlaybackControls(model: model)
+            SectionControls(model: model)
+            SoundControls(model: model)
+            if !model.sectionLoop.passes.isEmpty {
+                Divider()
+                SectionPassesView(loop: model.sectionLoop)
+            } else if !model.rows.isEmpty {
+                Divider()
+                ScoreList(rows: model.rows)
+                    .frame(minHeight: 120, idealHeight: 180)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
