@@ -15,6 +15,7 @@ struct NoteRow: Identifiable, Equatable {
     let id: Int
     let note: Note
     let score: NoteScore?
+    var quality: NoteQuality?
 }
 
 /// The state of one practice view. Each start makes a new engine, because one engine serves one session.
@@ -61,6 +62,8 @@ final class PracticeModel {
     private(set) var state = PracticeState.idle
     private(set) var songTime = 0.0
     private(set) var latest: ComparisonSample?
+    /// The quality of the note in progress. The values of a note stay until the next note starts.
+    private(set) var quality: NoteQuality?
     private(set) var delay = DeviceDelay()
     private(set) var rows: [NoteRow] = []
     private(set) var message: String?
@@ -87,6 +90,9 @@ final class PracticeModel {
     var delayOffsetMilliseconds = 0.0 {
         didSet { engine?.delayOffset = delayOffsetMilliseconds / 1000 }
     }
+
+    /// The quality of the note in progress reads this many of the last samples: 30 s.
+    static let qualitySamples = 3000
 
     @ObservationIgnored private let dependencies: Dependencies
     @ObservationIgnored private var loaded: PracticeMaterial?
@@ -197,6 +203,7 @@ final class PracticeModel {
         self.engine = engine
         rows = []
         latest = nil
+        quality = nil
         result = nil
         delay = engine.delay
         refresh()
@@ -248,6 +255,13 @@ final class PracticeModel {
         songTime = snapshot.songTime
         latest = snapshot.latest ?? latest
         delay = engine.delay
+        if let analysis {
+            quality = NoteQuality.inProgress(
+                notes: analysis.notes,
+                samples: engine.samples(from: max(snapshot.sampleCount - Self.qualitySamples, 0)).lastPass,
+                interval: analysis.interval
+            )
+        }
         sectionLoop.refresh()
         guard state == .finished else { return }
 
@@ -257,8 +271,9 @@ final class PracticeModel {
         sectionLoop.finish(result)
         if engine.endedByDeviceChange { message = PracticeText.deviceChanged }
         keepTake(of: engine)
+        let qualities = NoteQuality.ofNotes(engine.reference.notes, samples: result.samples, interval: engine.reference.interval)
         rows = zip(engine.reference.notes, result.scores).enumerated().map { index, pair in
-            NoteRow(id: index + 1, note: pair.0, score: pair.1)
+            NoteRow(id: index + 1, note: pair.0, score: pair.1, quality: qualities[index])
         }
         poll?.cancel()
         poll = nil

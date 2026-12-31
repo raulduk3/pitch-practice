@@ -115,3 +115,19 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Verified by: Give a low tone and a high tone with a short crack, a noise and a short tone at the octave, and confirm the range. Give a song above the range and confirm that the suggestion puts each note in the range.
 - Limits: A note is reliable when the singer holds it in a span of one semitone for 0.5 s. Each moment of it has a confidence of 0.85 or more and a level of -40 dBFS or more. The range and the notes use the nearest semitone.
 - Limits: An uncertain note does not count. The notes at each end of the song range that hold 1 % of the note time or less do not count. The suggestion is from 12 semitones down to 12 semitones up.
+
+**PR-14.** The system MUST report the length, the strength and the vibrato of each sung note during practice and in each take.
+<!-- id: SRS-PR-14 | sdd: SDD-1.1.14 -->
+
+- Behavior: The values are information only. They do not change a pitch score.
+- Behavior: The length is the time with a pitch in the note, and the longest run with no break.
+- Behavior: The strength is the mean level in dBFS and its steadiness. The steadiness is the standard deviation of the level in dB.
+- Behavior: The vibrato is its rate in Hz and its extent in cents, or none. The extent is half of the distance between the top and the bottom of the cycle.
+- Behavior: During practice, the values of the target note in progress are next to the note, the error, the level and the confidence. They stay until the next target note starts.
+- Behavior: After a session, the note table shows the values of each note, also for each pass of a section. The takes view shows them for each note of two takes.
+- Behavior: The values come from the samples that a take holds. A take that the program saved before this requirement gives the values with no change of its file.
+- Verified by: Give a tone of a known length, level and vibrato, and confirm each value. Give a steady tone, a glide, a pitch step and noise, and confirm no vibrato.
+- Limits: Two absent samples or fewer are no break. The level is the mean of the dB values of the samples with a pitch, not of the power.
+- Limits: A vibrato has a rate from 4 Hz to 8 Hz, an extent of 10 cents or more and a regular cycle. It needs a run of 1 s or longer.
+- Limits: For a sine vibrato, the rate is correct to 0.25 Hz and the extent to 5 cents. The pitch detector reads the extent of a fast vibrato some cents low.
+- Limits: The note in progress uses the last 30 s of samples. A target note with no clear pitch starts no new values next to the note.

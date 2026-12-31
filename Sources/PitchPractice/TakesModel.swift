@@ -39,6 +39,9 @@ final class TakesModel {
         var first: [ComparisonSample]
         /// The voice of the second take, moved to the key of the first take.
         var second: [ComparisonSample]
+        /// The quality of each note of the song in the first take and in the second take.
+        var firstQuality: [NoteQuality?]
+        var secondQuality: [NoteQuality?]
     }
 
     let song: Song
@@ -152,7 +155,9 @@ final class TakesModel {
                         level: sample.level,
                         confidence: sample.confidence
                     )
-                }
+                },
+                firstQuality: NoteQuality.ofNotes(analysis.notes, samples: first.samples, interval: analysis.interval),
+                secondQuality: NoteQuality.ofNotes(analysis.notes, samples: second.samples, interval: analysis.interval)
             )
         } catch {
             pair = nil

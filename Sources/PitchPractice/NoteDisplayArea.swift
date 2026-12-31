@@ -7,6 +7,8 @@ struct NoteDisplayContent {
     /// The live samples near the visible window, in the sequence of time.
     var live: [ComparisonSample] = []
     var latest: ComparisonSample?
+    /// The quality of the note in progress.
+    var quality: NoteQuality?
     /// The song time that the singer hears.
     var now = 0.0
     var toleranceCents = NoteScorer.defaultToleranceCents
@@ -36,6 +38,7 @@ struct NoteDisplayArea: View {
             analysis: model.analysis,
             live: Array(model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)).lastPass),
             latest: model.latest,
+            quality: model.quality,
             // The sound of a song time reaches the ear later by the output latency.
             now: model.delay.heardSongTime(at: rendered, rate: model.settings.rate),
             toleranceCents: Double(model.toleranceCents),
@@ -66,9 +69,11 @@ struct NoteDisplayCanvas: View {
 struct NoteDisplayReadout {
     let sample: ComparisonSample?
     let deviation: Deviation
+    let quality: [(caption: String, value: String)]
 
     init(content: NoteDisplayContent) {
         sample = content.latest
+        quality = QualityText.readout(content.quality)
         deviation = Deviation(cents: content.latest?.cents, toleranceCents: content.toleranceCents)
     }
 
@@ -106,7 +111,8 @@ struct NoteDisplayReadout {
     var confidenceFraction: Double { min(max(sample?.confidence ?? 0, 0), 1) }
 
     var spoken: String {
-        "Note \(note), error \(error), level \(level), confidence \(confidence)"
+        "Note \(note), error \(error), level \(level), confidence \(confidence), "
+            + quality.map { "\($0.caption.lowercased()) \($0.value)" }.joined(separator: ", ")
     }
 }
 
@@ -159,7 +165,11 @@ struct NoteDisplayPalette {
 /// One frame of the note display. It makes paths only for the visible time window.
 struct NoteDisplayDrawing {
     static let labelWidth = 44.0
-    static let readoutHeight = 50.0
+    static let readoutHeight = 66.0
+    /// Where each value of the quality of the note starts, from the left of the readout.
+    static let qualityColumns = [0.0, 76, 282]
+    /// The width that the longest values of the quality need.
+    static let qualityWidth = 430.0
     static let rules = NoteDisplayRules()
 
     let content: NoteDisplayContent
@@ -358,8 +368,9 @@ struct NoteDisplayDrawing {
             ("Level", readout.level, 104, palette.text, readout.levelFraction),
             ("Confidence", readout.confidence, 84, palette.text, readout.confidenceFraction),
         ]
-        let total = columns.reduce(0) { $0 + $1.width }
-        var left = max(min(Self.labelWidth + geometry.markerX + 12, size.width - total - 4), 4)
+        let total = max(columns.reduce(0) { $0 + $1.width }, Self.qualityWidth)
+        let start = max(min(Self.labelWidth + geometry.markerX + 12, size.width - total - 4), 4)
+        var left = start
         for column in columns {
             context.draw(
                 Text(column.caption).font(.system(size: 10)).foregroundStyle(palette.secondaryText),
@@ -378,6 +389,11 @@ struct NoteDisplayDrawing {
                 context.fill(Path(roundedRect: filled, cornerRadius: 1.5), with: .color(palette.secondaryText))
             }
             left += column.width
+        }
+        left = start
+        for (offset, item) in zip(Self.qualityColumns, readout.quality) {
+            let text = Text("\(item.caption) ").foregroundStyle(palette.secondaryText) + Text(item.value).foregroundStyle(palette.text)
+            context.draw(text.font(.system(size: 11)).monospacedDigit(), at: CGPoint(x: start + offset, y: 47), anchor: .topLeading)
         }
     }
 }

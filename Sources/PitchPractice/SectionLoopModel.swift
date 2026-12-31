@@ -21,11 +21,14 @@ final class SectionLoopModel {
     private(set) var isRepeating = false
     /// The passes of the current or the last session. During a session, the pass in progress is not in it.
     private(set) var passes: [SectionPass] = []
+    /// The quality of each note of each pass, in the sequence of `passes`.
+    private(set) var qualities: [[NoteQuality?]] = []
     var selectedPass: Int?
 
     @ObservationIgnored private weak var engine: PracticeEngine?
     @ObservationIgnored private var songDuration = Double.infinity
     @ObservationIgnored private var seenPassCount = 0
+    @ObservationIgnored private var interval = NoteQuality.interval
 
     var marks: SectionMarks { SectionMarks(start: start, end: end, isRepeating: isRepeating) }
 
@@ -45,6 +48,11 @@ final class SectionLoopModel {
     /// The pass that the notes are shown of: the selected pass, or the last pass.
     var shownPass: SectionPass? {
         passes.first { $0.number == selectedPass } ?? passes.last
+    }
+
+    var shownQualities: [NoteQuality?] {
+        guard let shown = shownPass, let index = passes.firstIndex(where: { $0.number == shown.number }), index < qualities.count else { return [] }
+        return qualities[index]
     }
 
     func setStart(_ time: Double) {
@@ -76,7 +84,9 @@ final class SectionLoopModel {
     func attach(to engine: PracticeEngine) {
         self.engine = engine
         songDuration = engine.duration
+        interval = engine.reference.interval
         passes = []
+        qualities = []
         selectedPass = nil
         seenPassCount = 0
         apply()
@@ -88,10 +98,12 @@ final class SectionLoopModel {
         guard count != seenPassCount else { return }
         seenPassCount = count
         passes = Array(engine.passes.dropLast())
+        qualities = NoteQuality.ofPasses(passes, samples: engine.samples(), interval: interval)
     }
 
     func finish(_ result: PracticeResult) {
         passes = result.passes
+        qualities = NoteQuality.ofPasses(passes, samples: result.samples, interval: interval)
         engine = nil
     }
 
