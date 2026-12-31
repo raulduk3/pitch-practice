@@ -53,9 +53,9 @@ enum QualityText {
         .init(title: "Note", width: 34),
         .init(title: "Time", width: 52),
         .init(title: "Pitch", width: 40),
-        .init(title: "Median error", width: 130),
+        .init(title: "Median error"),
         .init(title: "Mean error", width: 124),
-        .init(title: "In tolerance"),
+        .init(title: "In tolerance", width: 176),
     ]
 
     /// `scores` are the six cells of the scores of the note `id`.
