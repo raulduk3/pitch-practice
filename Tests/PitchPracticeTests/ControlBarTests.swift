@@ -15,6 +15,7 @@ private final class Session {
     @MainActor private final class Made {
         var engines: [PracticeEngine] = []
         var hasPermission = true
+        var tones: [TonePlayer] = []
     }
 
     init(seconds: Double = 3) async {
@@ -29,6 +30,11 @@ private final class Session {
                     let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: microphone, output: .offline, toleranceCents: $1)
                     made.engines.append(engine)
                     return engine
+                },
+                makeTonePlayer: {
+                    let tone = try TonePlayer(output: .offline)
+                    made.tones.append(tone)
+                    return tone
                 }
             )
         )
@@ -39,6 +45,8 @@ private final class Session {
         try PitchPracticeTests.sing(made.engines[made.engines.count - 1], microphone: microphone, hz: 222, blocks: blocks)
         model.refresh()
     }
+
+    var tones: [TonePlayer] { made.tones }
 
     func refusePermission() { made.hasPermission = false }
 }
@@ -67,6 +75,7 @@ private struct Element {
     var value: String { attribute("accessibilityValue").map { "\($0)" } ?? "" }
     var spokenValue: String { attribute("accessibilityValueDescription") as? String ?? value }
     var help: String { attribute("accessibilityHelp") as? String ?? "" }
+    var isEnabled: Bool { attribute("isAccessibilityEnabled") as? Bool ?? false }
     var children: [Any] { attribute("accessibilityChildren") as? [Any] ?? [] }
 
     private func attribute(_ name: String) -> Any? {
@@ -108,7 +117,7 @@ private func longSong() -> PracticeModel {
 @Test func atEachSizeTheBarIsCompleteAndNoControlScrolls() async throws {
     let session = await Session()
     let model = session.model
-    func examine(controls count: Int = 19) throws {
+    func examine(controls count: Int = 20) throws {
         for size in [minimum, CGSize(width: 900, height: 760), CGSize(width: 1600, height: 1000)] {
             let host = host(PracticeView(model: model) {}, size: size)
             // The bezel of a button is some points larger than the button that shows.
@@ -194,7 +203,7 @@ private func longSong() -> PracticeModel {
     let (elements, host) = try await elements(of: PracticeView(model: model) {}, size: minimum)
     let controls = elements.filter { controlRoles.contains($0.role) }
     #expect(controls.map(\.label) == [
-        "Library", "Continue", "Stop",
+        "Library", "Continue", "Stop", "Hear the note",
         "Original voice", "Original voice volume", "Your voice", "Your voice volume", "Music volume",
         "Lower the tempo", "Tempo", "Raise the tempo", "Lower the key", "Key", "Raise the key",
         "Set Start", "Set End", "Repeat the section", "Clear the section", "Settings",
@@ -204,6 +213,7 @@ private func longSong() -> PracticeModel {
     #expect(value("Tempo") == "100 %")
     #expect(value("Key") == "Original key")
     #expect(value("Set Start") == "Not set")
+    #expect(value("Hear the note") == "A3")
     #expect(value("Your voice volume") == "50 %")
     #expect(value("Original voice") != value("Your voice"))
     #expect(views(NSControl.self, in: host).allSatisfy { !($0 as NSControl).isEnabled || $0.acceptsFirstResponder })
@@ -250,11 +260,40 @@ private func longSong() -> PracticeModel {
     try await press("Clear the section")
     #expect(model.sectionLoop.marks == SectionMarks())
 
+    model.move(to: 0.5)
+    try await press("Hear the note")
+    #expect(session.tones.count == 1)
+    #expect(session.tones.first?.isPlaying == true)
+
     try await press("Start")
     for _ in 0..<100 where model.state != .playing { try await Task.sleep(for: .milliseconds(20)) }
     #expect(model.state == .playing)
     try await press("Stop")
     #expect(model.state == .finished)
+}
+
+@MainActor
+@Test func theButtonOfTheTargetNoteIsOffWhileTheSongPlaysAndAfterTheLastNote() async throws {
+    let session = await Session()
+    let model = session.model
+    func examine(isOn: Bool, value: String, _ place: SourceLocation = #_sourceLocation) async throws {
+        let (elements, host) = try await elements(of: PracticeView(model: model) {}, size: minimum)
+        let button = try #require(elements.first { $0.label == "Hear the note" })
+        #expect(button.isEnabled == isOn, sourceLocation: place)
+        #expect(button.spokenValue == value, sourceLocation: place)
+        withExtendedLifetime(host) {}
+    }
+    try await examine(isOn: true, value: "A3")
+    model.setTransposition(1)
+    try await examine(isOn: true, value: "A#3")
+    await model.start()
+    try await examine(isOn: false, value: "No note")
+    model.pause()
+    try await examine(isOn: true, value: "A#3")
+    model.stop()
+    try await examine(isOn: true, value: "A#3")
+    model.move(to: model.duration)
+    try await examine(isOn: false, value: "No note")
 }
 
 @MainActor

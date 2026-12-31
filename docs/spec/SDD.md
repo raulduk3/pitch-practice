@@ -186,7 +186,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Compute the summaries and the note quality of the passes at the end of the session. During the session, the view has no pass.
 - After the stop, show one line for each pass with its summary, and the notes of the selected pass.
 - Put the controls that the singer uses during the song in one bar below the song bar. The bar has a fixed height and does not scroll.
-- The first row of the bar holds play, stop, the song time, the two voices and the music. The second row holds the tempo, the key, the section and the settings.
+- The first row of the bar holds play, stop, the target tone, the song time, the two voices and the music. The second row holds the tempo, the key, the section and the settings.
 - Play is the largest control. The bar is complete at the minimum window of 640 × 560 points, also with the longest texts.
 - Change the tempo and the key with a minus button and a plus button. A click on the value goes back to 100 % or to the original key.
 - Put the tolerance, the delay correction and the exact section times in a popover that the settings button opens.
@@ -301,7 +301,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - VoiceOver reads the song bar as an adjustable element with the place and the duration. One step is 5 s.
 
 #### SDD-1.1.16 Live help
-<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchCore/LiveHelp.swift#NextNote, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
+<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchCore/LiveHelp.swift#NextNote, Sources/PitchCore/LiveHelp.swift#JoinedNote, Sources/PitchAudio/TonePlayer.swift#TonePlayer, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel, Sources/PitchPractice/ControlBar.swift#ControlBar | tests: Tests/PitchPracticeTests/TargetToneTests.swift, Tests/PitchPracticeTests/ControlBarTests.swift, Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchAudioTests/TonePlayerTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
 
 - Decide the cue in the core module from each comparison sample in sequence. The practice model gives the new samples to the reader at each refresh of 50 ms.
 - Divide the song time by the playback rate, so that each time limit is in real time.
@@ -323,3 +323,14 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Clear the cue at a move, also in a pause where no new sample comes. Show no cue during a drag.
 - Draw the next note as a filled label with the color of the target notes, at a fixed place at the top of the plot next to the time marker. The cue is an outlined label at the voice and stays below that place.
 - VoiceOver says the word of the cue in place of the error, then the next note with its semitones and its direction.
+- Select the target of the tone in the core module: the first certain bar of the phrases that ends after the time at the marker.
+- Give the tone the mean pitch of this bar. Do not round it to a semitone, because the scores use the pitch of the original voice.
+- Play the tone with its own audio engine, which has an output and no input. No session and no take gets its signal.
+- Add six harmonics, where the harmonic n has the amplitude 1/n. A pure sine is hard to hear at a low pitch and hard to match with a voice.
+- The tone is 1.5 s long at a fixed level of -20 dBFS. It starts in 0.03 s and ends in 0.2 s, on a curve with no corner.
+- A second tone or a stop fades the tone that sounds in 0.02 s.
+- Keep the output open for 0.3 s of silence after the tone, because wireless headphones play the sound later. Then close it.
+- A change of the audio devices ends the tone (SDD-1.1.3).
+- The practice model has no target while the song plays, so the button is off and shows no name that changes with each note.
+- A start, a continue, a stop and a change of the settings in a session stop the tone before the song sounds.
+- Make a new player for a tone when no tone sounds. The new player uses the audio devices of that moment.
