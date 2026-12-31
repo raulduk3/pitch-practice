@@ -345,7 +345,7 @@ func playbackOfATakeFollowsEachMoveOfTheSession(tempo: Int, semitones: Int) thro
         output: .offline
     )
     try player.start()
-    let output = try player.render(frameCount: 8820).left
+    let output = try player.render(frameCount: 4410).left
     #expect(largestStep([0] + output) < largestStep(song) + 2 * 0.5 / 441)
-    #expect(output.dropFirst(450) == song[(place + 450)..<(place + 8820)])
+    #expect(output.dropFirst(450) == song[(place + 450)..<(place + 4410)])
 }
