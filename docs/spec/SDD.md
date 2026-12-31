@@ -260,11 +260,16 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - For two takes, show the values of both takes in one row. Where the width is too small, show one row for each take.
 
 #### SDD-1.1.15 Moves in the song
-<!-- id: SDD-1.1.15 | implements: SRS-PR-15 | code: Sources/PitchPractice/SongBar.swift#SongBar, Sources/PitchPractice/NoteDisplayDrag.swift#NoteDisplayDrag, Sources/PitchPractice/PlaybackKeys.swift#PlaybackKeys, Sources/PitchPractice/PracticeModel.swift#PracticeModel, Sources/PitchAudio/PracticeEngine.swift#PracticeEngine, Sources/PitchAudio/SongRenderer.swift#SongRenderer, Sources/PitchCore/Phrase.swift#Phrase | tests: Tests/PitchPracticeTests/SongMoveModelTests.swift, Tests/PitchAudioTests/SongMoveTests.swift, Tests/PitchAudioTests/TakeAudioTests.swift, Tests/PitchCoreTests/PhraseTests.swift -->
+<!-- id: SDD-1.1.15 | implements: SRS-PR-15 | code: Sources/PitchPractice/SongBar.swift#SongBar, Sources/PitchPractice/NoteDisplayDrag.swift#NoteDisplayDrag, Sources/PitchPractice/PlaybackKeys.swift#PlaybackKeys, Sources/PitchPractice/PracticeModel.swift#PracticeModel, Sources/PitchAudio/PracticeEngine.swift#PracticeEngine, Sources/PitchAudio/SongRenderer.swift#SongRenderer, Sources/PitchAudio/CutFade.swift#CutFade, Sources/PitchCore/Phrase.swift#Phrase | tests: Tests/PitchPracticeTests/SongMoveModelTests.swift, Tests/PitchAudioTests/SongMoveTests.swift, Tests/PitchAudioTests/TakeAudioTests.swift, Tests/PitchCoreTests/PhraseTests.swift -->
 
 - The practice model holds the place. With a session, a move gives the place to the audio engine. With no session, the next start begins at the place.
 - A move sets the frame position of the song renderer. The next render call opens a run of the song stream there and keeps the session.
 - Several moves before one render call open one run, because only the last one sounds.
+- At a move during playback, fade out the signal of the old place and fade in the signal of the new place. The two fades take the same 10 ms.
+- The run of the new place starts at the first frame of the fade, so a fade changes no song time.
+- A pause fades out in the 10 ms after the held song time, and the song continues at the held song time with a fade in of 10 ms.
+- The start of a session and the repeat of a section have no fade.
+- At the cut, put the full tail of the old signal in a buffer with a fixed size. A cut during a fade adds its tail there, so quick moves also make no click. The render call takes no lock and makes no allocation.
 - Do not reset the pitch detection at a move. The runs give each pitch value its song time, so a voice that arrives after the move gets the place before it.
 - Keep the last 64 runs, and copy each new run to the timeline of the take at each piece of the microphone signal and at each refresh.
 - A pitch value whose run is not kept gets no song time and gives no sample.

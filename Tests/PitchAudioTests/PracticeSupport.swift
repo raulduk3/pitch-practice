@@ -108,6 +108,16 @@ func practice(
     return StereoAudio(left: left, right: right)
 }
 
+/// The largest change from one sample to the next one. A click is a larger step than each step of the signal.
+func largestStep(_ samples: some Collection<Float>) -> Float {
+    zip(samples.dropFirst(), samples).map { abs($0 - $1) }.max() ?? 0
+}
+
+/// A signal with the fade of 10 ms that it has after a pause.
+func fadedIn(_ samples: some Collection<Float>) -> [Float] {
+    zip(samples, 1...).map { $0 * min(Float($1) / 441, 1) }
+}
+
 func rms(_ samples: ArraySlice<Float>) -> Double {
     sqrt(samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(max(samples.count, 1)))
 }

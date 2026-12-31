@@ -5,9 +5,6 @@ import Synchronization
 /// Both tracks are read at it, so a change of a level cannot move the song time.
 /// `render` runs on the audio thread: it takes no lock and makes no allocation.
 final class SongRenderer: @unchecked Sendable {
-    /// 10 ms for a change over the full range of a gain. A change with no ramp gives a click.
-    static let rampFrames = 441
-
     let frameCount: Int
     private let song: SongAudio
 
@@ -25,10 +22,11 @@ final class SongRenderer: @unchecked Sendable {
     private let stream = Atomic<Int>(0)
     /// The count of the values that `frame` got.
     private let moves = Atomic<Int>(1)
-    /// Only `render` uses these three.
+    /// Only `render` uses these four.
     private var seenMove = 0
     private var expectedStart = 0
     private var wasPlaying = false
+    private let fade = CutFade()
 
     /// The section that repeats, as it was set. A sequence lock keeps the two frames one pair.
     /// `render` does not wait for the writer: it takes a new section at a later call.
@@ -207,6 +205,7 @@ final class SongRenderer: @unchecked Sendable {
         // The end of the song opens no run: the stream continues as if the song did.
         if isJump || isPlaying != wasPlaying {
             open(run(stream: streamStart, frame: start, plays: isPlaying))
+            if wasPlaying { cutSignal() }
         }
         wasPlaying = isPlaying
 
@@ -248,6 +247,11 @@ final class SongRenderer: @unchecked Sendable {
             left[index] = 0
             right[index] = 0
         }
+        if fade.isActive {
+            for index in 0..<count {
+                (left[index], right[index]) = fade.next((left[index], right[index]), plays: isPlaying)
+            }
+        }
         if written > 0 {
             // A seek during this render wins: the exchange fails and the new position stays.
             _ = position.compareExchange(expected: start, desired: frame, ordering: .sequentiallyConsistent)
@@ -256,8 +260,20 @@ final class SongRenderer: @unchecked Sendable {
         stream.add(count, ordering: .sequentiallyConsistent)
     }
 
+    /// The signal goes on for the time of the fade at the gains of its last frame. The song time does not include that part.
+    private func cutSignal() {
+        fade.cut { index in
+            let source = expectedStart + index
+            guard source < frameCount else { return (0, 0) }
+            return (
+                song.vocals.left[source] * vocalsLevel + song.accompaniment.left[source] * accompanimentLevel,
+                song.vocals.right[source] * vocalsLevel + song.accompaniment.right[source] * accompanimentLevel
+            )
+        }
+    }
+
     private static func ramped(_ level: Float, to wanted: Float) -> Float {
-        let step = 1 / Float(rampFrames)
+        let step = 1 / Float(CutFade.frames)
         return level < wanted ? min(wanted, level + step) : max(wanted, level - step)
     }
 
