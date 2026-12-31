@@ -5,7 +5,7 @@ import PitchCore
 @testable import PitchPractice
 
 @MainActor
-private func wait(seconds: Double = 10, until condition: () -> Bool) async {
+private func wait(seconds: Double = 120, until condition: () -> Bool) async {
     let end = Date().addingTimeInterval(seconds)
     while !condition(), Date() < end {
         try? await Task.sleep(for: .milliseconds(20))

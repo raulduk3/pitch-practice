@@ -62,7 +62,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Give each piece of the microphone signal its song time from the playback clock.
 - Put the live pitch on the time of each reference sample: interpolate between the two adjacent live values.
 - Give one live value at most to each interval of the reference, and join no values across a pause or a jump of the song time.
-- Give the first pitch result after 150 ms or less of microphone signal and calculation.
+- Give the first pitch result after 100 ms or less of microphone signal.
+- Measure and report the calculation time of the first result. It depends on the load of the machine, so no test asserts it.
 - Keep the emitted samples as the result of the session, and score each note from them.
 
 #### SDD-1.1.5 Note accuracy

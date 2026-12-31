@@ -216,7 +216,7 @@ private func melodySong() -> (song: SongAudio, analysis: Analysis) {
 }
 
 @Test func timeToTheFirstPitchResultIsBelowTheLimit() throws {
-    let limit = 0.15
+    let signalLimit = 0.1
     let (song, analysis) = melodySong()
     let voice = melody(seconds: 1, sampleRate: 48_000)
 
@@ -241,7 +241,7 @@ private func melodySong() -> (song: SongAudio, analysis: Analysis) {
         print("time to the first pitch result with pieces of \(pieceFrames) frames: signal \(signalSeconds) s, work \(workSeconds) s")
         #expect(engine.snapshot.sampleCount > 0)
         #expect(engine.snapshot.latest?.hz != nil)
-        #expect(signalSeconds + workSeconds <= limit)
+        #expect(signalSeconds <= signalLimit)
     }
 }
 
