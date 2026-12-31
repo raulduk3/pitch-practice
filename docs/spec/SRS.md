@@ -39,12 +39,12 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Verified by: Compare a solo glide and a duet with known pitches and mark uncertain intervals for review.
 
 **PR-03.** The singer MUST be able to hear the uncorrected microphone with either the original mix or the accompaniment through headphones.
-<!-- id: SRS-PR-03 | sdd: SDD-1.1.3 | gap: #1 -->
+<!-- id: SRS-PR-03 | sdd: SDD-1.1.3 -->
 
 - Verified by: Switch to accompaniment mid-note and verify uninterrupted playback and identical scores for identical microphone input.
 
 **PR-04.** The system MUST compare live pitch with the original voice at the same song time after compensation for device delay.
-<!-- id: SRS-PR-04 | sdd: SDD-1.1.4 | gap: #1 -->
+<!-- id: SRS-PR-04 | sdd: SDD-1.1.4 -->
 
 - Verified by: Inject a known delay, check alignment at both ends of a song and measure the time to the first pitch result.
 

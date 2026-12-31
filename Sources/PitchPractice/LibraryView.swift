@@ -5,6 +5,7 @@ import SwiftUI
 
 struct LibraryView: View {
     let model: LibraryModel
+    var practice: (Song) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,7 +19,7 @@ struct LibraryView: View {
                 )
             } else {
                 List(model.songs) { song in
-                    SongRow(song: song, progress: model.separationProgress[song.id])
+                    SongRow(song: song, progress: model.separationProgress[song.id]) { practice(song) }
                 }
             }
             Divider()
@@ -30,6 +31,7 @@ struct LibraryView: View {
 private struct SongRow: View {
     let song: Song
     let progress: Double?
+    let practice: () -> Void
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -55,6 +57,8 @@ private struct SongRow: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(width: 50, alignment: .trailing)
+            Button("Practice", action: practice)
+                .disabled(song.state != .ready)
         }
         .padding(.vertical, 2)
     }

@@ -44,16 +44,26 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Make an uncertain note where sound has a confidence from 0.5 to the voiced limit of 0.75.
 
 #### SDD-1.1.3 Headphones
-<!-- id: SDD-1.1.3 | implements: SRS-PR-03 | gap: #1 -->
+<!-- id: SDD-1.1.3 | implements: SRS-PR-03 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine | tests: Tests/PitchAudioTests/PracticeEngineTests.swift -->
 
 - Use one playback clock and switch only the song signal.
 - Route the uncorrected microphone separately and retain the same reference in both modes.
+- Read both song signals at one frame position. That position is the song time.
+- Change the song signal with a cross-fade of 10 ms.
+- Give the microphone route a level control and an off switch.
+- Open the microphone, and ask for its permission, only when the singer starts practice.
 
 #### SDD-1.1.4 Live comparison
-<!-- id: SDD-1.1.4 | implements: SRS-PR-04 | gap: #1 -->
+<!-- id: SDD-1.1.4 | implements: SRS-PR-04 | code: Sources/PitchCore/PracticeSession.swift#PracticeSession | tests: Tests/PitchCoreTests/PracticeSessionTests.swift, Tests/PitchAudioTests/PracticeEngineTests.swift -->
 
 - Subtract measured device delay from capture time before lookup.
 - Emit time, note, octave, Hz, signed cents, microphone level and pitch confidence independently of any display.
+- The device delay is the input latency and the output latency that the system reports, plus one offset that the singer sets.
+- Give each piece of the microphone signal its song time from the playback clock.
+- Put the live pitch on the time of each reference sample: interpolate between the two adjacent live values.
+- Give one live value at most to each interval of the reference, and join no values across a pause or a jump of the song time.
+- Give the first pitch result after 150 ms or less of microphone signal and calculation.
+- Keep the emitted samples as the result of the session, and score each note from them.
 
 #### SDD-1.1.5 Note accuracy
 <!-- id: SDD-1.1.5 | implements: SRS-PR-05 | code: Sources/PitchCore/NoteScorer.swift#NoteScorer | tests: Tests/PitchCoreTests/NoteScorerTests.swift -->
