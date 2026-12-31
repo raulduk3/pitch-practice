@@ -147,6 +147,89 @@ private let checkDate = Date(timeIntervalSince1970: 1_800_000_000)
     #expect(Library(root: root).vocalRange() == stored)
 }
 
+private final class Clock: @unchecked Sendable {
+    var date = checkDate
+}
+
+@MainActor
+@Test func eachFinishedCheckIsAddedToTheHistoryAndTheSuggestionUsesTheLatest() async throws {
+    let root = temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let library = Library(root: root)
+    let song = Song(id: "high", title: "High", duration: 8, state: .ready, originalFile: "high.wav")
+    try library.save(song)
+    try library.save(analysis(semitones: 60...67), of: song.id)
+    // The file of a program from before the history: one range, G2 to G4.
+    try Data("{\"date\":\"2027-01-10T08:00:00Z\",\"highHz\":392,\"lowHz\":98}".utf8)
+        .write(to: root.appendingPathComponent("range.json"))
+
+    let microphone = ToneMicrophone()
+    let clock = Clock()
+    let advice = KeyAdvice(library: library)
+    await advice.load(songs: [song])
+    let old = try #require(advice.range)
+    #expect(RangeText.range(old) == "G2 to G4")
+    #expect(advice.earlierChecks == 0)
+    #expect(advice.suggestion(for: song) == .fits)
+    let model = RangeCheckModel(advice: advice, dependencies: RangeCheckModel.Dependencies(
+        permission: { true },
+        makeSource: { LivePitchSource(microphone: microphone, output: .offline) },
+        now: { clock.date }
+    ))
+
+    func check(_ low: Double, _ high: Double) async {
+        await model.start()
+        #expect(model.quality == nil)
+        microphone.sing(low)
+        await wait { model.canAdvance }
+        model.advance()
+        microphone.sing(high)
+        await wait { model.canAdvance }
+        model.advance()
+    }
+
+    await model.start()
+    microphone.sing(110)
+    await wait { model.canAdvance }
+    let held = try #require(model.quality)
+    #expect(held.longestRunSeconds >= 0.5)
+    #expect(held.longestRunSeconds < 0.75)
+    #expect(abs(held.levelDBFS - 20 * log10(0.3 / 2.0.squareRoot())) < 0.5)
+    #expect(held.vibrato == nil)
+    model.stop()
+    #expect(model.quality == nil)
+    #expect(library.rangeHistory() == [old])
+    #expect(advice.range == old)
+
+    await check(110, 329.63)
+    let first = try #require(advice.range)
+    #expect(RangeText.range(first) == "A2 to E4")
+    #expect(first.date == checkDate)
+    #expect(try #require(first.lowQuality).longestRunSeconds >= 0.5)
+    #expect(try #require(first.highQuality).vibrato == nil)
+    #expect(library.rangeHistory() == [old, first])
+    #expect(advice.earlierChecks == 1)
+    #expect(advice.suggestion(for: song) == .transpose(semitones: -3))
+
+    clock.date = checkDate.addingTimeInterval(86_400)
+    await check(130.81, 261.63)
+    let second = try #require(advice.range)
+    #expect(RangeText.range(second) == "C3 to C4")
+    #expect(second.date == clock.date)
+    #expect(library.rangeHistory() == [old, first, second])
+    #expect(library.vocalRange() == second)
+    #expect(advice.earlierChecks == 2)
+    #expect(advice.suggestion(for: song) == .transpose(semitones: -7))
+    #expect(RangeText.measured(second, earlierChecks: 2).hasSuffix(". 2 earlier checks."))
+    #expect(!RangeText.measured(second, earlierChecks: 0).contains("earlier"))
+
+    let other = KeyAdvice(library: Library(root: root))
+    await other.load(songs: [song])
+    #expect(other.range == second)
+    #expect(other.earlierChecks == 2)
+    #expect(other.suggestion(for: song) == .transpose(semitones: -7))
+}
+
 private final class Sources: @unchecked Sendable {
     var made: [LivePitchSource] = []
 }
@@ -259,12 +342,17 @@ private func analysis(semitones: ClosedRange<Int>) -> Analysis {
 @Test func rangeCheckDrawsEachStateAndTheSuggestions() throws {
     let range = try #require(VocalRange(lowHz: 110, highHz: 329.63, date: checkDate))
     let live = YINFrame(time: 0, hz: 111.2, confidence: 0.94, rms: 0.12)
+    let heldQuality = NoteQuality(voicedSeconds: 2.1, longestRunSeconds: 2.1, levelDBFS: -18.2, steadinessDB: 1.23, vibrato: Vibrato(rateHz: 5.62, extentCents: 35.4))
+    let plainQuality = NoteQuality(voicedSeconds: 0.62, longestRunSeconds: 0.62, levelDBFS: -31.6, steadinessDB: 4.06)
+    let measured = try #require(VocalRange(lowHz: 110, highHz: 329.63, date: checkDate, lowQuality: heldQuality, highQuality: plainQuality))
     let panels: [(String, RangeCheckPanel)] = [
         ("introduction", RangeCheckPanel(screen: .introduction)),
         ("lowest", RangeCheckPanel(screen: .step(.lowest(held: nil), live: nil))),
         ("lowest-held", RangeCheckPanel(screen: .step(.lowest(held: 110), live: live), canAdvance: true)),
         ("highest", RangeCheckPanel(screen: .step(.highest(low: 110, held: nil), live: YINFrame(time: 0, hz: 300, confidence: 0.4, rms: 0.02)))),
         ("result", RangeCheckPanel(screen: .result(range))),
+        ("lowest-quality", RangeCheckPanel(screen: .step(.lowest(held: 110), live: live), canAdvance: true, quality: heldQuality)),
+        ("result-quality", RangeCheckPanel(screen: .result(measured), earlierChecks: 2)),
         ("refused", RangeCheckPanel(screen: .introduction, message: RangeText.permission)),
     ]
     let suggestions = VStack(alignment: .leading, spacing: 6) {

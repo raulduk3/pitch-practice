@@ -15,6 +15,8 @@ struct RangeCheckView: View {
             screen: model.screen,
             message: model.message,
             canAdvance: model.canAdvance,
+            quality: model.quality,
+            earlierChecks: model.advice.earlierChecks,
             start: { Task { await model.start() } },
             advance: model.advance,
             cancel: model.stop,
@@ -29,6 +31,9 @@ struct RangeCheckPanel: View {
     let screen: RangeCheckModel.Screen
     var message: String?
     var canAdvance = false
+    /// The quality of the last held note of a step.
+    var quality: NoteQuality?
+    var earlierChecks = 0
     var start: () -> Void = {}
     var advance: () -> Void = {}
     var cancel: () -> Void = {}
@@ -82,6 +87,7 @@ struct RangeCheckPanel: View {
             }
             Text(RangeText.held(step))
                 .fixedSize(horizontal: false, vertical: true)
+            QualityGrid(columns: [("Held note", quality)])
         case .result(let range):
             VStack(alignment: .leading, spacing: 4) {
                 Text("Your range")
@@ -89,8 +95,14 @@ struct RangeCheckPanel: View {
                     .foregroundStyle(.secondary)
                 Text(RangeText.range(range))
                     .font(.system(size: 40, weight: .medium))
-                Text("Measured on \(range.date.formatted(date: .long, time: .omitted))")
+                Text(RangeText.measured(range, earlierChecks: earlierChecks))
                     .foregroundStyle(.secondary)
+            }
+            if range.lowQuality != nil || range.highQuality != nil {
+                QualityGrid(columns: [
+                    ("Lowest, \(PracticeText.note(range.lowLabel))", range.lowQuality),
+                    ("Highest, \(PracticeText.note(range.highLabel))", range.highQuality),
+                ])
             }
         }
     }
@@ -113,6 +125,35 @@ struct RangeCheckPanel: View {
             Button("Close", action: close)
                 .keyboardShortcut(.defaultAction)
         }
+    }
+}
+
+/// The length, the strength and the vibrato of one note in each column, with the words of the practice readout.
+private struct QualityGrid: View {
+    let columns: [(title: String, quality: NoteQuality?)]
+
+    var body: some View {
+        let values = columns.map { QualityText.readout($0.quality) }
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 3) {
+            GridRow {
+                Text("")
+                ForEach(columns.indices, id: \.self) { column in
+                    Text(columns[column].title)
+                }
+            }
+            .foregroundStyle(.secondary)
+            ForEach(values[0].indices, id: \.self) { row in
+                GridRow {
+                    Text(values[0][row].caption)
+                        .foregroundStyle(.secondary)
+                    ForEach(columns.indices, id: \.self) { column in
+                        Text(values[column][row].value)
+                            .monospacedDigit()
+                    }
+                }
+            }
+        }
+        .font(.callout)
     }
 }
 

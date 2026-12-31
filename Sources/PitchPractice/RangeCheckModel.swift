@@ -47,6 +47,9 @@ final class RangeCheckModel {
 
     var canAdvance: Bool { check?.canAdvance ?? false }
 
+    /// The quality of the last held note of the step.
+    var quality: NoteQuality? { check?.heldQuality }
+
     func start() async {
         guard check == nil else { return }
         message = nil

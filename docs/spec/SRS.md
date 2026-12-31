@@ -109,6 +109,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 <!-- id: SRS-PR-13 | sdd: SDD-1.1.13 -->
 
 - Behavior: The range check has two steps: the lowest comfortable note, then the highest. The program stores the range with its date, and the singer can do the check again.
+- Behavior: Each finished check is one entry of the range history. The suggestion uses the latest entry. The program reads a range file from before the history as one entry.
 - Behavior: The suggestion is the smallest transposition that puts each counted lead note in the range. A song that fits gets no transposition.
 - Behavior: When no transposition fits the song, the suggestion leaves the least note time outside the range. The program states that note time and its side.
 - Behavior: One button applies the suggestion to the song. The program asks for the microphone only when the singer starts the check.
@@ -125,6 +126,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The vibrato is its rate in Hz and its extent in cents, or none. The extent is half of the distance between the top and the bottom of the cycle.
 - Behavior: During practice, the values of the target note in progress are next to the note, the error, the level and the confidence. They stay until the next target note starts.
 - Behavior: After a session, the note table shows the values of each note, also for each pass of a section. The takes view shows them for each note of two takes.
+- Behavior: In the range check, the values of the last held note show during each step. The result keeps the values of the lowest and of the highest note. They do not change which note is reliable.
 - Behavior: The values come from the samples that a take holds. A take that the program saved before this requirement gives the values with no change of its file.
 - Verified by: Give a tone of a known length, level and vibrato, and confirm each value. Give a steady tone, a glide, a pitch step and noise, and confirm no vibrato.
 - Limits: Two absent samples or fewer are no break. The level is the mean of the dB values of the samples with a pitch, not of the power.

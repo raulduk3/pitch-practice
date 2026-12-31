@@ -51,6 +51,12 @@ enum RangeText {
         }
     }
 
+    static func measured(_ range: VocalRange, earlierChecks: Int) -> String {
+        let date = "Measured on \(range.date.formatted(date: .long, time: .omitted))"
+        guard earlierChecks > 0 else { return date }
+        return "\(date). \(earlierChecks) earlier \(earlierChecks == 1 ? "check" : "checks")."
+    }
+
     static func semitones(_ semitones: Int) -> String {
         let count = abs(semitones)
         guard count > 0 else { return "original key" }

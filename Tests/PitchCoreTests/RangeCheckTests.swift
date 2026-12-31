@@ -153,3 +153,131 @@ private func sing(_ samples: [Float], to check: inout RangeCheck, tracker: inout
     #expect(Library(root: root).vocalRange() == nil)
     #expect(VocalRange(lowHz: a2, highHz: a2 * 1.02, date: Date()) == nil)
 }
+
+/// Frames at an interval of 10 ms with a vibrato around `hz`.
+private func vibratoFrames(_ hz: Double, rate: Double, extent: Double, seconds: Double, clock: inout Double, rms: Double) -> [YINFrame] {
+    (0..<Int((seconds * 100).rounded())).map { index in
+        defer { clock += 0.01 }
+        let cents = extent * sin(2 * .pi * rate * Double(index) * 0.01)
+        return YINFrame(time: clock, hz: hz * pow(2, cents / 1200), confidence: 0.95, rms: rms)
+    }
+}
+
+@Test func heldNoteInTheCheckGivesItsLengthStrengthAndVibrato() throws {
+    var clock = 0.0
+    var check = RangeCheck()
+    #expect(check.heldQuality == nil)
+    add(frames(a2, seconds: 0.4, clock: &clock), to: &check)
+    #expect(check.heldQuality == nil)
+
+    clock = 1
+    add(vibratoFrames(a2, rate: 5.5, extent: 30, seconds: 2, clock: &clock, rms: 0.1), to: &check)
+    guard case .lowest(let lowest?) = check.step else {
+        Issue.record("no lowest note: \(check.step)")
+        return
+    }
+    #expect(Semitone.nearest(hz: lowest) == 45)
+    let low = try #require(check.heldQuality)
+    #expect(abs(low.longestRunSeconds - 2) < 1e-6)
+    #expect(abs(low.voicedSeconds - 2) < 1e-6)
+    #expect(abs(low.levelDBFS + 20) < 1e-6)
+    #expect(low.steadinessDB < 1e-6)
+    let vibrato = try #require(low.vibrato)
+    #expect(abs(vibrato.rateHz - 5.5) < 0.25)
+    #expect(abs(vibrato.extentCents - 30) < 5)
+    #expect(check.lowQuality == low)
+
+    // The values stay after the end of the note, and a sound that is not a held note does not change them.
+    add(frames(a2, seconds: 0.5, clock: &clock, rms: 0.001), to: &check)
+    add(frames(123.47, seconds: 0.3, clock: &clock), to: &check)
+    #expect(check.heldQuality == low)
+
+    // A later held note that is not lower shows its own values. The lowest note keeps the values of its note.
+    clock += 1
+    add(frames(130.81, seconds: 0.6, clock: &clock, rms: 0.05), to: &check)
+    let later = try #require(check.heldQuality)
+    #expect(abs(later.longestRunSeconds - 0.6) < 1e-6)
+    #expect(abs(later.levelDBFS - 20 * log10(0.05)) < 1e-6)
+    #expect(later.vibrato == nil)
+    #expect(check.lowQuality == low)
+    #expect(Semitone.nearest(hz: lowest) == 45)
+
+    check.advance()
+    #expect(check.heldQuality == nil)
+    clock += 1
+    add(frames(e4, seconds: 1, clock: &clock, rms: 0.05), to: &check)
+    check.advance()
+
+    let range = try #require(check.result(date: Date(timeIntervalSince1970: 60)))
+    #expect(range.lowLabel?.text == "A2")
+    #expect(range.highLabel?.text == "E4")
+    #expect(range.lowQuality == low)
+    let high = try #require(range.highQuality)
+    #expect(abs(high.longestRunSeconds - 1) < 1e-6)
+    #expect(abs(high.levelDBFS - 20 * log10(0.05)) < 1e-6)
+    #expect(high.vibrato == nil)
+}
+
+@Test func qualityOfAHeldNoteDoesNotChangeWhichNoteCounts() {
+    func steps(rms: Double, vibrato: Double) -> [RangeCheck.Step] {
+        var clock = 0.0
+        var check = RangeCheck()
+        var steps: [RangeCheck.Step] = []
+        for (hz, seconds) in [(a2, 1.5), (98.0, 0.3), (103.83, 0.8)] {
+            add(vibratoFrames(hz, rate: 6, extent: vibrato, seconds: seconds, clock: &clock, rms: rms), to: &check)
+            steps.append(check.step)
+            clock += 0.2
+        }
+        return steps
+    }
+    #expect(steps(rms: 0.02, vibrato: 0) == steps(rms: 0.5, vibrato: 0))
+    #expect(steps(rms: 0.02, vibrato: 0).last == .lowest(held: 103.83))
+    guard case .lowest(let held?) = steps(rms: 0.1, vibrato: 40)[2] else {
+        Issue.record("no lowest note")
+        return
+    }
+    #expect(Semitone.nearest(hz: held) == 44)
+}
+
+private func rangeRoot() -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("pitch-range-\(UUID().uuidString)")
+}
+
+@Test func eachSavedCheckIsOneEntryOfTheHistoryAndTheLatestIsTheRange() throws {
+    let root = rangeRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    #expect(Library(root: root).rangeHistory().isEmpty)
+
+    let quality = NoteQuality(voicedSeconds: 1.8, longestRunSeconds: 1.8, levelDBFS: -18.25, steadinessDB: 1.5, vibrato: Vibrato(rateHz: 5.5, extentCents: 30))
+    let plain = NoteQuality(voicedSeconds: 0.7, longestRunSeconds: 0.7, levelDBFS: -30, steadinessDB: 0.5)
+    let first = try #require(VocalRange(lowHz: a2, highHz: e4, date: Date(timeIntervalSince1970: 1_800_000_000), lowQuality: quality, highQuality: plain))
+    let second = try #require(VocalRange(lowHz: 98, highHz: 392, date: Date(timeIntervalSince1970: 1_800_086_400)))
+    try Library(root: root).save(first)
+    try Library(root: root).save(second)
+
+    #expect(Library(root: root).rangeHistory() == [first, second])
+    #expect(Library(root: root).vocalRange() == second)
+    #expect(Library(root: root).rangeHistory()[0].lowQuality?.vibrato == Vibrato(rateHz: 5.5, extentCents: 30))
+    #expect(Library(root: root).rangeHistory()[1].lowQuality == nil)
+}
+
+@Test func rangeFileFromBeforeTheHistoryIsReadAndBecomesTheFirstEntry() throws {
+    let root = rangeRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let file = root.appendingPathComponent("range.json")
+    try Data("{\"date\":\"2027-01-15T08:00:00Z\",\"highHz\":329.63,\"lowHz\":110}".utf8).write(to: file)
+
+    let old = try #require(Library(root: root).vocalRange())
+    #expect(old == VocalRange(lowHz: a2, highHz: e4, date: Date(timeIntervalSince1970: 1_800_000_000)))
+    #expect(Library(root: root).rangeHistory() == [old])
+
+    let next = try #require(VocalRange(lowHz: 98, highHz: 392, date: Date(timeIntervalSince1970: 1_800_086_400)))
+    try Library(root: root).save(next)
+    #expect(Library(root: root).rangeHistory() == [old, next])
+    #expect(Library(root: root).vocalRange() == next)
+
+    // An entry with a field of a later version, and with a quality that this version does not read, keeps its range.
+    try Data("{\"checks\":[{\"date\":\"2027-01-15T08:00:00Z\",\"highHz\":329.63,\"lowHz\":110,\"lowQuality\":{\"seconds\":2},\"place\":\"home\"}],\"version\":3}".utf8).write(to: file)
+    #expect(Library(root: root).rangeHistory() == [old])
+}

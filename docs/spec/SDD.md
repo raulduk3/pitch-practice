@@ -194,7 +194,11 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - When a frame goes outside the span, remove the oldest frames of the run until the span is one semitone or less.
 - The check is a state machine with three steps: lowest, highest and finished. The lowest step keeps the lowest held note. The highest step keeps the highest held note that is a semitone or more above the lowest note.
 - A step goes to the next step only at the command of the singer and only with a held note. A check that the singer stops changes nothing.
-- Store the two frequencies and the date of the check in `range.json` in the root folder of the library.
+- An entry of the range history holds the two frequencies and the date of one finished check. It can also hold the quality of the two notes (SDD-1.1.14).
+- Store the history in `range.json` in the root folder of the library, as the list `checks` with the earliest entry first. The last entry is the range of the singer.
+- Add an entry only when a check finishes. Keep each entry: one entry is less than 1 kB, so the history has no limit.
+- A file with no `checks` is one range from before the history. Read it as one entry. The next finished check writes the list with that entry first.
+- Read each field that is not a frequency or the date only when it is present. A quality that is not readable is absent, and the entry stays.
 - Compare the nearest semitone of each note. For a song, add the durations of the notes with a clear pitch at each semitone.
 - From each end of the song range, remove the semitones that hold 1 % or less of the note time together.
 - Examine each transposition of the transposition range in the sequence of its size, the downward one first. Use the first that leaves no note time outside the range.
@@ -204,7 +208,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Save an applied suggestion as the transposition of the song.
 
 #### SDD-1.1.14 Note quality
-<!-- id: SDD-1.1.14 | implements: SRS-PR-14 | code: Sources/PitchCore/NoteQuality.swift#NoteQuality, Sources/PitchCore/NoteQuality.swift#VibratoDetector, Sources/PitchPractice/NoteQualityText.swift#QualityText | tests: Tests/PitchCoreTests/NoteQualityTests.swift, Tests/PitchPracticeTests/NoteQualityViewTests.swift -->
+<!-- id: SDD-1.1.14 | implements: SRS-PR-14 | code: Sources/PitchCore/NoteQuality.swift#NoteQuality, Sources/PitchCore/NoteQuality.swift#VibratoDetector, Sources/PitchPractice/NoteQualityText.swift#QualityText, Sources/PitchCore/RangeCheck.swift#RangeCheck | tests: Tests/PitchCoreTests/NoteQualityTests.swift, Tests/PitchPracticeTests/NoteQualityViewTests.swift, Tests/PitchCoreTests/RangeCheckTests.swift, Tests/PitchAudioTests/LivePitchSourceTests.swift, Tests/PitchPracticeTests/RangeCheckModelTests.swift -->
 
 - Measure one note from its samples in the sequence of time: the time, the pitch or none, and the level as RMS. The input does not depend on practice.
 - A sample with a pitch is voiced. The voiced time is the count of these samples times the interval of 10 ms.
@@ -219,6 +223,10 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - For the notes of a session or of a take, put each sample at its slot. The last sample of a slot counts, as in the scores. For a pass, use only its samples.
 - Compute the values when the program shows them. A take of 15 minutes needs about 0.14 s in a debug build, so `take.json` gets no new field.
 - The note in progress is the last target note with a clear pitch that starts at or before the last sample. Measure it at each refresh of 50 ms from the last 3000 samples.
+- In the range check, measure the frames of the run of a held note (SDD-1.1.13) with the same measurement. Each frame of the run has a pitch.
+- Show the values of the last held note of the step. They stay after the end of the note until the next held note.
+- Keep for each end of the range the values of the run that set it, to the end of that run. A run that loses its oldest frames is a new run.
+- The measurement reads the held note and changes no state of the check.
 - Show the values of the note in progress in a second line of the readout, at fixed places. Keep the note display below it.
 - Show the values as three columns in each note table. Where the width is too small, show them as a second row below the scores of each note.
 - For two takes, show the values of both takes in one row. Where the width is too small, show one row for each take.

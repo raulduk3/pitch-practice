@@ -7,6 +7,8 @@ import PitchCore
 final class KeyAdvice {
     let library: Library
     private(set) var range: VocalRange?
+    /// The count of the finished checks before the check of `range`.
+    private(set) var earlierChecks = 0
     private(set) var message: String?
     private var songRanges: [String: SongRange] = [:]
     @ObservationIgnored private var examined: Set<String> = []
@@ -16,7 +18,7 @@ final class KeyAdvice {
     }
 
     func load(songs: [Song]) async {
-        range = library.vocalRange()
+        show(library.rangeHistory())
         let ids = songs.filter { $0.state == .ready && !examined.contains($0.id) }.map(\.id)
         guard !ids.isEmpty else { return }
         examined.formUnion(ids)
@@ -44,10 +46,15 @@ final class KeyAdvice {
         }
     }
 
+    private func show(_ history: [VocalRange]) {
+        range = history.last
+        earlierChecks = max(history.count - 1, 0)
+    }
+
     func store(_ range: VocalRange) {
         do {
             try library.save(range)
-            self.range = range
+            show(library.rangeHistory())
             message = nil
         } catch {
             message = "The range was not saved: \(error.localizedDescription)"

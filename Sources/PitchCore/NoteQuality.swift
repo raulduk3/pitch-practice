@@ -15,7 +15,7 @@ public struct VoiceSample: Sendable, Equatable {
     }
 }
 
-public struct Vibrato: Sendable, Equatable {
+public struct Vibrato: Codable, Sendable, Equatable {
     /// The cycles of the pitch in one second.
     public var rateHz: Double
     /// The amplitude of the cycle in cents: half of the distance between its top and its bottom.
@@ -28,7 +28,7 @@ public struct Vibrato: Sendable, Equatable {
 }
 
 /// How the singer held one note: its length, its strength and its vibrato. It is information only and changes no score.
-public struct NoteQuality: Sendable, Equatable {
+public struct NoteQuality: Codable, Sendable, Equatable {
     /// The time between two samples of the program.
     public static let interval = 0.01
     /// A run continues through this many absent samples. One more absent sample is a break.

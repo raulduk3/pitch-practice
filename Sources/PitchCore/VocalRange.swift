@@ -4,19 +4,24 @@ public struct VocalRange: Codable, Sendable, Equatable {
     public let lowHz: Double
     public let highHz: Double
     public let date: Date
+    /// How the singer held the note that set each end. Nil for a check from before the program measured it.
+    public let lowQuality: NoteQuality?
+    public let highQuality: NoteQuality?
 
     /// Nil when the highest note is not above the lowest note by a semitone or more.
-    public init?(lowHz: Double, highHz: Double, date: Date) {
+    public init?(lowHz: Double, highHz: Double, date: Date, lowQuality: NoteQuality? = nil, highQuality: NoteQuality? = nil) {
         guard lowHz > 0, highHz.isFinite, lowHz.isFinite,
               Semitone.nearest(hz: highHz) > Semitone.nearest(hz: lowHz)
         else { return nil }
         self.lowHz = lowHz
         self.highHz = highHz
         self.date = date
+        self.lowQuality = lowQuality
+        self.highQuality = highQuality
     }
 
     private enum CodingKeys: String, CodingKey {
-        case lowHz, highHz, date
+        case lowHz, highHz, date, lowQuality, highQuality
     }
 
     public init(from decoder: any Decoder) throws {
@@ -24,7 +29,10 @@ public struct VocalRange: Codable, Sendable, Equatable {
         guard let range = VocalRange(
             lowHz: try values.decode(Double.self, forKey: .lowHz),
             highHz: try values.decode(Double.self, forKey: .highHz),
-            date: try values.decode(Date.self, forKey: .date)
+            date: try values.decode(Date.self, forKey: .date),
+            // A quality that this version does not read is absent. The range stays.
+            lowQuality: (try? values.decodeIfPresent(NoteQuality.self, forKey: .lowQuality)) ?? nil,
+            highQuality: (try? values.decodeIfPresent(NoteQuality.self, forKey: .highQuality)) ?? nil
         ) else {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "The range has no span."))
         }
@@ -46,24 +54,49 @@ extension Semitone {
     }
 }
 
+/// The content of the range file: each finished check, the earliest first.
+private struct RangeFile: Codable {
+    var checks: [VocalRange]
+
+    init(checks: [VocalRange]) {
+        self.checks = checks
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case checks
+    }
+
+    /// A file from before the history holds one range and no `checks`.
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        checks = try values.decodeIfPresent([VocalRange].self, forKey: .checks) ?? [VocalRange(from: decoder)]
+    }
+}
+
 extension Library {
     public static let rangeFile = "range.json"
 
     private var rangeURL: URL { root.appendingPathComponent(Self.rangeFile) }
 
-    /// The stored range of the singer. Nil when no check was done or the file is not readable.
-    public func vocalRange() -> VocalRange? {
+    /// Each finished check, the earliest first. Empty when no check was done or the file is not readable.
+    public func rangeHistory() -> [VocalRange] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        guard let data = try? Data(contentsOf: rangeURL) else { return nil }
-        return try? decoder.decode(VocalRange.self, from: data)
+        guard let data = try? Data(contentsOf: rangeURL) else { return [] }
+        return (try? decoder.decode(RangeFile.self, from: data))?.checks ?? []
     }
 
+    /// The range of the latest check, which the key suggestion uses.
+    public func vocalRange() -> VocalRange? {
+        rangeHistory().last
+    }
+
+    /// Adds the range of a finished check to the history.
     public func save(_ range: VocalRange) throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
-        try encoder.encode(range).write(to: rangeURL, options: .atomic)
+        try encoder.encode(RangeFile(checks: rangeHistory() + [range])).write(to: rangeURL, options: .atomic)
     }
 }
