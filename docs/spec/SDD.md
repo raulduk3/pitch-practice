@@ -62,7 +62,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Give each piece of the microphone signal its song time from the playback clock.
 - Put the live pitch on the time of each reference sample: interpolate between the two adjacent live values.
 - Give one live value at most to each interval of the reference, and join no values across a pause or a jump of the song time.
-- Give the first pitch result after 150 ms or less of microphone signal and calculation.
+- Give the first pitch result after 100 ms or less of microphone signal.
+- Measure and report the calculation time of the first result. It depends on the load of the machine, so no test asserts it.
 - Keep the emitted samples as the result of the session, and score each note from them.
 
 #### SDD-1.1.5 Note accuracy
@@ -173,3 +174,21 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Put two takes in the sequence of their dates. Show one row for each note with its score in both takes and the change.
 - Show the two voice curves over the target notes in the key of the first take. Move the voice of the second take by the difference of the keys.
 - Ask for a confirmation before the delete of a take. The delete removes the folder of the take.
+
+#### SDD-1.1.13 Range check
+<!-- id: SDD-1.1.13 | implements: SRS-PR-13 | code: Sources/PitchCore/RangeCheck.swift#RangeCheck, Sources/PitchCore/KeySuggestion.swift#KeySuggestion, Sources/PitchCore/VocalRange.swift#VocalRange, Sources/PitchAudio/LivePitchSource.swift#LivePitchSource, Sources/PitchPractice/RangeCheckModel.swift#RangeCheckModel, Sources/PitchPractice/KeyAdvice.swift#KeyAdvice | tests: Tests/PitchCoreTests/RangeCheckTests.swift, Tests/PitchCoreTests/KeySuggestionTests.swift, Tests/PitchAudioTests/LivePitchSourceTests.swift, Tests/PitchPracticeTests/RangeCheckModelTests.swift -->
+
+- Detect the pitch of the microphone with the live tracker and no song. Open the microphone only for the time of the check.
+- A frame is reliable at a confidence of 0.85 or more and a level of -40 dBFS or more.
+- A held note is a run of reliable frames of 0.5 s or more in a span of one semitone or less. A gap of more than 50 ms ends the run. The pitch of the note is the median of the run.
+- When a frame goes outside the span, remove the oldest frames of the run until the span is one semitone or less.
+- The check is a state machine with three steps: lowest, highest and finished. The lowest step keeps the lowest held note. The highest step keeps the highest held note that is a semitone or more above the lowest note.
+- A step goes to the next step only at the command of the singer and only with a held note. A check that the singer stops changes nothing.
+- Store the two frequencies and the date of the check in `range.json` in the root folder of the library.
+- Compare the nearest semitone of each note. For a song, add the durations of the notes with a clear pitch at each semitone.
+- From each end of the song range, remove the semitones that hold 1 % or less of the note time together.
+- Examine each transposition of the transposition range in the sequence of its size, the downward one first. Use the first that leaves no note time outside the range.
+- When each transposition leaves note time outside, use the one with the least note time outside. Between equal ones, use the one whose notes outside are nearest to the range, then the smallest one.
+- The suggestion is one of three cases: the song fits, a transposition fits, or a transposition leaves a stated note time below and above the range.
+- Read the analysis of each ready song one time, off the main thread. Show the suggestion in the library list only when a range is stored.
+- Save an applied suggestion as the transposition of the song.

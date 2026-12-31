@@ -98,3 +98,14 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: Two takes together show their two summaries, their two voice curves and the score of each note in both takes with the change.
 - Verified by: Save a take, read it with a new start of the library, and confirm its audio, its curve and its scores. Show two takes of one song together.
 - Limits: A session that does not end, for example at the end of the program, leaves no take. The owner judges the sound of a take by ear.
+
+**PR-13.** The system MUST measure the lowest and the highest reliable note of the singer and suggest one transposition for each song.
+<!-- id: SRS-PR-13 | sdd: SDD-1.1.13 -->
+
+- Behavior: The range check has two steps: the lowest comfortable note, then the highest. The program stores the range with its date, and the singer can do the check again.
+- Behavior: The suggestion is the smallest transposition that puts each counted lead note in the range. A song that fits gets no transposition.
+- Behavior: When no transposition fits the song, the suggestion leaves the least note time outside the range. The program states that note time and its side.
+- Behavior: One button applies the suggestion to the song. The program asks for the microphone only when the singer starts the check.
+- Verified by: Give a low tone and a high tone with a short crack, a noise and a short tone at the octave, and confirm the range. Give a song above the range and confirm that the suggestion puts each note in the range.
+- Limits: A note is reliable when the singer holds it in a span of one semitone for 0.5 s. Each moment of it has a confidence of 0.85 or more and a level of -40 dBFS or more. The range and the notes use the nearest semitone.
+- Limits: An uncertain note does not count. The notes at each end of the song range that hold 1 % of the note time or less do not count. The suggestion is from 12 semitones down to 12 semitones up.
