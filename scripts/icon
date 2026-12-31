@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+# Render the icon set from Resources/AppIcon.svg. Run after a change of the design, on a machine
+# that has rsvg-convert, and commit the result: the Mac build machines have no SVG renderer.
+set -eu
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+iconset="$root/Resources/AppIcon.iconset"
+
+mkdir -p "$iconset"
+for size in 16 32 128 256 512; do
+  double=$((size * 2))
+  rsvg-convert -w "$size" -h "$size" "$root/Resources/AppIcon.svg" -o "$iconset/icon_${size}x${size}.png"
+  rsvg-convert -w "$double" -h "$double" "$root/Resources/AppIcon.svg" -o "$iconset/icon_${size}x${size}@2x.png"
+done

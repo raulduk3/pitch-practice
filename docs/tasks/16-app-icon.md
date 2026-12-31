@@ -14,8 +14,8 @@ None.
 
 ## Acceptance criteria
 
-- [ ] The built app holds the icon file, and its property list names it.
-- [ ] The release build makes the same icon with no added tool.
+- [x] The built app holds the icon file, and its property list names it.
+- [x] The release build makes the same icon with no added tool.
 - [ ] The owner looks at the icon in the Dock and in the Finder.
 
 ## Blocked by

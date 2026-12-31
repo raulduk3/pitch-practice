@@ -17,6 +17,11 @@ binary="$(swift build -c release --show-bin-path)/PitchPractice"
 rm -rf "$app" "$zip"
 mkdir -p "$app/Contents/MacOS"
 cp "$binary" "$app/Contents/MacOS/PitchPractice"
+
+# scripts/icon makes Resources/AppIcon.iconset from Resources/AppIcon.svg. The set is committed,
+# because sips puts a light edge on the small sizes and a Mac build machine has no SVG renderer.
+mkdir -p "$app/Contents/Resources"
+iconutil --convert icns --output "$app/Contents/Resources/AppIcon.icns" Resources/AppIcon.iconset
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -30,6 +35,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <string>com.github.raulduk3.pitch-practice</string>
   <key>CFBundleExecutable</key>
   <string>PitchPractice</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleInfoDictionaryVersion</key>
