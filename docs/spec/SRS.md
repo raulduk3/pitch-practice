@@ -34,7 +34,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Verified by: Reopen a complete song and confirm that neither separation nor analysis repeats.
 
 **PR-02.** The system MUST identify lead notes and preserve the original pitch curve, slides, vibrato and tuning.
-<!-- id: SRS-PR-02 | sdd: SDD-1.1.2 | gap: #1 -->
+<!-- id: SRS-PR-02 | sdd: SDD-1.1.2 -->
 
 - Verified by: Compare a solo glide and a duet with known pitches and mark uncertain intervals for review.
 
