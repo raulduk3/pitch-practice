@@ -50,12 +50,13 @@ final class SynthesizedMicrophone: MicrophoneSource, @unchecked Sendable {
 }
 
 /// A melody of steps, each with a small glide inside, so that a time shift changes the pitch at each time.
-func melody(seconds: Double, sampleRate: Double, cents: Double = 0, amplitude: Double = 0.5) -> [Float] {
+/// `seconds` is the length of the melody at its own tempo. At a lower `tempo` the signal is longer and has the same pitch.
+func melody(seconds: Double, sampleRate: Double, cents: Double = 0, amplitude: Double = 0.5, tempo: Double = 1) -> [Float] {
     let steps = [220.0, 261.63, 329.63, 293.66, 392.0, 349.23]
     let detune = pow(2, cents / 1200)
     var phase = 0.0
-    return (0..<Int((seconds * sampleRate).rounded())).map { index in
-        let time = Double(index) / sampleRate
+    return (0..<Int((seconds / tempo * sampleRate).rounded())).map { index in
+        let time = Double(index) / sampleRate * tempo
         let inStep = time.truncatingRemainder(dividingBy: 1)
         let hz = steps[Int(time) % steps.count] * pow(2, 0.25 * inStep) * detune
         phase += 2 * Double.pi * hz / sampleRate

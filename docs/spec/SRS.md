@@ -65,3 +65,10 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The range is from 12 semitones down to 12 semitones up. The program saves the transposition with the song, and the scores use the transposed target notes.
 - Verified by: Transpose a known tone and confirm the interval in each song signal and in the target notes, the same duration, and the same scores for a singer in the new key.
 - Limits: The pitch of a transposed tone is correct to 3 cents, its level to 1.5 dB and its time to 5 ms. The owner judges the sound quality of a transposed song by ear.
+
+**PR-10.** The singer MUST be able to practice a song at a lower tempo with no change of pitch.
+<!-- id: SRS-PR-10 | sdd: SDD-1.1.10 -->
+
+- Behavior: The range is from 50 % to 100 % of the tempo of the song. The tempo works together with a transposition, and the target notes stay aligned with the audio.
+- Verified by: Play a known tone at a lower tempo and confirm its pitch, the longer duration, and the alignment of the target notes and of the comparison at both ends of a song.
+- Limits: The pitch of a tone at a lower tempo is correct to 3 cents and its time to 5 ms. The tempo has steps of 1/512, so 60 % plays at 59.96 %. The program does not save the tempo.

@@ -1,0 +1,194 @@
+import Foundation
+import Testing
+import PitchAudio
+import PitchCore
+
+private let noNotes = Analysis(interval: 0.01, samples: [], notes: [])
+private let sampleRate = StereoAudio.sampleRate
+
+private func engine(
+    _ song: SongAudio,
+    analysis: Analysis = noNotes,
+    tempo: Int,
+    semitones: Int = 0,
+    microphone: SynthesizedMicrophone = SynthesizedMicrophone()
+) throws -> PracticeEngine {
+    let engine = try PracticeEngine(song: song, analysis: analysis, microphone: microphone, output: .offline)
+    engine.settings = PracticeSettings(transposeSemitones: semitones, tempoPercent: tempo)
+    engine.monitoring.isOn = false
+    return engine
+}
+
+private let pitchToleranceCents = 3.0
+private let levelToleranceDB = 1.5
+private let timeToleranceSeconds = 0.005
+
+@Test func rateOfTheUnitIsTheStepNearestToTheTempo() throws {
+    let song = SongAudio(original: stereo(tone(440, seconds: 1)), accompaniment: stereo(tone(440, seconds: 1)))
+    for tempo in stride(from: Tempo.range.lowerBound, through: Tempo.range.upperBound, by: Tempo.step) {
+        let engine = try engine(song, tempo: tempo)
+        let rate = engine.playbackRate
+        #expect(abs(rate - Tempo.rate(percent: tempo)) <= 1.0 / 1024)
+        #expect((rate * 512).rounded() == rate * 512)
+    }
+    #expect(try engine(song, tempo: 100).playbackRate == 1)
+    #expect(try engine(song, tempo: 50).playbackRate == 0.5)
+    #expect(try engine(song, tempo: 60).playbackRate == 307.0 / 512)
+}
+
+@Test func knownToneKeepsItsPitchAtALowerTempo() throws {
+    let song = SongAudio(original: stereo(tone(440, seconds: 2)), accompaniment: stereo(tone(196, seconds: 2)))
+    var worstCents = 0.0
+    var worstLevel = 0.0
+
+    for (tempo, semitones) in [(50, 0), (60, 0), (75, 0), (95, 0), (50, -5), (65, 3), (80, -12), (90, 12)] {
+        for (signal, hz) in [(SongSignal.original, 440.0), (.accompaniment, 196.0)] {
+            let engine = try engine(song, tempo: tempo, semitones: semitones)
+            engine.songSignal = signal
+            try engine.start()
+            let output = try engine.render(frameCount: Int(88_200 / engine.playbackRate)).left
+            let steady = output[22_050..<(output.count - 22_050)]
+
+            let cents = centsFrom(hz * Transposition.ratio(semitones: Double(semitones)), in: steady)
+            #expect(cents.count > 100)
+            let error = cents.map(abs).max() ?? .infinity
+            #expect(error < pitchToleranceCents, "\(tempo) % and \(semitones) semitones on \(signal)")
+            worstCents = max(worstCents, error)
+
+            let level = 20 * log10(rms(steady) / (0.5 / 2.0.squareRoot()))
+            #expect(abs(level) < levelToleranceDB, "\(tempo) % and \(semitones) semitones on \(signal)")
+            worstLevel = abs(level) > abs(worstLevel) ? level : worstLevel
+        }
+    }
+    print("tempo: the largest pitch error is \(worstCents) cents and the largest level change is \(worstLevel) dB")
+}
+
+@Test func renderedDurationIsTheSongDurationDividedByTheRate() throws {
+    let silence = [Float](repeating: 0, count: 44_100)
+    let signal = stereo(silence + tone(330, seconds: 3) + silence)
+    let song = SongAudio(original: signal, accompaniment: signal)
+
+    for (tempo, semitones) in [(50, 0), (60, 0), (85, 0), (70, -4)] {
+        let engine = try engine(song, tempo: tempo, semitones: semitones)
+        let rate = engine.playbackRate
+        try engine.start()
+
+        let songFrames = 5 * 44_100
+        let output = try engine.render(frameCount: Int((Double(songFrames) / rate).rounded(.down))).left
+        #expect(abs(engine.songTime - 5) < 1e-4)
+        #expect(engine.state == .playing)
+
+        let start = try #require(levelCrossing(in: output, rising: true))
+        let end = try #require(levelCrossing(in: output, from: start + 4410, rising: false))
+        let startError = Double(start) / sampleRate - 1 / rate
+        let endError = Double(end) / sampleRate - 4 / rate
+        #expect(abs(startError) < timeToleranceSeconds, "\(tempo) %")
+        #expect(abs(endError) < timeToleranceSeconds, "\(tempo) %")
+        print("tempo \(tempo) % with \(semitones) semitones: rate \(rate), the tone starts \(startError * 1000) ms and ends \(endError * 1000) ms from its time")
+
+        let tail = try engine.render(frameCount: 44_100).left
+        #expect(rms(tail[8820...]) < 1e-3)
+        #expect(engine.songTime == 5)
+        #expect(engine.state == .finished)
+    }
+}
+
+@Test func targetNotesStayAlignedWithTheAudioAtBothEndsAtALowerTempo() throws {
+    let seconds = 40.0
+    let voice = melody(seconds: seconds, sampleRate: sampleRate, amplitude: 0.4)
+    let analysis = LeadNotes.analysis(of: voice, sampleRate: sampleRate)
+    let song = SongAudio(original: stereo(voice), accompaniment: stereo(voice))
+
+    for (tempo, semitones) in [(60, 0), (55, -2)] {
+        let engine = try engine(song, analysis: analysis, tempo: tempo, semitones: semitones)
+        let rate = engine.playbackRate
+        try engine.start()
+
+        var output: [Float] = []
+        let blocks = Int(seconds / rate * 10)
+        for block in 1...blocks {
+            output += try engine.render(frameCount: 4410).left
+            if block % 50 == 0 || block == blocks {
+                #expect(abs(engine.songTime - Double(block) / 10 * rate) < 1e-6)
+            }
+        }
+
+        let targets = Dictionary(
+            engine.reference.samples.compactMap { sample in sample.hz.map { (Int((sample.time / 0.01).rounded()), $0) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let heard = YIN(sampleRate: sampleRate).frames(in: output).filter(\.isVoiced)
+        func cents(from: Double, to: Double) -> [Double] {
+            heard.compactMap { frame in
+                let songTime = frame.time * rate
+                guard songTime >= from, songTime < to, let target = targets[Int((songTime / 0.01).rounded())] else { return nil }
+                return abs(Cents.between(frame.hz, and: target))
+            }
+        }
+
+        // The pitch of the melody moves 300 cents in each second of song, so 3 cents are 10 ms.
+        let first = cents(from: 0.1, to: 2.9)
+        let last = cents(from: seconds - 2.9, to: seconds - 0.2)
+        #expect(first.count > 200)
+        #expect(last.count > 200)
+        #expect(median(first) < 3, "\(tempo) %")
+        #expect(median(last) < 3, "\(tempo) %")
+        print("tempo \(tempo) % with \(semitones) semitones: the median distance from the audio to the target notes is \(median(first)) cents at the start and \(median(last)) cents at the end")
+
+        // The rate of the settings, and not the rate step of the unit, moves the end of the song away from its target notes.
+        let nominal = Tempo.rate(percent: tempo)
+        let drifted = heard.compactMap { frame -> Double? in
+            let songTime = frame.time * nominal
+            guard songTime >= seconds - 2.9, songTime < seconds - 0.2, let target = targets[Int((songTime / 0.01).rounded())] else { return nil }
+            return abs(Cents.between(frame.hz, and: target))
+        }
+        #expect(median(drifted) > 2 * median(last))
+    }
+}
+
+@Test func injectedDelayStaysAlignedAtBothEndsAtALowerTempo() throws {
+    let voice = melody(seconds: 6, sampleRate: sampleRate, amplitude: 0.4)
+    let band = tone(110, seconds: 6, amplitude: 0.3)
+    let song = SongAudio(original: stereo(zip(voice, band).map { $0 + $1 }), accompaniment: stereo(band))
+    let analysis = LeadNotes.analysis(of: voice, sampleRate: sampleRate)
+    let delay = 0.15
+
+    for (tempo, semitones) in [(60, 0), (50, 0), (75, -3)] {
+        func ends(latency: Double, offset: Double) throws -> (start: [Double], end: [Double], scores: [NoteScore?]) {
+            let microphone = SynthesizedMicrophone(sampleRate: 48_000, latency: latency)
+            let engine = try engine(song, analysis: analysis, tempo: tempo, semitones: semitones, microphone: microphone)
+            engine.delayOffset = offset
+            try engine.start()
+            let sung = melody(seconds: 6, sampleRate: 48_000, cents: Double(semitones) * 100, tempo: engine.playbackRate)
+            let late = [Float](repeating: 0, count: Int(delay * 48_000)) + sung
+            try practice(engine, microphone: microphone, voice: late, blocks: Int(6 / engine.playbackRate * 10) + 4)
+            #expect(engine.state == .finished)
+            let samples = engine.result.samples
+            return (
+                samples.filter { $0.time < 0.9 }.compactMap(\.cents).map(abs),
+                samples.filter { $0.time > 5 && $0.time < 5.9 }.compactMap(\.cents).map(abs),
+                engine.result.scores
+            )
+        }
+
+        for (latency, offset) in [(delay, 0.0), (0.1, 0.05)] {
+            let compensated = try ends(latency: latency, offset: offset)
+            for cents in [compensated.start, compensated.end] {
+                #expect(cents.count > 70)
+                #expect(median(cents) < 2, "\(tempo) %")
+                #expect(Double(cents.filter { $0 < 5 }.count) / Double(cents.count) > 0.9)
+            }
+            let reliable = analysis.notes.indices.filter { !analysis.notes[$0].uncertain }
+            #expect(reliable.count == 6)
+            for index in reliable {
+                #expect(try #require(compensated.scores[index]?.percentInTolerance) > 90)
+            }
+        }
+
+        // 0.15 s of clock is a shorter song time at a lower tempo, and the pitch moves 300 cents in each second of song.
+        let expected = 300 * delay * Tempo.rate(percent: tempo)
+        let uncompensated = try ends(latency: 0, offset: 0)
+        #expect(abs(median(uncompensated.start) - expected) < 6)
+        #expect(abs(median(uncompensated.end) - expected) < 6)
+    }
+}

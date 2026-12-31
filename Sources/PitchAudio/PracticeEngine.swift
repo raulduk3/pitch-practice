@@ -51,6 +51,8 @@ public final class PracticeEngine: @unchecked Sendable {
     private let engine = AVAudioEngine()
     private let renderer: SongRenderer
     private let clock = OutputClock()
+    /// The microphone thread reads the rate, and it holds the lock of `shared` then.
+    private let rate = Atomic<UInt64>(1.0.bitPattern)
     /// The one point that carries the song signal only. The time-pitch unit goes between this mixer
     /// and the main mixer, so the microphone route does not pass it.
     private let songMixer = AVAudioMixerNode()
@@ -130,7 +132,7 @@ public final class PracticeEngine: @unchecked Sendable {
         engine.connect(clockNode, to: engine.mainMixerNode, format: format)
     }
 
-    /// The transposition of the session. Set it before `start`: one session has one transposition, so a later value has no effect.
+    /// The transposition and the tempo of the session. Set them before `start`: one session has one value of each, so a later value has no effect.
     public var settings: PracticeSettings {
         get { shared.withLock { $0.session.settings } }
         set {
@@ -142,6 +144,7 @@ public final class PracticeEngine: @unchecked Sendable {
                     toleranceCents: shared.session.toleranceCents,
                     settings: newValue
                 )
+                rate.store(Self.unitRate(newValue.rate).bitPattern, ordering: .sequentiallyConsistent)
             }
         }
     }
@@ -175,9 +178,18 @@ public final class PracticeEngine: @unchecked Sendable {
         set { shared.withLock { $0.session.delay.offset = newValue } }
     }
 
+    /// The seconds of song in one second of clock. The unit has rate steps of 1/512, so this is the step nearest to the tempo of the settings.
+    public var playbackRate: Double {
+        Double(bitPattern: rate.load(ordering: .sequentiallyConsistent))
+    }
+
+    static func unitRate(_ rate: Double) -> Double {
+        (rate * 512).rounded() / 512
+    }
+
     /// The song time that the output sounds.
     public var songTime: Double {
-        renderer.shownFrame(atStream: Double(clock.frames)) / StereoAudio.sampleRate
+        renderer.shownFrame(atStream: Double(clock.frames) * playbackRate) / StereoAudio.sampleRate
     }
 
     public var state: PracticeState { snapshot.state }
@@ -217,11 +229,12 @@ public final class PracticeEngine: @unchecked Sendable {
             engine.connect(node, to: monitorMixer, format: microphoneFormat)
             engine.connect(monitorMixer, to: engine.mainMixerNode, format: nil)
             monitorMixer.outputVolume = monitoringValue.gain
-            if settings.transposeSemitones == 0 {
-                // The song in its original key does not pass the unit, so its samples do not change.
+            if settings == PracticeSettings() {
+                // The song in its original key and tempo does not pass the unit, so its samples do not change.
                 engine.connect(songMixer, to: engine.mainMixerNode, format: format)
             } else {
                 timePitch.pitch = Float(Transposition.cents(semitones: settings.transposeSemitones))
+                timePitch.rate = Float(playbackRate)
                 engine.attach(timePitch)
                 engine.connect(songMixer, to: timePitch, format: format)
                 engine.connect(timePitch, to: engine.mainMixerNode, format: format)
@@ -233,7 +246,7 @@ public final class PracticeEngine: @unchecked Sendable {
         microphone.startCapture { [weak self] in self?.capture($0) }
 
         let inputLatency = microphone.latency
-        let unitLatency = settings.transposeSemitones == 0 ? 0 : timePitch.latency
+        let unitLatency = settings == PracticeSettings() ? 0 : timePitch.latency
         let outputLatency = (output == .device ? engine.outputNode.presentationLatency : 0) + unitLatency
         shared.withLock { shared in
             shared.session.delay.inputLatency = inputLatency
@@ -297,13 +310,14 @@ public final class PracticeEngine: @unchecked Sendable {
                 shared.tracker?.reset()
                 return
             }
+            let rate = playbackRate
             if shared.tracker?.yin.sampleRate != buffer.sampleRate {
-                shared.tracker = LivePitchTracker(sampleRate: buffer.sampleRate)
+                shared.tracker = LivePitchTracker(sampleRate: buffer.sampleRate, timeScale: rate)
             }
             if let frames = shared.tracker?.add(buffer.samples, time: songTime) {
                 shared.session.add(frames)
             }
-            let heardUntil = songTime + Double(buffer.samples.count) / buffer.sampleRate - shared.session.delay.total
+            let heardUntil = songTime + (Double(buffer.samples.count) / buffer.sampleRate - shared.session.delay.total) * rate
             if heardUntil >= duration {
                 shared.session.finish()
             }
@@ -312,15 +326,18 @@ public final class PracticeEngine: @unchecked Sendable {
 
     /// The song time that the output sounded at a time of the clock of the engine. Nil when the song did not play there.
     private func songTime(atClock time: Double) -> Double? {
-        guard let frames = clock.frames(atClock: time), let frame = renderer.songFrame(atStream: frames) else { return nil }
+        guard let frames = clock.frames(atClock: time),
+              let frame = renderer.songFrame(atStream: frames * playbackRate)
+        else { return nil }
         return frame / StereoAudio.sampleRate
     }
 
     /// The voice of the last note arrives after the last frame of the song, later by the device delay.
     /// The microphone ends the session when it gave that voice. This limit ends it when the microphone gives nothing.
     private func finishAtTheEnd(_ shared: inout Shared) {
-        guard shared.session.state == .playing, let frame = renderer.songFrame(atStream: Double(clock.frames)) else { return }
-        if frame / StereoAudio.sampleRate - duration > shared.session.delay.total + Self.endGrace {
+        let rate = playbackRate
+        guard shared.session.state == .playing, let frame = renderer.songFrame(atStream: Double(clock.frames) * rate) else { return }
+        if (frame / StereoAudio.sampleRate - duration) / rate > shared.session.delay.total + Self.endGrace {
             shared.session.finish()
         }
     }
