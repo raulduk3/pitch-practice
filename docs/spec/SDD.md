@@ -47,13 +47,16 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Make an uncertain note where sound has a confidence from 0.5 to the voiced limit of 0.75.
 
 #### SDD-1.1.3 Headphones
-<!-- id: SDD-1.1.3 | implements: SRS-PR-03 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine | tests: Tests/PitchAudioTests/PracticeEngineTests.swift, Tests/PitchAudioTests/DeviceChangeTests.swift -->
+<!-- id: SDD-1.1.3 | implements: SRS-PR-03 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine | tests: Tests/PitchAudioTests/PracticeEngineTests.swift, Tests/PitchAudioTests/TempoEngineTests.swift, Tests/PitchAudioTests/DeviceChangeTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
 
-- Use one playback clock and switch only the song signal.
-- Route the uncorrected microphone separately and retain the same reference in both modes.
-- Read both song signals at one frame position. That position is the song time.
-- Change the song signal with a cross-fade of 10 ms.
-- Give the microphone route a level control and an off switch.
+- Load the vocal track and the accompaniment of the song. Practice does not load the original file.
+- The song signal is the sum of the two tracks, each multiplied by its gain. A voice that is off has a gain of 0.
+- Read both tracks at one frame position. That position is the song time.
+- Give both tracks to the same time-pitch unit as one signal, so that the key and the tempo keep them aligned.
+- Move a gain to its new value with a ramp. A change over the full range takes 10 ms.
+- Give each gain to the render thread as an atomic value. The render call takes no lock and makes no allocation.
+- Route the uncorrected microphone separately, with a level control and an off switch.
+- Use one playback clock and one reference. The levels change neither of them.
 - Open the microphone, and ask for its permission, only when the singer starts practice.
 - The system stops the audio engine when a device connects or disconnects. Observe that notification of each engine.
 - At the notification, end the practice session, the playback of a take or the range check, and show a text. Start nothing again automatically.

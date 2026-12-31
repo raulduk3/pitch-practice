@@ -72,6 +72,12 @@ func melody(seconds: Double, sampleRate: Double, cents: Double = 0, amplitude: D
     }
 }
 
+/// Plays one track of the song at full volume and the other one not at all.
+func playOnly(_ track: String, in engine: PracticeEngine) {
+    engine.originalVoice = VoiceLevel(isOn: track == "vocals", level: 1)
+    engine.musicLevel = track == "accompaniment" ? 1 : 0
+}
+
 func stereo(_ samples: [Float]) -> StereoAudio {
     StereoAudio(left: samples, right: samples)
 }

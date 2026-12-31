@@ -1,22 +1,24 @@
 import Foundation
 import Synchronization
 
-/// Gives the song signal from one frame position. Both song signals are read at it,
-/// so a change of the signal cannot move the song time.
+/// Gives the song signal, the sum of the vocals and the accompaniment, from one frame position.
+/// Both tracks are read at it, so a change of a level cannot move the song time.
 /// `render` runs on the audio thread: it takes no lock and makes no allocation.
 final class SongRenderer: @unchecked Sendable {
-    /// 10 ms. A change of the signal with no cross-fade gives a click.
-    static let fadeFrames = 441
+    /// 10 ms for a change over the full range of a gain. A change with no ramp gives a click.
+    static let rampFrames = 441
 
     let frameCount: Int
     private let song: SongAudio
 
     private let position = Atomic<Int>(0)
     private let playing = Atomic<Bool>(false)
-    private let accompaniment = Atomic<Bool>(false)
+    private let vocalsTarget = Atomic<UInt32>(Float(0).bitPattern)
+    private let accompanimentTarget = Atomic<UInt32>(Float(1).bitPattern)
     private let snap = Atomic<Bool>(true)
-    /// 0 is the original mix and 1 is the accompaniment. Only `render` uses it.
-    private var blend: Float = 0
+    /// The gains of the last frame. Only `render` uses these two.
+    private var vocalsLevel: Float = 0
+    private var accompanimentLevel: Float = 1
 
     /// The count of the frames that `render` gave, song and silence. A time-pitch unit takes frames
     /// before the output sounds them, so the output sounds an earlier index of this stream.
@@ -98,12 +100,11 @@ final class SongRenderer: @unchecked Sendable {
         set { playing.store(newValue, ordering: .sequentiallyConsistent) }
     }
 
-    var signal: SongSignal {
-        get { accompaniment.load(ordering: .sequentiallyConsistent) ? .accompaniment : .original }
-        set {
-            accompaniment.store(newValue == .accompaniment, ordering: .sequentiallyConsistent)
-            if !isPlaying { snap.store(true, ordering: .sequentiallyConsistent) }
-        }
+    /// A gain is from 0 to 1. During playback, the signal goes to a new gain with a ramp.
+    func setGains(vocals: Float, accompaniment: Float) {
+        vocalsTarget.store(vocals.bitPattern, ordering: .sequentiallyConsistent)
+        accompanimentTarget.store(accompaniment.bitPattern, ordering: .sequentiallyConsistent)
+        if !isPlaying { snap.store(true, ordering: .sequentiallyConsistent) }
     }
 
     var frame: Int {
@@ -187,30 +188,28 @@ final class SongRenderer: @unchecked Sendable {
         }
         wasPlaying = isPlaying
 
-        let wanted: Float = accompaniment.load(ordering: .sequentiallyConsistent) ? 1 : 0
+        let vocalsWanted = Float(bitPattern: vocalsTarget.load(ordering: .sequentiallyConsistent))
+        let accompanimentWanted = Float(bitPattern: accompanimentTarget.load(ordering: .sequentiallyConsistent))
         if snap.exchange(false, ordering: .sequentiallyConsistent) || !advances {
-            blend = wanted
+            vocalsLevel = vocalsWanted
+            accompanimentLevel = accompanimentWanted
         }
-        let step = 1 / Float(Self.fadeFrames)
         var written = 0
         var frame = start
         if advances {
-            song.original.left.withUnsafeBufferPointer { originalLeft in
-            song.original.right.withUnsafeBufferPointer { originalRight in
+            song.vocals.left.withUnsafeBufferPointer { vocalsLeft in
+            song.vocals.right.withUnsafeBufferPointer { vocalsRight in
             song.accompaniment.left.withUnsafeBufferPointer { accompanimentLeft in
             song.accompaniment.right.withUnsafeBufferPointer { accompanimentRight in
                 while written < count, frame < frameCount {
                     let wraps = loop.isActive && frame < loop.end
                     let part = min(count - written, (wraps ? loop.end : frameCount) - frame)
                     for index in 0..<part {
-                        if blend < wanted {
-                            blend = min(wanted, blend + step)
-                        } else if blend > wanted {
-                            blend = max(wanted, blend - step)
-                        }
+                        vocalsLevel = Self.ramped(vocalsLevel, to: vocalsWanted)
+                        accompanimentLevel = Self.ramped(accompanimentLevel, to: accompanimentWanted)
                         let source = frame + index
-                        left[written + index] = originalLeft[source] + (accompanimentLeft[source] - originalLeft[source]) * blend
-                        right[written + index] = originalRight[source] + (accompanimentRight[source] - originalRight[source]) * blend
+                        left[written + index] = vocalsLeft[source] * vocalsLevel + accompanimentLeft[source] * accompanimentLevel
+                        right[written + index] = vocalsRight[source] * vocalsLevel + accompanimentRight[source] * accompanimentLevel
                     }
                     written += part
                     frame += part
@@ -233,6 +232,11 @@ final class SongRenderer: @unchecked Sendable {
         }
         expectedStart = frame
         stream.add(count, ordering: .sequentiallyConsistent)
+    }
+
+    private static func ramped(_ level: Float, to wanted: Float) -> Float {
+        let step = 1 / Float(rampFrames)
+        return level < wanted ? min(wanted, level + step) : max(wanted, level - step)
     }
 
     private func run(stream: Int, frame: Int, plays: Bool) -> Run {

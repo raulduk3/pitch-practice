@@ -110,27 +110,16 @@ private struct SoundControls: View {
     var body: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 10) {
             GridRow {
-                Text("Song")
-                Picker("Song", selection: $model.signal) {
-                    ForEach(SongSignal.allCases, id: \.self) { signal in
-                        Text(PracticeText.signal(signal)).tag(signal)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 280)
+                Text("Original voice")
+                VoiceControl(name: "Original voice", voice: $model.originalVoice)
             }
             GridRow {
-                Text("Microphone")
-                HStack(spacing: 12) {
-                    Toggle("Hear it in the headphones", isOn: $model.monitoring.isOn)
-                    Slider(value: $model.monitoring.level, in: 0...1)
-                        .frame(width: 160)
-                        .disabled(!model.monitoring.isOn)
-                    Text(PracticeText.percent(model.monitoring.level * 100))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
+                Text("Your voice")
+                VoiceControl(name: "Your voice", voice: $model.monitoring)
+            }
+            GridRow {
+                Text("Music")
+                VolumeControl(name: "Music", level: $model.musicLevel)
             }
             GridRow {
                 Text("Delay")
@@ -145,6 +134,39 @@ private struct SoundControls: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+}
+
+/// The volume and the switch of one voice.
+struct VoiceControl: View {
+    let name: String
+    @Binding var voice: VoiceLevel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VolumeControl(name: name, level: $voice.level)
+                .disabled(!voice.isOn)
+            Toggle("On", isOn: $voice.isOn)
+                .accessibilityLabel(name)
+        }
+    }
+}
+
+struct VolumeControl: View {
+    let name: String
+    /// From 0 to 1.
+    @Binding var level: Double
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Slider(value: $level, in: 0...1)
+                .frame(width: 160)
+                .accessibilityLabel("\(name) volume")
+            Text(PracticeText.percent(level * 100))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 48, alignment: .trailing)
         }
     }
 }

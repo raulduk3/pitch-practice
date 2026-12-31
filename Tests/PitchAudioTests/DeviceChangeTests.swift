@@ -11,7 +11,7 @@ private func postDeviceChange(from sender: AnyObject) {
 
 @Test func deviceChangeEndsThePracticeSessionAndKeepsItsResult() throws {
     let voice = tone(220, seconds: 2)
-    let song = SongAudio(original: stereo(voice), accompaniment: stereo(voice))
+    let song = SongAudio(vocals: stereo(voice), accompaniment: stereo(voice))
     let analysis = LeadNotes.analysis(of: voice, sampleRate: StereoAudio.sampleRate)
     let microphone = SynthesizedMicrophone()
     let engine = try PracticeEngine(song: song, analysis: analysis, microphone: microphone, output: .offline)
@@ -42,7 +42,7 @@ private func postDeviceChange(from sender: AnyObject) {
 
 @Test func deviceChangeBeforeTheStartAndAfterTheStopChangesNothing() throws {
     let voice = tone(220, seconds: 1)
-    let song = SongAudio(original: stereo(voice), accompaniment: stereo(voice))
+    let song = SongAudio(vocals: stereo(voice), accompaniment: stereo(voice))
     let analysis = Analysis(interval: 0.01, samples: [], notes: [])
     let engine = try PracticeEngine(song: song, analysis: analysis, microphone: SynthesizedMicrophone(), output: .offline)
     postDeviceChange(from: engine.deviceChangeSender)

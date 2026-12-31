@@ -44,7 +44,7 @@ func toneMaterial(seconds: Double = 2) -> PracticeMaterial {
     let voice = sine(220, seconds: seconds, sampleRate: 44_100)
     let audio = StereoAudio(left: voice, right: voice)
     return PracticeMaterial(
-        audio: SongAudio(original: audio, accompaniment: audio),
+        audio: SongAudio(vocals: audio, accompaniment: audio),
         analysis: LeadNotes.analysis(of: voice, sampleRate: 44_100)
     )
 }

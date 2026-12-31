@@ -1,29 +1,24 @@
 import Foundation
 import PitchCore
 
-public enum SongSignal: String, Codable, Sendable, Equatable, CaseIterable {
-    case original
-    case accompaniment
-}
-
-/// The two song signals of one song, with the same number of frames.
+/// The two separated tracks of one song, with the same number of frames.
 public struct SongAudio: Sendable, Equatable {
-    public let original: StereoAudio
+    public let vocals: StereoAudio
     public let accompaniment: StereoAudio
 
-    /// The shorter signal gets silence at its end.
-    public init(original: StereoAudio, accompaniment: StereoAudio) {
-        let frames = max(original.frameCount, accompaniment.frameCount)
-        self.original = Self.padded(original, to: frames)
+    /// The shorter track gets silence at its end.
+    public init(vocals: StereoAudio, accompaniment: StereoAudio) {
+        let frames = max(vocals.frameCount, accompaniment.frameCount)
+        self.vocals = Self.padded(vocals, to: frames)
         self.accompaniment = Self.padded(accompaniment, to: frames)
     }
 
-    public var frameCount: Int { original.frameCount }
-    public var duration: Double { original.duration }
+    public var frameCount: Int { vocals.frameCount }
+    public var duration: Double { vocals.duration }
 
     public static func load(_ song: Song, from library: Library) throws -> SongAudio {
         SongAudio(
-            original: try AudioDecoder.decode(library.original(of: song)),
+            vocals: try AudioDecoder.decode(library.vocals(of: song.id)),
             accompaniment: try AudioDecoder.decode(library.accompaniment(of: song.id))
         )
     }

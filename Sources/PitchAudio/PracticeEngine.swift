@@ -14,18 +14,24 @@ public enum PracticeEngineError: LocalizedError, Equatable {
     }
 }
 
-/// Monitoring is the uncorrected microphone in the headphones.
-public struct Monitoring: Sendable, Equatable {
+/// The switch and the volume of a voice in the headphones.
+public struct VoiceLevel: Sendable, Equatable {
+    /// The levels at the start: the singer hears the own voice, and not the original voice.
+    public static let originalVoice = VoiceLevel(isOn: false, level: 1)
+    public static let microphone = VoiceLevel(isOn: true, level: 0.5)
+
     public var isOn: Bool
     /// From 0 to 1.
     public var level: Double
 
-    public init(isOn: Bool = true, level: Double = 0.5) {
+    public init(isOn: Bool, level: Double) {
         self.isOn = isOn
         self.level = level
     }
 
-    var gain: Float { isOn ? Float(min(max(level, 0), 1)) : 0 }
+    var gain: Float { isOn ? Self.gain(level) : 0 }
+
+    static func gain(_ level: Double) -> Float { Float(min(max(level, 0), 1)) }
 }
 
 public struct PracticeSnapshot: Sendable, Equatable {
@@ -64,7 +70,7 @@ public final class PracticeEngine: @unchecked Sendable {
     /// Gets each piece of the microphone signal on the microphone thread, for a recording. Set it before `start`.
     public var microphoneTap: (@Sendable (MicrophoneBuffer) -> Void)?
     private let shared: Mutex<Shared>
-    private var monitoringValue = Monitoring()
+    private var monitoringValue = VoiceLevel.microphone
     private var isWired = false
     private var isOpen = false
     private var deviceChange: DeviceChange?
@@ -182,12 +188,22 @@ public final class PracticeEngine: @unchecked Sendable {
         shared.withLock { $0.session.reference }
     }
 
-    public var songSignal: SongSignal {
-        get { renderer.signal }
-        set { renderer.signal = newValue }
+    /// The vocal track of the song.
+    public var originalVoice = VoiceLevel.originalVoice {
+        didSet { setSongGains() }
     }
 
-    public var monitoring: Monitoring {
+    /// The volume of the accompaniment, from 0 to 1.
+    public var musicLevel = 1.0 {
+        didSet { setSongGains() }
+    }
+
+    private func setSongGains() {
+        renderer.setGains(vocals: originalVoice.gain, accompaniment: VoiceLevel.gain(musicLevel))
+    }
+
+    /// The uncorrected microphone in the headphones.
+    public var monitoring: VoiceLevel {
         get { monitoringValue }
         set {
             monitoringValue = newValue

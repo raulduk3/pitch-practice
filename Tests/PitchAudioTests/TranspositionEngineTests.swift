@@ -25,17 +25,17 @@ private let residualLimitDB = -18.0
 private let timeToleranceSeconds = 0.005
 
 @Test func knownToneMovesByTheSetIntervalInEachSongSignal() throws {
-    let song = SongAudio(original: stereo(tone(440, seconds: 2)), accompaniment: stereo(tone(196, seconds: 2)))
+    let song = SongAudio(vocals: stereo(tone(440, seconds: 2)), accompaniment: stereo(tone(196, seconds: 2)))
     let accompanimentSteps = [-12, -7, -1, 1, 6, 12]
     var worstCents = 0.0
     var worstLevel = 0.0
     var worstResidual = -Double.infinity
 
     for semitones in Transposition.range where semitones != 0 {
-        for (signal, hz) in [(SongSignal.original, 440.0), (.accompaniment, 196.0)] {
-            if signal == .accompaniment, !accompanimentSteps.contains(semitones) { continue }
+        for (signal, hz) in [("vocals", 440.0), ("accompaniment", 196.0)] {
+            if signal == "accompaniment", !accompanimentSteps.contains(semitones) { continue }
             let engine = try engine(song, semitones: semitones)
-            engine.songSignal = signal
+            playOnly(signal, in: engine)
             try engine.start()
             let output = try engine.render(frameCount: 66_150)
             #expect(output.left == output.right)
@@ -62,7 +62,7 @@ private let timeToleranceSeconds = 0.005
 @Test func targetsMoveByTheSameIntervalAsTheSong() throws {
     let voice = melody(seconds: 3, sampleRate: rate, amplitude: 0.4)
     let analysis = LeadNotes.analysis(of: voice, sampleRate: rate)
-    let song = SongAudio(original: stereo(voice), accompaniment: stereo(voice))
+    let song = SongAudio(vocals: stereo(voice), accompaniment: stereo(voice))
     #expect(analysis.notes.count >= 3)
 
     for semitones in [-7] {
@@ -92,7 +92,7 @@ private let timeToleranceSeconds = 0.005
 @Test func transposedSongKeepsItsDurationAndItsSongTime() throws {
     let silence = [Float](repeating: 0, count: 44_100)
     let song = SongAudio(
-        original: stereo(silence + tone(330, seconds: 3) + silence),
+        vocals: stereo(silence + tone(330, seconds: 3) + silence),
         accompaniment: stereo(silence + tone(330, seconds: 3) + silence)
     )
     var worst = 0.0
@@ -128,7 +128,7 @@ private let timeToleranceSeconds = 0.005
 @Test func singerOfTheTransposedMelodyGetsTheScoresOfTheOriginalKey() throws {
     let voice = melody(seconds: 3, sampleRate: rate, amplitude: 0.4)
     let band = tone(110, seconds: 3, amplitude: 0.3)
-    let song = SongAudio(original: stereo(zip(voice, band).map { $0 + $1 }), accompaniment: stereo(band))
+    let song = SongAudio(vocals: stereo(voice), accompaniment: stereo(band))
     let analysis = LeadNotes.analysis(of: voice, sampleRate: rate)
     let reliable = analysis.notes.indices.filter { !analysis.notes[$0].uncertain }
     #expect(reliable.count == 3)
@@ -164,12 +164,12 @@ private let timeToleranceSeconds = 0.005
 }
 
 @Test func microphoneDoesNotPassTheTransposition() throws {
-    let song = SongAudio(original: stereo(tone(440, seconds: 1)), accompaniment: stereo(tone(440, seconds: 1)))
+    let song = SongAudio(vocals: stereo(tone(440, seconds: 1)), accompaniment: stereo(tone(440, seconds: 1)))
     let voice = tone(330, seconds: 1, amplitude: 0.25)
 
     func output(monitoring: Bool) throws -> [Float] {
         let engine = try engine(song, semitones: -4, microphone: SynthesizedMicrophone(samples: voice, sampleRate: rate))
-        engine.monitoring = Monitoring(isOn: monitoring, level: 1)
+        engine.monitoring = VoiceLevel(isOn: monitoring, level: 1)
         try engine.start()
         return try engine.render(frameCount: 22_050).left
     }
@@ -182,7 +182,7 @@ private let timeToleranceSeconds = 0.005
 }
 
 @Test func transpositionIsFixedAtTheStart() throws {
-    let song = SongAudio(original: stereo(tone(440, seconds: 1)), accompaniment: stereo(tone(440, seconds: 1)))
+    let song = SongAudio(vocals: stereo(tone(440, seconds: 1)), accompaniment: stereo(tone(440, seconds: 1)))
     let engine = try engine(song, semitones: 3)
     try engine.start()
     engine.settings = PracticeSettings(transposeSemitones: -3)
@@ -193,7 +193,7 @@ private let timeToleranceSeconds = 0.005
 }
 
 @Test func pauseOfATransposedSongLosesNoSoundAndKeepsTheSongTime() throws {
-    let song = SongAudio(original: stereo(tone(330, seconds: 3)), accompaniment: stereo(tone(330, seconds: 3)))
+    let song = SongAudio(vocals: stereo(tone(330, seconds: 3)), accompaniment: stereo(tone(330, seconds: 3)))
     let engine = try engine(song, semitones: -3)
     try engine.start()
 

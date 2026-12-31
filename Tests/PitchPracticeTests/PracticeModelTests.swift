@@ -33,7 +33,7 @@ private func material() -> PracticeMaterial {
     let voice = (0..<88_200).map { Float(0.5 * sin(2 * Double.pi * 220 * Double($0) / 44_100)) }
     let audio = StereoAudio(left: voice, right: voice)
     return PracticeMaterial(
-        audio: SongAudio(original: audio, accompaniment: audio),
+        audio: SongAudio(vocals: audio, accompaniment: audio),
         analysis: LeadNotes.analysis(of: voice, sampleRate: 44_100)
     )
 }
@@ -65,8 +65,8 @@ private func model(requests: Requests, permitted: Bool = true) -> PracticeModel 
     #expect(model.analysis?.notes.count == 1)
     #expect(await requests.count == 0)
 
-    model.signal = .original
-    model.monitoring = Monitoring(isOn: false, level: 0.2)
+    model.originalVoice.isOn = true
+    model.monitoring = VoiceLevel(isOn: false, level: 0.2)
     model.delayOffsetMilliseconds = 35
     #expect(await requests.count == 0)
 
@@ -92,6 +92,33 @@ private func model(requests: Requests, permitted: Bool = true) -> PracticeModel 
     #expect(await requests.count == 2)
     #expect(model.state == .playing)
     #expect(model.rows.isEmpty)
+    model.stop()
+}
+
+@MainActor
+@Test func levelsGoToTheSessionAtItsStartAndDuringIt() async throws {
+    let model = model(requests: Requests())
+    await model.load()
+    #expect(model.originalVoice == VoiceLevel(isOn: false, level: 1))
+    #expect(model.musicLevel == 1)
+    #expect(model.monitoring == VoiceLevel(isOn: true, level: 0.5))
+
+    model.originalVoice.level = 0.7
+    model.musicLevel = 0.4
+    await model.start()
+    let engine = try #require(model.engine)
+    #expect(engine.originalVoice == VoiceLevel(isOn: false, level: 0.7))
+    #expect(engine.musicLevel == 0.4)
+    #expect(engine.monitoring == VoiceLevel(isOn: true, level: 0.5))
+
+    model.originalVoice.isOn = true
+    model.musicLevel = 0.9
+    model.monitoring.isOn = false
+    #expect(engine.originalVoice == VoiceLevel(isOn: true, level: 0.7))
+    #expect(engine.musicLevel == 0.9)
+    #expect(engine.monitoring == VoiceLevel(isOn: false, level: 0.5))
+    #expect(model.engine === engine)
+    #expect(model.state == .playing)
     model.stop()
 }
 
