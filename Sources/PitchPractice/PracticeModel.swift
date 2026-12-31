@@ -125,7 +125,7 @@ final class PracticeModel {
         self.song = song
         self.dependencies = dependencies
         transposeSemitones = Transposition.clamped(song.transposeSemitones)
-        sectionLoop.goToStart = { [weak self] in self?.songTime = $0 }
+        sectionLoop.placeChanged = { [weak self] in self?.placeChanged(to: $0) }
     }
 
     var settings: PracticeSettings {
@@ -249,14 +249,18 @@ final class PracticeModel {
         guard material == .ready else { return }
         dragTime = nil
         let place = sectionLoop.move(to: min(max(time, 0), duration))
-        guard let engine, state == .playing || state == .paused else {
-            songTime = place
-            return
-        }
-        engine.seek(to: place)
+        engine?.seek(to: place)
+        placeChanged(to: place)
+    }
+
+    /// Each change of the place comes here. The voice of the old place gives no cue and no values at the new place.
+    private func placeChanged(to place: Double) {
+        songTime = place
         refresh()
-        guard self.engine != nil else { return }
-        // The voice of the old place gives no cue and no values at the new place.
+        clearLiveValues()
+    }
+
+    private func clearLiveValues() {
         samplesBeforeMove = cue.sampleCount
         cue.moved()
         latest = nil

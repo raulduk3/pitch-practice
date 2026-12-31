@@ -328,6 +328,37 @@ private func sharp(_ cents: Double) -> Double { 220 * pow(2, cents / 1200) }
 }
 
 @MainActor
+@Test(arguments: [false, true])
+func aRepeatAndANewMarkOfItLeaveNoOldCueAndNoOldValues(isPaused: Bool) async throws {
+    let practice = await Practice()
+    let model = practice.model!
+    let loop = model.sectionLoop
+    model.move(to: 4)
+    await model.start()
+    loop.setStart(1)
+    loop.setEnd(3.5)
+
+    let changes = [(1.0, { loop.toggleRepeat() }), (1.2, { loop.setStart(1.2) }), (1.2, { loop.setEnd(3.2) })]
+    for (place, change) in changes {
+        try practice.sing(sharp(-60), blocks: 8)
+        #expect(model.cue.cue == .higher)
+        #expect(model.latest != nil)
+        #expect(model.quality != nil)
+        if isPaused { model.pause() }
+        change()
+        #expect(abs(model.songTime - place) < 1e-4)
+        for _ in 0..<2 {
+            #expect(model.cue.cue == nil)
+            #expect(model.latest == nil)
+            #expect(model.quality == nil)
+            model.refresh()
+        }
+        if isPaused { model.resume() }
+    }
+    model.stop()
+}
+
+@MainActor
 @Test func aFocusedControlKeepsItsKeysOnlyWithTheKeyboardNavigation() {
     #expect(PlaybackKey(keyCode: 49, modifiers: []) == .playPause)
     #expect(PlaybackKey(keyCode: 123, modifiers: [.function, .numericPad]) == .previousPhrase)

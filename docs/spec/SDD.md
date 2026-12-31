@@ -292,7 +292,9 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - During a drag, the model holds the place of the pointer for the display and for the song bar. One move follows at the end of the drag, so a drag opens one run.
 - A drag that the system cancels also ends with a move to its last place.
 - Convert a drag of the note display with its time scale: the full width of the plot is 8 s.
-- A move clears the live cue, the values of the moment and the quality of the note in progress. During the song, the voice that is late by the device delay can still show for that time. It is too short for a cue at a delay below 0.35 s.
+- A move clears the live cue, the values of the moment and the quality of the note in progress, also after the stop.
+- The start of a repeat and a new mark of a section that repeats go to the start of the section. They clear the same values as a move.
+- During the song, the voice that is late by the device delay can still show for that time. It is too short for a cue at a delay below 0.35 s.
 - Find the phrase starts from the place at the time marker, in song time. A place 50 ms or less before a start is at that start.
 - Compare a place with a repeated section with a tolerance of 10 ms, because each mark is rounded to 10 ms.
 - Read the playback keys with a monitor of the key events of the window, so that a click on a control does not take the keys. The popover of the settings is a second window and has its own monitor.

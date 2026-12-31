@@ -24,8 +24,8 @@ final class SectionLoopModel {
     /// The quality of each note of each pass, in the sequence of `passes`.
     private(set) var qualities: [[NoteQuality?]] = []
     var selectedPass: Int?
-    /// Gets the start of the section when the repeat takes the song there and no session is in progress.
-    @ObservationIgnored var goToStart: (Double) -> Void = { _ in }
+    /// Gets the start of the section when the repeat takes the song there.
+    @ObservationIgnored var placeChanged: (Double) -> Void = { _ in }
 
     @ObservationIgnored private weak var engine: PracticeEngine?
     /// The limit of each mark. The practice model sets it when it opens the song.
@@ -113,7 +113,7 @@ final class SectionLoopModel {
         passes = []
         qualities = []
         selectedPass = nil
-        apply()
+        if isRepeating, let section { engine.repeatSection(section) }
     }
 
     func finish(_ result: PracticeResult) {
@@ -132,11 +132,8 @@ final class SectionLoopModel {
     }
 
     private func play(_ section: SongSection) {
-        if let engine {
-            engine.repeatSection(section)
-        } else {
-            goToStart(section.start)
-        }
+        engine?.repeatSection(section)
+        placeChanged(section.start)
     }
 
     private func stopRepeat() {
