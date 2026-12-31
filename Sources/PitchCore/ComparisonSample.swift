@@ -13,8 +13,11 @@ public struct ComparisonSample: Codable, Sendable, Equatable {
     /// The RMS of the microphone signal, where 1 is full scale.
     public var level: Double
     public var confidence: Double
+    /// The number of the pass of a repeated section that the sample belongs to. Nil outside a repeated section.
+    /// After a repeat, one song time has one sample for each pass, so the time does not name the pass.
+    public var pass: Int?
 
-    public init(time: Double, hz: Double?, referenceHz: Double?, level: Double, confidence: Double) {
+    public init(time: Double, hz: Double?, referenceHz: Double?, level: Double, confidence: Double, pass: Int? = nil) {
         self.time = time
         self.hz = hz
         self.note = hz.flatMap(NoteLabel.init(hz:))
@@ -22,6 +25,7 @@ public struct ComparisonSample: Codable, Sendable, Equatable {
         self.cents = if let hz, let referenceHz { Cents.between(hz, and: referenceHz) } else { nil }
         self.level = level
         self.confidence = confidence
+        self.pass = pass
     }
 
     public var levelDBFS: Double { 20 * log10(max(level, 1e-10)) }
