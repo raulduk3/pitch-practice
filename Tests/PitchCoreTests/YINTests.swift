@@ -74,9 +74,9 @@ func voiceLikeToneIsWithinOneCent(hz: Double) {
 }
 
 @Test func silenceAndNoiseAreNotVoiced() {
-    let silence = YIN().pitchSamples(in: [Float](repeating: 0, count: 8820))
+    let silence = YIN().frames(in: [Float](repeating: 0, count: 8820))
     #expect(silence.count == 16)
-    #expect(silence.allSatisfy { $0.hz == nil })
+    #expect(silence.allSatisfy { !$0.isVoiced })
 
     var state: UInt64 = 42
     let noise = (0..<22_050).map { _ -> Float in
@@ -89,7 +89,7 @@ func voiceLikeToneIsWithinOneCent(hz: Double) {
 
 @Test func quietToneBelowTheGateIsNotVoiced() {
     let quiet = tone(440, seconds: 0.2).map { $0 * 0.004 }
-    #expect(YIN().pitchSamples(in: quiet).allSatisfy { $0.hz == nil && $0.confidence > 0.9 })
+    #expect(YIN().frames(in: quiet).allSatisfy { !$0.isVoiced && $0.confidence > 0.9 })
 }
 
 @Test func microphoneRateOf48000HzKeepsTheIntervalOf10Milliseconds() {

@@ -252,12 +252,6 @@ public struct TakeComparison: Sendable, Equatable {
 
         public var id: Int { index }
 
-        /// The mean absolute error of the second take minus that of the first take. A negative value is an improvement.
-        public var meanAbsChange: Double? {
-            guard let before = first?.meanAbsCents, let after = second?.meanAbsCents else { return nil }
-            return after - before
-        }
-
         /// The percentage in tolerance of the second take minus that of the first take. A positive value is an improvement.
         public var percentChange: Double? {
             guard let before = first?.percentInTolerance, let after = second?.percentInTolerance else { return nil }

@@ -16,10 +16,6 @@ public struct YINFrame: Sendable, Equatable {
 
     public var isSilent: Bool { rms < YIN.silenceRMS }
     public var isVoiced: Bool { !isSilent && confidence >= YIN.voicedConfidence }
-
-    public var sample: PitchSample {
-        PitchSample(time: time, hz: isVoiced ? hz : nil, confidence: confidence)
-    }
 }
 
 /// YIN (de Cheveigné and Kawahara, 2002), steps 1 to 5.
@@ -64,10 +60,6 @@ public struct YIN: Sendable {
     /// The number of leading samples that a live caller drops after `frames(in:)`. The caller gives the other samples again with the next ones.
     public func consumed(sampleCount: Int) -> Int {
         sampleCount < window ? 0 : (1 + (sampleCount - window) / hop) * hop
-    }
-
-    public func pitchSamples(in samples: [Float], startTime: Double = 0) -> [PitchSample] {
-        frames(in: samples, startTime: startTime).map(\.sample)
     }
 
     /// One frame for each complete window. `startTime` is the time of `samples[0]`.

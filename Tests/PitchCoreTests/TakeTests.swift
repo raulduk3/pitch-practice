@@ -142,11 +142,9 @@ private func take(id: String, at seconds: Double, error: Double, semitones: Int 
     #expect(comparison.rows.map(\.index) == [0, 1, 3])
     #expect(comparison.rows[0].first?.meanAbsCents == 30)
     #expect(comparison.rows[0].second?.meanAbsCents == 10)
-    #expect(comparison.rows[0].meanAbsChange == -20)
     #expect(comparison.rows[0].percentChange == 0)
     #expect(comparison.rows[1].first?.medianSignedCents == -30)
     #expect(comparison.rows[1].second?.medianSignedCents == -10)
-    #expect(comparison.rows[2].meanAbsChange == nil)
     #expect(comparison.rows[2].percentChange == 0)
 }
 
