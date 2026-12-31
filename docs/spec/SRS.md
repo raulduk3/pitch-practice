@@ -175,7 +175,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Verified by: Move with the song bar and with the note display before the start, during the song and in a pause, and confirm the song time and the audio.
 - Verified by: Move forward and back with a known voice and a known delay, also in another key at a lower tempo, and confirm the alignment of the comparison.
 - Verified by: Play a take of a session with two moves and confirm that a known tone and the voice stay aligned.
-- Limits: A move has no cross-fade, and a listen test judges its sound.
+- Limits: A move, a pause and a continue have a fade of 10 ms, and a listen test judges their sound.
 - Limits: With the keyboard navigation of the system on, a slider, a stepper or a table with the focus keeps the arrow keys, and a button keeps the space bar.
 
 **PR-16.** The system MUST show the singer during practice in which direction to correct the voice and how far the next note is.
