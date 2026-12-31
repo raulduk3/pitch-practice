@@ -10,6 +10,7 @@
   "enabledPlugins": {
     "spec@raspy": true,
     "rules@raspy": true,
-    "loop@raspy": true
+    "method@raspy": true,
+    "implement@raspy": true
   }
 }

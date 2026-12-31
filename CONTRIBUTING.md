@@ -7,13 +7,13 @@ This is the working policy for the repository. It applies to people and to autom
 1. **One goal, one branch.** Cut one goal branch from `main` named `type/short-description` (tier 1: work on `main`). The owner lands it. No stacked branches. Goal branches are deleted after the land.
 2. **Small and complete.** A PR does one thing end to end: the code, its tests, and the documentation it changes.
 3. **The PR is the record.** The description follows the template: what changed and why, verification, deploy impact, review notes.
-4. **Human review merges.** The owner reviews and merges with a merge commit. An automated contributor never merges, never approves its own work, and never pushes to `main` or `main`.
+4. **Human review merges.** The owner reviews and merges with a merge commit. An automated contributor never merges, never approves its own work, and never pushes to `main` unless the tier allows it.
 
 Commit messages use `type(scope): summary`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`, `ci`. Commits and changed source lines carry no process words, people, tools, models, sessions or run identifiers; `scripts/check` enforces it.
 
 ## Tasks
 
-Planned work lives in `docs/tasks/`, one file per task, as that folder's README describes. A task file carries the request, its `Scope:` and its `Depends on:`, and moves to `docs/tasks/done/` when its change is merged. A repository that also uses an issue tracker says so here.
+Planned work is in `docs/tasks/`: one file `<number>-<slug>.md` for a goal and one for each small change.
 
 ## What gates a merge
 
@@ -35,4 +35,4 @@ Deploys, restarts, credential rotation and destructive history operations requir
 
 ## Decisions
 
-The owner accepts a change of behavior before it is built. The change edits the exact lines of the specification under `docs/spec/`, and the commit message gives the reason. The repository keeps no decision record and no amendment ledger.
+The owner accepts a change of behavior before it is built. The change edits the exact lines of the specification under `docs/spec/`, and the commit message gives the reason.
