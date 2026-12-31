@@ -74,7 +74,7 @@ private func burstSong(seconds: Double) -> (song: SongAudio, analysis: Analysis)
         samples: (0..<Int(seconds * 100)).map { PitchSample(time: Double($0) / 100, hz: (100..<160).contains($0) ? 440 : nil, confidence: 1) },
         notes: [Note(start: 1, end: 1.6, hz: 440, uncertain: false)]
     )
-    return (SongAudio(original: audio, accompaniment: audio), analysis)
+    return (SongAudio(vocals: audio, accompaniment: audio), analysis)
 }
 
 /// A voice that sings 440 Hz from each time of `starts` for 0.6 s of song, and that the microphone gives late by `delay`.

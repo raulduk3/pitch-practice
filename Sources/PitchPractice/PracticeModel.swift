@@ -81,10 +81,14 @@ final class PracticeModel {
     /// The take of the last session that has a note with a voice.
     private(set) var lastTake: TakeInfo?
 
-    var signal = SongSignal.accompaniment {
-        didSet { engine?.songSignal = signal }
+    var originalVoice = VoiceLevel.originalVoice {
+        didSet { engine?.originalVoice = originalVoice }
     }
-    var monitoring = Monitoring() {
+    /// The volume of the accompaniment, from 0 to 1.
+    var musicLevel = 1.0 {
+        didSet { engine?.musicLevel = musicLevel }
+    }
+    var monitoring = VoiceLevel.microphone {
         didSet { engine?.monitoring = monitoring }
     }
     var delayOffsetMilliseconds = 0.0 {
@@ -192,7 +196,8 @@ final class PracticeModel {
 
     private func begin(_ loaded: PracticeMaterial, at time: Double) throws {
         let engine = try dependencies.makeEngine(loaded, Double(toleranceCents))
-        engine.songSignal = signal
+        engine.originalVoice = originalVoice
+        engine.musicLevel = musicLevel
         engine.monitoring = monitoring
         engine.delayOffset = delayOffsetMilliseconds / 1000
         engine.settings = settings

@@ -51,13 +51,6 @@ enum PracticeText {
         }
     }
 
-    static func signal(_ signal: SongSignal) -> String {
-        switch signal {
-        case .original: "Original mix"
-        case .accompaniment: "Accompaniment"
-        }
-    }
-
     static func tolerance(_ cents: Int) -> String {
         "±\(cents) cents"
     }

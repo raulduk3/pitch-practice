@@ -86,3 +86,22 @@ import PitchCore
     let mean = zip(mix.left, mix.right).reduce(0) { $0 + ($1.0 + $1.1) / 2 } / Float(count)
     #expect(stems.accompaniment.left.allSatisfy { abs($0 - mean) < 1e-5 })
 }
+
+@Test func songAudioIsTheTwoSavedTracks() throws {
+    let root = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let library = Library(root: root)
+    // The folder has no original file, so the load does not read it.
+    let song = Song(id: "a", title: "Scale", duration: 1, state: .ready, originalFile: "original.wav")
+    try FileManager.default.createDirectory(at: library.folder(of: song.id), withIntermediateDirectories: true)
+    let vocals = tone(440, seconds: 1)
+    let accompaniment = tone(196, seconds: 0.5)
+    try WAVWriter.write(stereo(vocals), to: library.vocals(of: song.id))
+    try WAVWriter.write(stereo(accompaniment), to: library.accompaniment(of: song.id))
+
+    let audio = try SongAudio.load(song, from: library)
+    #expect(audio.duration == 1)
+    #expect(zip(audio.vocals.left, vocals).allSatisfy { abs($0 - $1) < 1e-4 })
+    #expect(audio.accompaniment.frameCount == 44_100)
+    #expect(zip(audio.accompaniment.left, accompaniment).allSatisfy { abs($0 - $1) < 1e-4 })
+}

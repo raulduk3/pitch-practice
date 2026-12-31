@@ -10,7 +10,7 @@ private let sampleRate = StereoAudio.sampleRate
 private func rampSong(seconds: Double) -> (song: SongAudio, frames: [Float]) {
     let count = Int(seconds * sampleRate)
     let frames = (0..<count).map { Float($0) / Float(count) - 0.5 }
-    return (SongAudio(original: stereo(frames), accompaniment: stereo(frames)), frames)
+    return (SongAudio(vocals: stereo(frames), accompaniment: stereo(frames)), frames)
 }
 
 @Test func sectionRepeatsWithNoGapUntilTheRepeatStops() throws {
@@ -68,7 +68,7 @@ private func rampSong(seconds: Double) -> (song: SongAudio, frames: [Float]) {
     // Only the section holds a tone, so the output is silent where the song leaves the section.
     let silence = [Float](repeating: 0, count: 44_100)
     let signal = stereo(silence + tone(440, seconds: 1.2) + silence)
-    let song = SongAudio(original: signal, accompaniment: signal)
+    let song = SongAudio(vocals: signal, accompaniment: signal)
     let section = try SongSection(start: 1, end: 2.2)
 
     for (tempo, semitones) in [(60, 0), (90, 2)] {
@@ -117,7 +117,7 @@ func eachPassHasItsOwnScoresWithALowerTempoAndAnInjectedDelay(tempo: Int, semito
     let seconds = 3.0
     let voice = melody(seconds: seconds, sampleRate: sampleRate, amplitude: 0.4)
     let band = tone(110, seconds: seconds, amplitude: 0.3)
-    let song = SongAudio(original: stereo(zip(voice, band).map { $0 + $1 }), accompaniment: stereo(band))
+    let song = SongAudio(vocals: stereo(voice), accompaniment: stereo(band))
     let analysis = Analysis(
         interval: 0.01,
         samples: (0..<Int(seconds * 100)).map {

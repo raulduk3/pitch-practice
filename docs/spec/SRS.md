@@ -40,11 +40,18 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Verified by: Compare a solo glide and a duet with known pitches and mark uncertain intervals for review.
 - Limits: The uncertain mark is measured for a second voice from 3 dB to 4 dB below the lead, with no common period. Two voices at equal level can read as a rest or as one note at their common period.
 
-**PR-03.** The singer MUST be able to hear the uncorrected microphone with either the original mix or the accompaniment through headphones.
+**PR-03.** The singer MUST be able to hear the uncorrected microphone, the original voice and the music through headphones, each at its own volume.
 <!-- id: SRS-PR-03 | sdd: SDD-1.1.3 -->
 
+- Behavior: The original voice is the vocal track of the song, and the music is the accompaniment. Each of the two voices also has an on/off switch.
+- Behavior: At the start, the original voice is off, the music is at full volume and the microphone is on at 50 %.
+- Behavior: A change of a switch or a volume works immediately while the song plays. It does not change a score.
+- Behavior: The original voice and the music at full volume together give the sound of the full song.
 - Behavior: When the audio devices change during a session, the program ends the session with a text. The usual rule for a take applies.
-- Verified by: Switch to accompaniment mid-note and verify uninterrupted playback and identical scores for identical microphone input.
+- Verified by: Change each switch and each volume mid-note and verify uninterrupted playback and identical scores for identical microphone input.
+- Verified by: Set the original voice to off and confirm that the output holds no signal of the vocal track.
+- Verified by: In another key and at a lower tempo, confirm that a known tone in the original voice and a known tone in the music stay aligned.
+- Limits: The full song is the sum of the two separated tracks. The separation is an estimate, so the sum is not exact to the sample.
 
 **PR-04.** The system MUST compare live pitch with the original voice at the same song time after compensation for device delay.
 <!-- id: SRS-PR-04 | sdd: SDD-1.1.4 -->

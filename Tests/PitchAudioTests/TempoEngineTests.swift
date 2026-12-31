@@ -24,7 +24,7 @@ private let levelToleranceDB = 1.5
 private let timeToleranceSeconds = 0.005
 
 @Test func rateOfTheUnitIsTheStepNearestToTheTempo() throws {
-    let song = SongAudio(original: stereo(tone(440, seconds: 1)), accompaniment: stereo(tone(440, seconds: 1)))
+    let song = SongAudio(vocals: stereo(tone(440, seconds: 1)), accompaniment: stereo(tone(440, seconds: 1)))
     for tempo in stride(from: Tempo.range.lowerBound, through: Tempo.range.upperBound, by: Tempo.step) {
         let engine = try engine(song, tempo: tempo)
         let rate = engine.playbackRate
@@ -37,15 +37,15 @@ private let timeToleranceSeconds = 0.005
 }
 
 @Test func knownToneKeepsItsPitchAtALowerTempo() throws {
-    let song = SongAudio(original: stereo(tone(440, seconds: 2)), accompaniment: stereo(tone(196, seconds: 2)))
+    let song = SongAudio(vocals: stereo(tone(440, seconds: 2)), accompaniment: stereo(tone(196, seconds: 2)))
     var worstCents = 0.0
     var worstLevel = 0.0
 
     for (tempo, semitones) in [(50, 0), (60, 0), (95, 0), (65, 3), (80, -12)] {
-        for (signal, hz) in [(SongSignal.original, 440.0), (.accompaniment, 196.0)] {
-            if signal == .accompaniment, tempo != 60 { continue }
+        for (signal, hz) in [("vocals", 440.0), ("accompaniment", 196.0)] {
+            if signal == "accompaniment", tempo != 60 { continue }
             let engine = try engine(song, tempo: tempo, semitones: semitones)
-            engine.songSignal = signal
+            playOnly(signal, in: engine)
             try engine.start()
             let output = try engine.render(frameCount: Int(88_200 / engine.playbackRate)).left
             let steady = output[22_050..<(output.count - 22_050)]
@@ -67,7 +67,7 @@ private let timeToleranceSeconds = 0.005
 @Test func renderedDurationIsTheSongDurationDividedByTheRate() throws {
     let silence = [Float](repeating: 0, count: 44_100)
     let signal = stereo(silence + tone(330, seconds: 3) + silence)
-    let song = SongAudio(original: signal, accompaniment: signal)
+    let song = SongAudio(vocals: signal, accompaniment: signal)
 
     for (tempo, semitones) in [(50, 0), (60, 0), (85, 0), (70, -4)] {
         let engine = try engine(song, tempo: tempo, semitones: semitones)
@@ -94,6 +94,43 @@ private let timeToleranceSeconds = 0.005
     }
 }
 
+@Test func originalVoiceStaysAlignedWithTheMusicInAnotherKeyAndAtALowerTempo() throws {
+    let silence = [Float](repeating: 0, count: 44_100)
+    let none = [Float](repeating: 0, count: 5 * 44_100)
+    // The left channel of the output holds the original voice and the right channel holds the music.
+    let song = SongAudio(
+        vocals: StereoAudio(left: silence + tone(440, seconds: 3) + silence, right: none),
+        accompaniment: StereoAudio(left: none, right: silence + tone(330, seconds: 3) + silence)
+    )
+
+    for (tempo, semitones) in [(100, 0), (60, 0), (100, 4), (70, -4)] {
+        let engine = try engine(song, tempo: tempo, semitones: semitones)
+        let rate = engine.playbackRate
+        try engine.start()
+        // The singer sets the voice to on while the song plays.
+        var output = try engine.render(frameCount: 22_050)
+        engine.originalVoice.isOn = true
+        let rest = try engine.render(frameCount: Int(5 / rate * sampleRate) - 22_050)
+        output = StereoAudio(left: output.left + rest.left, right: output.right + rest.right)
+
+        func edges(_ samples: [Float], hz: Double) throws -> (start: Double, end: Double) {
+            let start = try #require(levelCrossing(in: samples, rising: true))
+            let end = try #require(levelCrossing(in: samples, from: start + 4410, rising: false))
+            let middle = (start + end) / 2
+            let cents = centsFrom(hz * Transposition.ratio(semitones: Double(semitones)), in: samples[(middle - 11_025)..<(middle + 11_025)])
+            #expect(cents.count > 40)
+            #expect((cents.map(abs).max() ?? .infinity) < pitchToleranceCents, "\(hz) Hz at \(tempo) % and \(semitones) semitones")
+            return (Double(start) / sampleRate, Double(end) / sampleRate)
+        }
+        let voice = try edges(output.left, hz: 440)
+        let music = try edges(output.right, hz: 330)
+        #expect(abs(voice.start - music.start) < 0.002, "\(tempo) % and \(semitones) semitones")
+        #expect(abs(voice.end - music.end) < 0.002, "\(tempo) % and \(semitones) semitones")
+        #expect(abs((voice.end - voice.start) * rate - 3) < 0.01, "\(tempo) % and \(semitones) semitones")
+        print("tempo \(tempo) % with \(semitones) semitones: the voice starts \((voice.start - music.start) * 1000) ms and ends \((voice.end - music.end) * 1000) ms from the music")
+    }
+}
+
 @Test func targetNotesStayAlignedWithTheAudioAtBothEndsAtALowerTempo() throws {
     let seconds = 30.0
     let voice = melody(seconds: seconds, sampleRate: sampleRate, amplitude: 0.4)
@@ -106,7 +143,7 @@ private let timeToleranceSeconds = 0.005
             Note(start: Double($0), end: Double($0) + 0.9, hz: melodyHz(at: Double($0) + 0.45)!, uncertain: false)
         }
     )
-    let song = SongAudio(original: stereo(voice), accompaniment: stereo(voice))
+    let song = SongAudio(vocals: stereo(voice), accompaniment: stereo(voice))
 
     for (tempo, semitones) in [(60, 0)] {
         let engine = try engine(song, analysis: analysis, tempo: tempo, semitones: semitones)
@@ -161,7 +198,7 @@ private let timeToleranceSeconds = 0.005
 @Test func injectedDelayStaysAlignedAtBothEndsAtALowerTempo() throws {
     let voice = melody(seconds: 3, sampleRate: sampleRate, amplitude: 0.4)
     let band = tone(110, seconds: 3, amplitude: 0.3)
-    let song = SongAudio(original: stereo(zip(voice, band).map { $0 + $1 }), accompaniment: stereo(band))
+    let song = SongAudio(vocals: stereo(voice), accompaniment: stereo(band))
     let analysis = LeadNotes.analysis(of: voice, sampleRate: sampleRate)
     let delay = 0.15
 
