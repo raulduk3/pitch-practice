@@ -3,12 +3,13 @@ import PackageDescription
 
 let package = Package(
     name: "PitchPractice",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     targets: [
         .target(name: "PitchCore"),
         .target(name: "PitchAudio", dependencies: ["PitchCore"]),
         .executableTarget(name: "PitchPractice", dependencies: ["PitchCore", "PitchAudio"]),
         .testTarget(name: "PitchCoreTests", dependencies: ["PitchCore"]),
-        .testTarget(name: "PitchAudioTests", dependencies: ["PitchAudio"]),
+        .testTarget(name: "PitchAudioTests", dependencies: ["PitchCore", "PitchAudio"]),
+        .testTarget(name: "PitchPracticeTests", dependencies: ["PitchPractice"]),
     ]
 )

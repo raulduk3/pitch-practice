@@ -25,9 +25,11 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 ### 1.1. Signal path
 
 #### SDD-1.1.1 Local audio
-<!-- id: SDD-1.1.1 | implements: SRS-PR-01 | gap: #1 -->
+<!-- id: SDD-1.1.1 | implements: SRS-PR-01 | code: Sources/PitchAudio/ImportPipeline.swift#ImportPipeline | tests: Tests/PitchAudioTests/ImportPipelineTests.swift -->
 
 - Keep the original mix, both synchronized tracks and the analysis under one local song identifier.
+- Separate with the HTDemucs Core ML model on the CPU, in segments of 343980 samples with an overlap of 25 %.
+- Save the state of the song before each stage. A start does only the stages that are not complete.
 
 #### SDD-1.1.2 Lead voice
 <!-- id: SDD-1.1.2 | implements: SRS-PR-02 | code: Sources/PitchCore/LeadNotes.swift#LeadNotes | tests: Tests/PitchCoreTests/LeadNotesTests.swift -->
@@ -63,3 +65,21 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Divide time within tolerance by reliable target duration, including missed time in the denominator.
 - Exclude rests and uncertain targets.
 - Return no score for zero target duration and no error statistics without valid pairs.
+
+#### SDD-1.1.6 Intake folder
+<!-- id: SDD-1.1.6 | implements: SRS-PR-07 | code: Sources/PitchAudio/IntakeWatcher.swift#IntakeWatcher | tests: Tests/PitchAudioTests/ImportPipelineTests.swift -->
+
+- The intake folder is `Pitch Practice/Inbox` in the home folder. The library is `Pitch Practice/Library`, with one folder for each song.
+- Look at the intake folder at an interval of 2 s. Take a file only when two looks give the same size.
+- Use the SHA-256 of the file content as the song identifier, so that the same file gives one entry.
+- Copy the file into the library. Do not change the intake folder.
+- Show the title, the duration and the state of each song, with the progress of the separation.
+
+#### SDD-1.1.7 Model store
+<!-- id: SDD-1.1.7 | implements: SRS-PR-01 | code: Sources/PitchAudio/ModelStore.swift#ModelStore | tests: Tests/PitchAudioTests/ModelStoreTests.swift -->
+
+- Download the separation model one time, at the first separation, into the application support folder of the program.
+- Compare the SHA-256 of the download with the known value. Delete a file that differs.
+- Keep the model weights out of the repository and out of each release.
+- When `PITCH_MODEL_DIR` names a folder, use the model in that folder and download nothing.
+- Show the state of the download, and show a clear text when it fails.

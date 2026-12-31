@@ -2,14 +2,17 @@ import AppKit
 import SwiftUI
 
 let windowTitle = "Pitch Practice"
+let isSmokeTest = CommandLine.arguments.contains("--smoke-test")
 
 @main
 struct PitchPracticeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var library = isSmokeTest ? nil : LibraryModel()
 
     var body: some Scene {
         WindowGroup(windowTitle) {
-            RootView()
+            RootView(library: library)
+                .task { library?.start() }
         }
     }
 }
@@ -18,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // An executable outside a bundle gets no window and no Dock icon without this policy.
         NSApp.setActivationPolicy(.regular)
-        guard CommandLine.arguments.contains("--smoke-test") else {
+        guard isSmokeTest else {
             NSApp.activate()
             return
         }

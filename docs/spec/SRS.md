@@ -29,7 +29,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 <!-- section: SRS-2 | sys: SYS-VP-01 -->
 
 **PR-01.** The system MUST separate a local song into vocals and accompaniment and save both tracks and the pitch analysis locally for repeat practice.
-<!-- id: SRS-PR-01 | sdd: SDD-1.1.1 | gap: #1 -->
+<!-- id: SRS-PR-01 | sdd: SDD-1.1.1, SDD-1.1.7 -->
 
 - Verified by: Reopen a complete song and confirm that neither separation nor analysis repeats.
 
@@ -53,3 +53,8 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 
 - Behavior: The default tolerance is ±25 cents.
 - Verified by: Against 440 Hz, check 440 Hz (100%), 880 Hz (+1200 cents, 0%) and half silence after a correct half (50%).
+
+**PR-07.** The system MUST take each audio file from one intake folder into the library and prepare it for practice with no further action.
+<!-- id: SRS-PR-07 | sdd: SDD-1.1.6 -->
+
+- Verified by: Put a test clip into the intake folder and confirm a complete library entry with no further action.
