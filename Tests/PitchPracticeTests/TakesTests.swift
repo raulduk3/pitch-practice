@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import SwiftUI
+import Synchronization
 import Testing
 import PitchAudio
 import PitchCore
@@ -121,6 +122,36 @@ private func practiceModel(_ session: Session, library: Library) -> PracticeMode
 }
 
 @MainActor
+@Test func deviceChangeDuringPracticeEndsTheSessionWithATextAndKeepsTheTake() async throws {
+    let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let library = Library(root: root)
+    let session = Session()
+    let model = practiceModel(session, library: library)
+    await model.load()
+    await model.start()
+    try sing(session.engines[0], microphone: session.microphone, hz: 220, blocks: 0..<10)
+    model.refresh()
+    #expect(model.state == .playing)
+    #expect(model.message == nil)
+
+    NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: session.engines[0].deviceChangeSender)
+    model.refresh()
+    #expect(model.state == .finished)
+    #expect(model.message == PracticeText.deviceChanged)
+    #expect(model.rows.count == 1)
+    let take = try #require(model.lastTake)
+    #expect(library.takes(of: song.id).map(\.id) == [take.id])
+    #expect(take.audio?.frameCount == 48_000)
+    #expect(model.canStart)
+
+    await model.start()
+    #expect(model.state == .playing)
+    #expect(model.message == nil)
+    model.stop()
+}
+
+@MainActor
 @Test func sessionWithNoVoiceMakesNoTakeAndAStopWithAVoiceMakesOne() async throws {
     let root = try temporaryRoot()
     defer { try? FileManager.default.removeItem(at: root) }
@@ -216,12 +247,20 @@ private func fixture(root: URL) throws -> Fixture {
     return Fixture(library: library, early: early, middle: middle, late: late)
 }
 
+private final class Players: Sendable {
+    private let players = Mutex<[TakePlayer]>([])
+    func add(_ player: TakePlayer) { players.withLock { $0.append(player) } }
+    var made: [TakePlayer] { players.withLock { $0 } }
+}
+
 @MainActor
-private func takesModel(_ library: Library) -> TakesModel {
+private func takesModel(_ library: Library, players: Players = Players()) -> TakesModel {
     var dependencies = TakesModel.Dependencies.system(library: library, song: song)
     dependencies.makePlayer = { take in
         let voice = try AudioDecoder.decode(try #require(library.voice(of: take, song: song.id)))
-        return try TakePlayer(accompaniment: voice, voice: voice, take: take, output: .offline)
+        let player = try TakePlayer(accompaniment: voice, voice: voice, take: take, output: .offline)
+        players.add(player)
+        return player
     }
     return TakesModel(song: song, dependencies: dependencies)
 }
@@ -277,6 +316,17 @@ private func takesModel(_ library: Library) -> TakesModel {
     #expect(model.playing == fixture.middle.id)
     model.stop()
     #expect(model.playing == nil)
+
+    let players = Players()
+    let changed = takesModel(fixture.library, players: players)
+    changed.reload()
+    await changed.play(fixture.early.info)
+    NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: try #require(players.made.first).deviceChangeSender)
+    for _ in 0..<500 where changed.playing != nil {
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(changed.playing == nil)
+    #expect(changed.message == "The audio device changed, and the take stopped.")
 
     // No delete without the confirmation.
     model.pendingDelete = fixture.middle.info

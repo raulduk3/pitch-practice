@@ -67,6 +67,8 @@ public final class PracticeEngine: @unchecked Sendable {
     private let shared: Mutex<Shared>
     private var monitoringValue = Monitoring()
     private var isWired = false
+    private var isOpen = false
+    private var deviceChange: DeviceChange?
 
     private struct Shared: Sendable {
         var session: PracticeSession
@@ -79,6 +81,7 @@ public final class PracticeEngine: @unchecked Sendable {
         var tappedSeconds = 0.0
         var hasVoiceStart = false
         var isEnded = false
+        var endedByDeviceChange = false
     }
 
     /// `microphoneTap` gets each piece of the microphone signal on the microphone thread, for a recording.
@@ -139,6 +142,24 @@ public final class PracticeEngine: @unchecked Sendable {
         engine.attach(clockNode)
         engine.connect(songNode, to: songMixer, format: format)
         engine.connect(clockNode, to: engine.mainMixerNode, format: format)
+        deviceChange = DeviceChange(of: engine) { [weak self] in self?.endForDeviceChange() }
+    }
+
+    /// The sender of `AVAudioEngineConfigurationChange` for this engine.
+    public var deviceChangeSender: AnyObject { engine }
+
+    /// True when a change of the audio devices ended the session. The engine is stopped then, and `stop` closes the microphone.
+    public var endedByDeviceChange: Bool {
+        shared.withLock { $0.endedByDeviceChange }
+    }
+
+    private func endForDeviceChange() {
+        let ended = shared.withLock { shared in
+            guard shared.session.finish() else { return false }
+            shared.endedByDeviceChange = true
+            return true
+        }
+        if ended { renderer.isPlaying = false }
     }
 
     /// The transposition and the tempo of the session. Set them before `start`: one session has one value of each, so a later value has no effect.
@@ -288,6 +309,7 @@ public final class PracticeEngine: @unchecked Sendable {
         engine.prepare()
         try engine.start()
         microphone.startCapture { [weak self] in self?.capture($0) }
+        isOpen = true
 
         let inputLatency = microphone.latency
         let unitLatency = settings == PracticeSettings() ? 0 : timePitch.latency
@@ -320,7 +342,9 @@ public final class PracticeEngine: @unchecked Sendable {
             noteRuns(&shared)
             shared.isEnded = true
         }
-        guard engine.isRunning else { return }
+        // A change of the devices stops the engine, and the tap of the microphone stays. So the engine state does not decide.
+        guard isOpen else { return }
+        isOpen = false
         microphone.stopCapture()
         engine.stop()
     }

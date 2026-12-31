@@ -147,6 +147,44 @@ private let checkDate = Date(timeIntervalSince1970: 1_800_000_000)
     #expect(Library(root: root).vocalRange() == stored)
 }
 
+private final class Sources: @unchecked Sendable {
+    var made: [LivePitchSource] = []
+}
+
+@MainActor
+@Test func deviceChangeDuringTheCheckStopsItWithATextAndClosesTheMicrophone() async throws {
+    let root = temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let microphone = ToneMicrophone()
+    let sources = Sources()
+    let advice = KeyAdvice(library: Library(root: root))
+    await advice.load(songs: [])
+    let model = RangeCheckModel(advice: advice, dependencies: RangeCheckModel.Dependencies(
+        permission: { true },
+        makeSource: {
+            let source = LivePitchSource(microphone: microphone, output: .offline)
+            sources.made.append(source)
+            return source
+        }
+    ))
+    await model.start()
+    microphone.sing(110)
+    await wait { model.canAdvance }
+    #expect(model.message == nil)
+
+    NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: try #require(sources.made.first).deviceChangeSender)
+    await wait { model.check == nil }
+    #expect(model.screen == .introduction)
+    #expect(model.message == RangeText.deviceChanged)
+    #expect(!microphone.isCapturing)
+    #expect(Library(root: root).vocalRange() == nil)
+
+    await model.start()
+    #expect(model.check != nil)
+    #expect(model.message == nil)
+    model.stop()
+}
+
 private func analysis(semitones: ClosedRange<Int>) -> Analysis {
     let notes = semitones.enumerated().map {
         Note(start: Double($0.offset), end: Double($0.offset) + 1, hz: Semitone.hz(Double($0.element)), uncertain: false)

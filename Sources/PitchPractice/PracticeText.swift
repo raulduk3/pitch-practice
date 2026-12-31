@@ -4,6 +4,7 @@ import PitchCore
 
 enum PracticeText {
     static let none = "–"
+    static let deviceChanged = "The audio device changed, and the practice stopped. Start again to continue."
 
     static func time(_ seconds: Double) -> String {
         let total = Int(max(seconds, 0))

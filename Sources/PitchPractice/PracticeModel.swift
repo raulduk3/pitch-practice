@@ -257,6 +257,7 @@ final class PracticeModel {
         let result = engine.result
         self.result = result
         sectionLoop.finish(result)
+        if engine.endedByDeviceChange { message = PracticeText.deviceChanged }
         keepTake(of: engine)
         rows = zip(engine.reference.notes, result.scores).enumerated().map { index, pair in
             NoteRow(id: index + 1, note: pair.0, score: pair.1)

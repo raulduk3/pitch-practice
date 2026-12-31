@@ -9,6 +9,7 @@ public final class LivePitchSource: @unchecked Sendable {
     private let microphone: any MicrophoneSource
     private let output: PracticeEngine.Output
     private let tracker = Mutex<LivePitchTracker?>(nil)
+    private var deviceChange: DeviceChange?
 
     /// The output `offline` starts no device. The capture of the microphone source gives the signal then.
     public init(microphone: any MicrophoneSource, output: PracticeEngine.Output = .device) {
@@ -16,8 +17,15 @@ public final class LivePitchSource: @unchecked Sendable {
         self.output = output
     }
 
+    /// The sender of `AVAudioEngineConfigurationChange` for this source.
+    public var deviceChangeSender: AnyObject { engine }
+
     /// Opens the microphone. `handler` gets the pitch frames of each piece of the signal on the microphone thread.
-    public func start(_ handler: @escaping @Sendable ([YINFrame]) -> Void) throws {
+    /// `deviceChanged` runs on a thread of the system when a change of the audio devices stopped the engine. Call `stop` then.
+    public func start(
+        _ handler: @escaping @Sendable ([YINFrame]) -> Void,
+        deviceChanged: @escaping @Sendable () -> Void = {}
+    ) throws {
         let format = microphone.attach(to: engine).outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw PracticeEngineError.noMicrophone }
         microphone.startCapture { [weak self] buffer in
@@ -30,17 +38,20 @@ public final class LivePitchSource: @unchecked Sendable {
             }
             if !frames.isEmpty { handler(frames) }
         }
-        guard output == .device else { return }
-        do {
-            engine.prepare()
-            try engine.start()
-        } catch {
-            microphone.stopCapture()
-            throw error
+        if output == .device {
+            do {
+                engine.prepare()
+                try engine.start()
+            } catch {
+                microphone.stopCapture()
+                throw error
+            }
         }
+        deviceChange = DeviceChange(of: engine, handler: deviceChanged)
     }
 
     public func stop() {
+        deviceChange = nil
         microphone.stopCapture()
         engine.stop()
     }

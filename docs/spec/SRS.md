@@ -42,6 +42,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 **PR-03.** The singer MUST be able to hear the uncorrected microphone with either the original mix or the accompaniment through headphones.
 <!-- id: SRS-PR-03 | sdd: SDD-1.1.3 -->
 
+- Behavior: When the audio devices change during a session, the program ends the session with a text. The usual rule for a take applies.
 - Verified by: Switch to accompaniment mid-note and verify uninterrupted playback and identical scores for identical microphone input.
 
 **PR-04.** The system MUST compare live pitch with the original voice at the same song time after compensation for device delay.

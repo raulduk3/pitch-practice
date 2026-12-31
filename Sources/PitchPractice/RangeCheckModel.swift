@@ -58,7 +58,7 @@ final class RangeCheckModel {
         let source = dependencies.makeSource()
         let (stream, continuation) = AsyncStream.makeStream(of: [YINFrame].self)
         do {
-            try source.start { continuation.yield($0) }
+            try source.start({ continuation.yield($0) }, deviceChanged: { continuation.finish() })
         } catch {
             message = "The microphone did not start: \(error.localizedDescription)"
             return
@@ -70,6 +70,10 @@ final class RangeCheckModel {
                 guard let self, self.check != nil else { return }
                 for frame in pieces { self.check?.add(frame) }
             }
+            // The stream ends only at a change of the audio devices. A stop of the singer cancels this task.
+            guard let self, !Task.isCancelled, self.check != nil else { return }
+            self.stop()
+            self.message = RangeText.deviceChanged
         }
     }
 

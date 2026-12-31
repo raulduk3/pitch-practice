@@ -44,7 +44,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Make an uncertain note where sound has a confidence from 0.5 to the voiced limit of 0.75.
 
 #### SDD-1.1.3 Headphones
-<!-- id: SDD-1.1.3 | implements: SRS-PR-03 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine | tests: Tests/PitchAudioTests/PracticeEngineTests.swift -->
+<!-- id: SDD-1.1.3 | implements: SRS-PR-03 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine | tests: Tests/PitchAudioTests/PracticeEngineTests.swift, Tests/PitchAudioTests/DeviceChangeTests.swift -->
 
 - Use one playback clock and switch only the song signal.
 - Route the uncorrected microphone separately and retain the same reference in both modes.
@@ -52,6 +52,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Change the song signal with a cross-fade of 10 ms.
 - Give the microphone route a level control and an off switch.
 - Open the microphone, and ask for its permission, only when the singer starts practice.
+- The system stops the audio engine when a device connects or disconnects. Observe that notification of each engine.
+- At the notification, end the practice session, the playback of a take or the range check, and show a text. Start nothing again automatically.
 
 #### SDD-1.1.4 Live comparison
 <!-- id: SDD-1.1.4 | implements: SRS-PR-04 | code: Sources/PitchCore/PracticeSession.swift#PracticeSession | tests: Tests/PitchCoreTests/PracticeSessionTests.swift, Tests/PitchAudioTests/PracticeEngineTests.swift -->

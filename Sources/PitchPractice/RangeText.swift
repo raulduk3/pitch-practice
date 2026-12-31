@@ -2,6 +2,8 @@ import Foundation
 import PitchCore
 
 enum RangeText {
+    static let deviceChanged = "The audio device changed, and the check stopped. Start the check again."
+
     static func range(_ range: VocalRange) -> String {
         "\(PracticeText.note(range.lowLabel)) to \(PracticeText.note(range.highLabel))"
     }

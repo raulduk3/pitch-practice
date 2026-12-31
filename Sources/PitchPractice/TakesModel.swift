@@ -100,7 +100,9 @@ final class TakesModel {
                 while !Task.isCancelled, player.isPlaying {
                     try? await Task.sleep(for: .milliseconds(100))
                 }
-                if !Task.isCancelled { self?.stop() }
+                guard !Task.isCancelled else { return }
+                self?.stop()
+                if player.endedByDeviceChange { self?.message = "The audio device changed, and the take stopped." }
             }
         } catch {
             message = "The take did not play: \(error.localizedDescription)"

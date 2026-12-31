@@ -12,11 +12,13 @@ public final class TakePlayer: @unchecked Sendable {
     private let engine = AVAudioEngine()
     private let timePitch = AVAudioUnitTimePitch()
     private let state = State()
+    private var deviceChange: DeviceChange?
 
     private final class State: Sendable {
         /// The count of the output frames that the playback gave.
         let frames = Atomic<Int>(0)
         let playing = Atomic<Bool>(false)
+        let endedByDeviceChange = Atomic<Bool>(false)
     }
 
     /// `voice` is the voice file at 44100 Hz. A take with no timeline plays the song from its start.
@@ -95,7 +97,18 @@ public final class TakePlayer: @unchecked Sendable {
             engine.connect(songNode, to: timePitch, format: format)
             engine.connect(timePitch, to: engine.mainMixerNode, format: format)
         }
+        deviceChange = DeviceChange(of: engine) {
+            if state.playing.exchange(false, ordering: .sequentiallyConsistent) {
+                state.endedByDeviceChange.store(true, ordering: .sequentiallyConsistent)
+            }
+        }
     }
+
+    /// The sender of `AVAudioEngineConfigurationChange` for this player.
+    public var deviceChangeSender: AnyObject { engine }
+
+    /// True when a change of the audio devices ended the playback.
+    public var endedByDeviceChange: Bool { state.endedByDeviceChange.load(ordering: .sequentiallyConsistent) }
 
     /// False before `start`, after `stop` and after the end of the take.
     public var isPlaying: Bool { state.playing.load(ordering: .sequentiallyConsistent) }
