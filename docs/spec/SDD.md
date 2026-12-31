@@ -88,6 +88,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Look at the intake folder at an interval of 2 s. Take a file only when two looks give the same size.
 - Use the SHA-256 of the file content as the song identifier, so that the same file gives one entry.
 - Copy the file into the library. Do not change the intake folder.
+- Report each file whose copy fails as an event with the name of the file and the reason. Such a file has no song, so each later run takes it again.
 - Show the title, the duration and the state of each song, with the progress of the separation.
 
 #### SDD-1.1.7 Model store

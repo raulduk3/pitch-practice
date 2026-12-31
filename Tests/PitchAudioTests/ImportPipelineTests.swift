@@ -202,12 +202,57 @@ private func modified(_ url: URL) throws -> Date {
 
     var states: [SongState] = []
     var fractions: [Double] = []
+    var failures: [[IntakeFailure]] = []
     for await event in stream {
         switch event {
         case .song(let song): states.append(song.state)
         case .separationProgress(_, let fraction): fractions.append(fraction)
+        case .intakeFailures(let list): failures.append(list)
         }
     }
     #expect(states == [.imported, .separating, .analyzing, .ready])
     #expect(fractions == [1])
+    #expect(failures == [[]])
+}
+
+@Test func fileThatTheLibraryCannotCopyIsReportedWithItsReasonAndTakenAtTheNextStart() async throws {
+    let root = try temporaryFolder()
+    let library = Library(root: root)
+    try library.createFolders()
+    let readOnly = { (isReadOnly: Bool) in
+        try FileManager.default.setAttributes([.posixPermissions: isReadOnly ? 0o555 : 0o755], ofItemAtPath: library.songsFolder.path)
+    }
+    defer {
+        try? readOnly(false)
+        try? FileManager.default.removeItem(at: root)
+    }
+    let samples = tone(220, seconds: 1)
+    try WAVWriter.write(StereoAudio(left: samples, right: samples), to: library.inbox.appendingPathComponent("Locked Song.wav"))
+
+    func run() async -> [ImportEvent] {
+        let (stream, continuation) = AsyncStream.makeStream(of: ImportEvent.self)
+        await ImportPipeline(library: library, separator: SubstituteSeparator()) { continuation.yield($0) }
+            .run(files: ["Locked Song.wav"])
+        continuation.finish()
+        var events: [ImportEvent] = []
+        for await event in stream { events.append(event) }
+        return events
+    }
+
+    try readOnly(true)
+    let refused = await run()
+    #expect(refused.count == 1)
+    guard case .intakeFailures(let failures) = try #require(refused.first) else {
+        Issue.record("the run gave no intake failure")
+        return
+    }
+    #expect(failures.map(\.file) == ["Locked Song.wav"])
+    #expect(failures.first?.reason.contains("permission") == true)
+    #expect(library.songs().isEmpty)
+
+    try readOnly(false)
+    let taken = await run()
+    #expect(taken.contains(.intakeFailures([])))
+    #expect(library.songs().map(\.state) == [.ready])
+    #expect(library.songs().map(\.title) == ["Locked Song"])
 }

@@ -43,6 +43,7 @@ private func wait(seconds: Double = 120, until condition: () -> Bool) async {
     #expect(SongText.duration(0) == "")
     #expect(SongText.state(.separating, progress: 0.416) == "Separating 42 %")
     #expect(SongText.state(.ready, progress: nil) == "Ready")
+    #expect(SongText.intakeFailure(IntakeFailure(file: "Song.mp3", reason: "The disk is full.")) == "The file Song.mp3 did not go into the library: The disk is full.")
     #expect(SongText.model(.idle) == nil)
     #expect(SongText.model(.downloading(fraction: 0.5)) == "Downloading the separation model (287 MB, one time): 50 %")
     #expect(SongText.model(.failed("No network.")) == "No network.")

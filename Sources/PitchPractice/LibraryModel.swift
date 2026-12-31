@@ -11,6 +11,7 @@ final class LibraryModel {
     private(set) var separationProgress: [String: Double] = [:]
     private(set) var modelState = ModelState.idle
     private(set) var folderError: String?
+    private(set) var intakeFailures: [IntakeFailure] = []
     let library: Library
     let keys: KeyAdvice
 
@@ -73,6 +74,8 @@ final class LibraryModel {
             modelState = state
         case .library(.separationProgress(let id, let fraction)):
             separationProgress[id] = fraction
+        case .library(.intakeFailures(let failures)):
+            intakeFailures = failures
         case .library(.song(let song)):
             if song.state != .separating { separationProgress[song.id] = nil }
             songs = library.songs()

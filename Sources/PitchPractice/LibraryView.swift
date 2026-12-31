@@ -23,6 +23,10 @@ struct LibraryView: View {
                     SongRow(song: song, progress: model.separationProgress[song.id], library: model, takes: { takes(song) }) { practice(song) }
                 }
             }
+            if !model.intakeFailures.isEmpty {
+                Divider()
+                IntakeFailureList(model: model)
+            }
             Divider()
             LibraryFooter(model: model)
         }
@@ -71,6 +75,27 @@ private struct SongRow: View {
                 .disabled(song.state != .ready)
         }
         .padding(.vertical, 2)
+    }
+}
+
+private struct IntakeFailureList: View {
+    let model: LibraryModel
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(model.intakeFailures, id: \.file) { failure in
+                    Text(SongText.intakeFailure(failure))
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer()
+            Button("Try Again") { model.tryAgain() }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 }
 
@@ -126,6 +151,10 @@ enum SongText {
         case .ready: "Ready"
         case .failed: "Failed"
         }
+    }
+
+    static func intakeFailure(_ failure: IntakeFailure) -> String {
+        "The file \(failure.file) did not go into the library: \(failure.reason)"
     }
 
     static func model(_ state: ModelState) -> String? {

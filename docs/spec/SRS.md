@@ -60,6 +60,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 **PR-07.** The system MUST take each audio file from one intake folder into the library and prepare it for practice with no further action.
 <!-- id: SRS-PR-07 | sdd: SDD-1.1.6 -->
 
+- Behavior: When a file does not go into the library, the program shows the name of the file and the reason. A later start takes the file again.
 - Verified by: Put a test clip into the intake folder and confirm a complete library entry with no further action.
 
 **PR-08.** The system MUST show target notes, the original pitch curve and the live voice together on one time axis.

@@ -1,9 +1,22 @@
 import Foundation
 import PitchCore
 
+/// A file of the intake folder that did not go into the library.
+public struct IntakeFailure: Sendable, Equatable {
+    public var file: String
+    public var reason: String
+
+    public init(file: String, reason: String) {
+        self.file = file
+        self.reason = reason
+    }
+}
+
 public enum ImportEvent: Sendable, Equatable {
     case song(Song)
     case separationProgress(id: String, fraction: Double)
+    /// The result of a run that had new files: each file that did not go into the library. An empty list means that each file went in.
+    case intakeFailures([IntakeFailure])
 }
 
 /// Takes files from the intake folder to ready songs. Each stage saves the state of the song before the next stage starts.
@@ -28,9 +41,17 @@ public struct ImportPipeline: Sendable {
             (try? FileDigest.songID(of: library.inbox.appendingPathComponent(name))).map { IntakeFile(name: name, id: $0) }
         }
         let known = Set(library.songs().map(\.id))
-        for file in LibraryDecision.newFiles(candidates, known: known) {
-            try? add(file)
+        let new = LibraryDecision.newFiles(candidates, known: known)
+        // A file that failed has no song, so each later run tries it again.
+        let failures = new.compactMap { file -> IntakeFailure? in
+            do {
+                try add(file)
+                return nil
+            } catch {
+                return IntakeFailure(file: file.name, reason: error.localizedDescription)
+            }
         }
+        if !new.isEmpty { onEvent(.intakeFailures(failures)) }
         for song in library.songs() {
             await prepare(song)
         }
