@@ -10,6 +10,7 @@ struct NoteDisplayContent {
     /// The song time that the singer hears.
     var now = 0.0
     var toleranceCents = NoteScorer.defaultToleranceCents
+    var marks = SectionMarks()
 }
 
 /// The note display of the practice view: target notes, the original pitch curve and the live voice on one time axis.
@@ -32,11 +33,12 @@ struct NoteDisplayArea: View {
         let kept = Int(NoteDisplayRules().secondsBeforeMarker / interval) + 100
         return NoteDisplayContent(
             analysis: model.analysis,
-            live: model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)),
+            live: Array(model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)).lastPass),
             latest: model.latest,
             // The sound of a song time reaches the ear later by the output latency.
             now: model.delay.heardSongTime(at: rendered, rate: model.settings.rate),
-            toleranceCents: model.result?.toleranceCents ?? NoteScorer.defaultToleranceCents
+            toleranceCents: model.result?.toleranceCents ?? NoteScorer.defaultToleranceCents,
+            marks: model.sectionLoop.marks
         )
     }
 }
@@ -186,6 +188,7 @@ struct NoteDisplayDrawing {
         plot.translateBy(x: Self.labelWidth, y: Self.readoutHeight)
         plot.clip(to: Path(CGRect(x: 0, y: 0, width: geometry.width, height: geometry.height)))
         drawGrid(in: &plot)
+        drawSection(in: &plot)
         drawBars(in: &plot)
         drawCurve(in: &plot)
         drawLive(in: &plot)

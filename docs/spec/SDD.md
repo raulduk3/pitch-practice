@@ -135,3 +135,22 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - End the session when the output sounded the last frame of the song and the voice of that frame arrived.
 - Keep one tempo for one session. A change during practice ends the session and starts a new session at the same song time.
 - The tempo is a setting of the practice view. The result of a session holds its transposition and its tempo.
+
+#### SDD-1.1.11 Section loop
+<!-- id: SDD-1.1.11 | implements: SRS-PR-11 | code: Sources/PitchCore/SongSection.swift#SongSection, Sources/PitchAudio/SongRenderer.swift#SongRenderer, Sources/PitchPractice/SectionLoopModel.swift#SectionLoopModel | tests: Tests/PitchCoreTests/SongSectionTests.swift, Tests/PitchAudioTests/SectionLoopTests.swift, Tests/PitchPracticeTests/SectionLoopModelTests.swift -->
+
+- A section has a start and an end in song time. Refuse a section that is shorter than 1 s or outside the song.
+- Wrap in the render call of the song signal: the frame after the last frame of the section is its first frame.
+- Start the repeat at the start of the section. After the stop of the repeat, do not wrap at the end of the section.
+- Open a new run of the song stream at each wrap. Each run holds the number of its pass.
+- Detect the pitch of the microphone on the time of the song stream, which has no jump at a wrap.
+- Subtract the device delay from the stream time of each pitch value. Then find the song time and the pass in the runs.
+- A voice that arrives after a wrap belongs to the pass before the wrap. The last two runs give its song time, which sets the minimum length.
+- Keep the number of the pass in each comparison sample, because one song time has one sample for each pass.
+- Score each pass from its own samples. Cut each note to the section, and score the part that is in the section.
+- A pass is complete when its voice came to the end of the section.
+- Keep the passes in the result of the session.
+- The summary of a pass is the mean of the note scores. Each note counts with its duration.
+- Set each mark at the song time that the singer hears. Move a mark in steps of 0.1 s.
+- Show the section on the note display as a band with a line at each mark. Show the voice of the pass in progress only.
+- Show one line for each pass with its summary, and the notes of the selected pass.

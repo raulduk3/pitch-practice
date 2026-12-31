@@ -66,6 +66,7 @@ final class PracticeModel {
     private(set) var tempoPercent = 100
     /// The last complete session. A take is made from it.
     private(set) var result: PracticeResult?
+    let sectionLoop = SectionLoopModel()
 
     var signal = SongSignal.accompaniment {
         didSet { engine?.songSignal = signal }
@@ -79,7 +80,7 @@ final class PracticeModel {
 
     @ObservationIgnored private let dependencies: Dependencies
     @ObservationIgnored private var loaded: PracticeMaterial?
-    @ObservationIgnored private var engine: PracticeEngine?
+    @ObservationIgnored private(set) var engine: PracticeEngine?
     @ObservationIgnored private var poll: Task<Void, Never>?
 
     init(song: Song, dependencies: Dependencies) {
@@ -171,6 +172,7 @@ final class PracticeModel {
         engine.delayOffset = delayOffsetMilliseconds / 1000
         engine.settings = settings
         if time > 0 { engine.seek(to: time) }
+        sectionLoop.attach(to: engine)
         try engine.start()
         self.engine = engine
         rows = []
@@ -218,11 +220,13 @@ final class PracticeModel {
         songTime = snapshot.songTime
         latest = snapshot.latest ?? latest
         delay = engine.delay
+        sectionLoop.refresh()
         guard state == .finished else { return }
 
         engine.stop()
         let result = engine.result
         self.result = result
+        sectionLoop.finish(result)
         rows = zip(engine.reference.notes, result.scores).enumerated().map { index, pair in
             NoteRow(id: index + 1, note: pair.0, score: pair.1)
         }

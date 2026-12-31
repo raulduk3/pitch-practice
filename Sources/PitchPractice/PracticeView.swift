@@ -37,8 +37,12 @@ struct PracticeView: View {
                 NoteDisplayArea(model: model)
                 Divider()
                 PlaybackControls(model: model)
+                SectionControls(model: model)
                 SoundControls(model: model)
-                if !model.rows.isEmpty {
+                if !model.sectionLoop.passes.isEmpty {
+                    Divider()
+                    SectionPassesView(loop: model.sectionLoop)
+                } else if !model.rows.isEmpty {
                     Divider()
                     ScoreList(rows: model.rows)
                 } else {

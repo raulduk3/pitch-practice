@@ -80,3 +80,12 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The range is from 50 % to 100 % of the tempo of the song. The tempo works together with a transposition, and the target notes stay aligned with the audio.
 - Verified by: Play a known tone at a lower tempo and confirm its pitch, the longer duration, and the alignment of the target notes and of the comparison at both ends of a song.
 - Limits: The pitch of a tone at a lower tempo is correct to 3 cents and its time to 5 ms. The tempo has steps of 1/512, so 60 % plays at 59.96 %. The program does not save the tempo.
+
+**PR-11.** The singer MUST be able to mark a section of a song and repeat it until stop, with scores for each pass.
+<!-- id: SRS-PR-11 | sdd: SDD-1.1.11 -->
+
+- Behavior: The singer marks the start and the end of the section on the time axis. The playback has no gap at the repeat.
+- Behavior: A pass is one play of the section from its start to its end. Each pass has its own score for each note in the section.
+- Behavior: After the stop of the repeat, the song continues after the end of the section.
+- Verified by: Repeat a section of a known signal three times and confirm no gap, the song time of each pass and different scores for a singer who is sharp in one pass.
+- Limits: A section is 1 s or longer. With no transposition at full tempo, the output at the repeat is exact to the sample. The repeat has no cross-fade, and the owner judges its sound by ear.
