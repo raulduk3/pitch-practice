@@ -217,7 +217,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - A run continues through two absent samples or fewer. The length of a run is the time from its first to its last sample plus one interval.
 - Change the level of each voiced sample to dBFS, with a floor of -100 dBFS. Report the mean and the standard deviation of these values.
 - Find the vibrato in the longest run. Change its pitch to cents. Give each absent sample the value on the line between its neighbors.
-- Subtract from each value the mean of the 25 values around it. This removes the center of the note, a glide and a slow drift.
+- Subtract from each value the mean of the values to 0.12 s before and after it. This removes the center of the note, a glide and a slow drift.
 - Do not read 0.12 s at each end of the run. A run of 1 s then holds three cycles of the lowest rate.
 - Report no vibrato when two adjacent values differ by more than 300 cents. That step is an error of the pitch detector, for example an octave.
 - Correlate the result with itself at each lag to one cycle of 3.9 Hz, which is 0.26 s at a real interval of 10 ms. The first peak after the first negative value is one cycle. A parabola through three lags gives its place.
@@ -232,6 +232,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - The playback rate is the rate step that the audio plays at, not the percentage of the settings. For a take, it is the rate of its timeline.
 - A take with no rate in its timeline gets the rate step of its tempo, as the playback of the take does.
 - Compute the values when the program shows them. A take of 15 minutes needs about 0.14 s in a debug build, so `take.json` gets no new field.
+- For two takes, compute the values one time when the singer selects the takes. The readout at the time marker reads the values of the full note of the first take.
 - The note in progress is the last target note with a clear pitch that starts at or before the last sample. Measure it at each refresh of 50 ms from the last 3000 samples.
 - In the range check, measure the frames of the run of a held note (SDD-1.1.13) with the same measurement. Each frame of the run has a pitch.
 - Show the values of the last held note of the step. They stay after the end of the note until the next held note.

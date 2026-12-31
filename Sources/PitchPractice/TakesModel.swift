@@ -42,6 +42,12 @@ final class TakesModel {
         /// The quality of each note of the song in the first take and in the second take.
         var firstQuality: [NoteQuality?]
         var secondQuality: [NoteQuality?]
+
+        /// The quality in the first take of the note at `time`: the last note with a clear pitch that starts at or before `time`.
+        func firstQuality(at time: Double) -> NoteQuality? {
+            guard let index = analysis.notes.lastIndex(where: { !$0.uncertain && $0.start <= time }), index < firstQuality.count else { return nil }
+            return firstQuality[index]
+        }
     }
 
     let song: Song

@@ -203,12 +203,7 @@ struct TakeCurves: View {
             live: visible(pair.first),
             // The values next to the time marker are the values of the first take.
             latest: atMarker.flatMap { time - $0.time < 0.1 ? $0 : nil },
-            quality: NoteQuality.inProgress(
-                notes: pair.analysis.notes,
-                samples: pair.first.prefix { $0.time <= time },
-                interval: pair.analysis.interval,
-                rate: pair.comparison.first.playbackRate
-            ),
+            quality: atMarker.flatMap { pair.firstQuality(at: $0.time) },
             now: time,
             toleranceCents: pair.comparison.first.toleranceCents,
             second: visible(pair.second)

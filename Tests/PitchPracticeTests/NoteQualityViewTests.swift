@@ -330,9 +330,10 @@ func twoTakesShowTheQualityOfEachNoteInBothTakes(scheme: ColorScheme) throws {
     ])
     #expect(QualityText.takeRows(comparison.rows[3], first: pair.firstQuality[3], second: pair.secondQuality[3])[1].suffix(3) == ["1.5 s", "-14 dBFS ±1.6 dB", "5.6 Hz ±60 cents"])
 
-    // The readout at the time marker has the quality of the note of the first take.
+    // The readout at the time marker has the quality of the full note of the first take, as the note table has it.
     let content = TakeCurves.content(pair, at: 3.4)
-    #expect(QualityText.readout(content.quality).map(\.value) == ["1.4 s", "-25 dBFS, steady ±1.6 dB", "5.6 Hz, ±20 cents"])
+    #expect(content.quality == pair.firstQuality[1])
+    #expect(QualityText.readout(content.quality).map(\.value) == ["2.4 s", "-25 dBFS, steady ±1.5 dB", "5.6 Hz, ±20 cents"])
 
     for (width, name) in [(928.0, "quality-takes"), (608.0, "quality-takes-minimum")] {
         let bitmap = try controlImage(of: TakePairView(pair: pair).padding(8), width: width + 16, height: 780, scheme: scheme, name: name)

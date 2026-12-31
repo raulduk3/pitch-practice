@@ -358,6 +358,38 @@ private func takesModel(_ library: Library, players: Players = Players()) -> Tak
     #expect(abs(full.voicedSeconds - 0.8) < 1e-6)
 }
 
+@MainActor
+@Test func readoutAtTheTimeMarkerReadsTheValuesThatTheModelComputedForTheNote() throws {
+    let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let fixture = try fixture(root: root)
+    let model = takesModel(fixture.library)
+    model.reload()
+    model.toggleSelection(fixture.early.info)
+    model.toggleSelection(fixture.late.info)
+    let pair = try #require(model.pair)
+    #expect(pair.firstQuality.count == 7)
+    #expect(pair.firstQuality(at: 0.9) == nil)
+    #expect(TakeCurves.content(pair, at: 0.9).quality == nil)
+
+    for (index, note) in pair.analysis.notes.enumerated() {
+        let expected = try #require(pair.firstQuality[index])
+        // After the end of the note, the values are those of a measurement of the voice to the time marker.
+        let time = note.end + 0.05
+        let measured = NoteQuality.inProgress(
+            notes: pair.analysis.notes,
+            samples: pair.first.prefix { $0.time <= time },
+            interval: pair.analysis.interval,
+            rate: pair.comparison.first.playbackRate
+        )
+        #expect(measured == expected)
+        #expect(pair.firstQuality(at: time) == expected)
+        #expect(TakeCurves.content(pair, at: time).quality == expected)
+        // In the note, the readout has the values of the full note, as the note table has them.
+        #expect(TakeCurves.content(pair, at: note.start + 0.3).quality == expected)
+    }
+}
+
 @Test func textsOfATakeArePlain() throws {
     #expect(TakeText.key(0) == "Original")
     #expect(TakeText.key(1) == "1 semitone up")
