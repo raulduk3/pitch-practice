@@ -59,6 +59,14 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 
 - Verified by: Put a test clip into the intake folder and confirm a complete library entry with no further action.
 
+**PR-08.** The system MUST show target notes, the original pitch curve and the live voice together on one time axis.
+<!-- id: SRS-PR-08 | sdd: SDD-1.1.8 -->
+
+- Behavior: The song time of the moment is at a fixed time marker. Each semitone has the same height.
+- Behavior: The live note, the signed error in cents, the level and the confidence are next to the time marker.
+- Behavior: An uncertain note has a quieter form. An uncertain note shorter than 0.25 s is not shown.
+- Verified by: Give a voice 40 cents above a target note and confirm that it is above the note at the time marker.
+
 **PR-09.** The singer MUST be able to transpose the accompaniment, the guide vocal and the target notes together by semitones at the same tempo.
 <!-- id: SRS-PR-09 | sdd: SDD-1.1.9 -->
 
