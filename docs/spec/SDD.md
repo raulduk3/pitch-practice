@@ -64,7 +64,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - At the notification, end the practice session, the playback of a take or the range check, and show a text. Start nothing again automatically.
 
 #### SDD-1.1.4 Live comparison
-<!-- id: SDD-1.1.4 | implements: SRS-PR-04 | code: Sources/PitchCore/PracticeSession.swift#PracticeSession | tests: Tests/PitchCoreTests/PracticeSessionTests.swift, Tests/PitchAudioTests/PracticeEngineTests.swift -->
+<!-- id: SDD-1.1.4 | implements: SRS-PR-04 | code: Sources/PitchCore/PracticeSession.swift#PracticeSession | tests: Tests/PitchCoreTests/PracticeSessionTests.swift, Tests/PitchAudioTests/PracticeEngineTests.swift, Tests/PitchPracticeTests/SongMoveModelTests.swift -->
 
 - Subtract measured device delay from capture time before lookup.
 - In a pause, keep the voice of the time before the pause that still arrives. It is late by the device delay, and the runs of the song stream give its song time.
@@ -310,7 +310,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - VoiceOver reads the song bar as an adjustable element with the place and the duration. One step is 5 s.
 
 #### SDD-1.1.16 Live help
-<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchCore/LiveHelp.swift#NextNote, Sources/PitchCore/LiveHelp.swift#JoinedNote, Sources/PitchAudio/TonePlayer.swift#TonePlayer, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel, Sources/PitchPractice/ControlBar.swift#ControlBar | tests: Tests/PitchPracticeTests/TargetToneTests.swift, Tests/PitchPracticeTests/ControlBarTests.swift, Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchAudioTests/TonePlayerTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
+<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchCore/LiveHelp.swift#NextNote, Sources/PitchCore/LiveHelp.swift#JoinedNote, Sources/PitchAudio/TonePlayer.swift#TonePlayer, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel, Sources/PitchPractice/ControlBar.swift#ControlBar | tests: Tests/PitchPracticeTests/TargetToneTests.swift, Tests/PitchPracticeTests/ControlBarTests.swift, Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchAudioTests/TonePlayerTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift, Tests/PitchPracticeTests/SongMoveModelTests.swift -->
 
 - Decide the cue in the core module from each comparison sample in sequence. The practice model gives the new samples to the reader at each refresh of 50 ms.
 - Divide the song time by the playback rate, so that each time limit is in real time.
