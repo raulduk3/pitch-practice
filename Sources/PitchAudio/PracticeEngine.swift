@@ -70,6 +70,8 @@ public final class PracticeEngine: @unchecked Sendable {
     private struct Shared: Sendable {
         var session: PracticeSession
         var tracker: LivePitchTracker?
+        /// The section of each value that `SongRenderer.setLoop` gave.
+        var sections: [Int: SongSection] = [:]
     }
 
     /// `microphoneTap` gets each piece of the microphone signal on the microphone thread, for a recording.
@@ -215,6 +217,33 @@ public final class PracticeEngine: @unchecked Sendable {
         shared.withLock { $0.session.result }
     }
 
+    /// Repeats a section: the song continues at the start of the section now, and again each time it comes to the end.
+    /// Before `start`, the song starts at the start of the section.
+    public func repeatSection(_ section: SongSection) {
+        shared.withLock { shared in
+            let id = renderer.setLoop(
+                start: Int((section.start * StereoAudio.sampleRate).rounded()),
+                end: Int((section.end * StereoAudio.sampleRate).rounded())
+            )
+            shared.sections[id] = section
+        }
+    }
+
+    /// The song continues after the end of the section.
+    public func stopRepeat() {
+        shared.withLock { _ in renderer.clearLoop() }
+    }
+
+    /// The count of the passes that have a comparison sample. The last of them can be in progress.
+    public var passCount: Int {
+        shared.withLock { $0.session.passCount }
+    }
+
+    /// Each pass of a repeated section with its own scores.
+    public var passes: [SectionPass] {
+        shared.withLock { $0.session.sectionPasses() }
+    }
+
     /// Opens the microphone and starts the song at the current song time.
     public func start() throws {
         guard shared.withLock({ $0.session.state == .idle }) else { return }
@@ -306,30 +335,35 @@ public final class PracticeEngine: @unchecked Sendable {
     private func capture(_ buffer: MicrophoneBuffer) {
         microphoneTap?(buffer)
         shared.withLock { shared in
-            guard shared.session.state == .playing, let songTime = songTime(atClock: buffer.time) else {
+            let rate = playbackRate
+            guard shared.session.state == .playing,
+                  let output = clock.frames(atClock: buffer.time),
+                  let songFrame = renderer.songFrame(atStream: output * rate)
+            else {
                 shared.tracker?.reset()
                 return
             }
-            let rate = playbackRate
             if shared.tracker?.yin.sampleRate != buffer.sampleRate {
                 shared.tracker = LivePitchTracker(sampleRate: buffer.sampleRate, timeScale: rate)
             }
-            if let frames = shared.tracker?.add(buffer.samples, time: songTime) {
-                shared.session.add(frames)
+            // The stream of the song has no jump at a wrap of a section, so the voice stays one signal there.
+            if let frames = shared.tracker?.add(buffer.samples, time: output * rate / StereoAudio.sampleRate) {
+                let sections = shared.sections
+                shared.session.add(frames) { streamTime in
+                    guard let place = renderer.place(atStream: streamTime * StereoAudio.sampleRate) else { return nil }
+                    return SongPosition(
+                        time: place.frame / StereoAudio.sampleRate,
+                        run: place.run.stream,
+                        pass: sections[place.run.loop].map { SongPass(id: place.run.pass, section: $0) }
+                    )
+                }
             }
+            let songTime = songFrame / StereoAudio.sampleRate
             let heardUntil = songTime + (Double(buffer.samples.count) / buffer.sampleRate - shared.session.delay.total) * rate
             if heardUntil >= duration {
                 shared.session.finish()
             }
         }
-    }
-
-    /// The song time that the output sounded at a time of the clock of the engine. Nil when the song did not play there.
-    private func songTime(atClock time: Double) -> Double? {
-        guard let frames = clock.frames(atClock: time),
-              let frame = renderer.songFrame(atStream: frames * playbackRate)
-        else { return nil }
-        return frame / StereoAudio.sampleRate
     }
 
     /// The voice of the last note arrives after the last frame of the song, later by the device delay.
