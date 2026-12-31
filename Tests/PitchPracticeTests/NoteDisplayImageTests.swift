@@ -143,6 +143,11 @@ func aPhraseIsOneConnectedLineThatBreaksAtAStop(scheme: ColorScheme) throws {
     let quiet = stride(from: 6.22, to: 6.38, by: 0.01).map { markedHeight(at: $0) }
     #expect(quiet.contains { $0 > 0 })
     #expect(quiet.allSatisfy { $0 < markedHeight(at: 5.5) })
+
+    // An uncertain bar is a thin broken line with no fill. A certain bar of the same pitch is full.
+    let uncertain = stride(from: 6.45, to: 6.95, by: 0.01).map { markedHeight(at: $0) }
+    #expect(uncertain.contains { $0 > 0 })
+    #expect(uncertain.allSatisfy { 2 * $0 < markedHeight(at: 8) })
 }
 
 @MainActor
