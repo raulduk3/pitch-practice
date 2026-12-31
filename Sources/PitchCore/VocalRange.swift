@@ -1,10 +1,8 @@
 import Foundation
 
-/// The lowest and the highest note that a singer held in a range check.
 public struct VocalRange: Codable, Sendable, Equatable {
     public let lowHz: Double
     public let highHz: Double
-    /// The time of the check.
     public let date: Date
 
     /// Nil when the highest note is not above the lowest note by a semitone or more.

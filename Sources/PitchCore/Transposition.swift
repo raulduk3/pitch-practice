@@ -8,7 +8,6 @@ public enum Transposition {
         min(max(semitones, range.lowerBound), range.upperBound)
     }
 
-    /// The factor on each frequency.
     public static func ratio(semitones: Double) -> Double {
         pow(2, semitones / 12)
     }

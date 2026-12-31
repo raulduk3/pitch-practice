@@ -1,7 +1,6 @@
 import Foundation
 import PitchCore
 
-/// Looks at the intake folder at a fixed interval and gives each new stable file to the pipeline.
 public actor IntakeWatcher {
     private let pipeline: ImportPipeline
     private let pollSeconds: Double

@@ -9,7 +9,6 @@ public enum ImportError: LocalizedError, Equatable {
     }
 }
 
-/// A file of the intake folder that did not go into the library.
 public struct IntakeFailure: Sendable, Equatable {
     public var file: String
     public var reason: String
@@ -43,7 +42,6 @@ public struct ImportPipeline: Sendable {
         self.onEvent = onEvent
     }
 
-    /// Takes the named files of the intake folder, then does the work that each song of the library needs.
     public func run(files: [String] = []) async {
         let candidates = files.filter(LibraryDecision.isAudioFile).compactMap { name in
             (try? FileDigest.songID(of: library.inbox.appendingPathComponent(name))).map { IntakeFile(name: name, id: $0) }

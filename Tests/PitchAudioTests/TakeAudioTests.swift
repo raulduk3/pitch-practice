@@ -89,7 +89,6 @@ private func burstVoice(starts: [Double], seconds: Double, rate: Double, cents: 
     return voice
 }
 
-/// Each frame at which a tone starts.
 private func onsets(in samples: [Float], amplitude: Double) -> [Int] {
     var result: [Int] = []
     var position = 0
@@ -107,7 +106,6 @@ private struct RecordedTake {
     var output: StereoAudio
 }
 
-/// Practices the burst song with a recorder on the microphone tap, saves the take and plays it back offline.
 private func recordAndPlay(
     tempo: Int,
     semitones: Int,

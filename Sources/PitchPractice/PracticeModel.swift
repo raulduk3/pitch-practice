@@ -136,7 +136,6 @@ final class PracticeModel {
         }
     }
 
-    /// One session has one tempo, so a change during practice ends the session and starts a new one at the same song time.
     func setTempo(_ percent: Int) {
         let percent = Tempo.clamped(percent)
         guard percent != tempoPercent else { return }
@@ -144,7 +143,6 @@ final class PracticeModel {
         restartSession()
     }
 
-    /// One session has one tolerance, so a change during practice ends the session and starts a new one at the same song time.
     func setTolerance(_ cents: Int) {
         let cents = Tolerance.clamped(cents)
         guard cents != toleranceCents else { return }
@@ -152,8 +150,7 @@ final class PracticeModel {
         restartSession()
     }
 
-    /// Saves the transposition with the song. One session has one transposition,
-    /// so a change during practice ends the session and starts a new one at the same song time.
+    /// Saves the transposition with the song.
     func setTransposition(_ semitones: Int) {
         let semitones = Transposition.clamped(semitones)
         guard semitones != transposeSemitones else { return }
@@ -167,6 +164,8 @@ final class PracticeModel {
         restartSession()
     }
 
+    /// One session has one tempo, one tolerance and one transposition.
+    /// So a change during practice ends the session and starts a new one at the same song time.
     private func restartSession() {
         guard let engine, let loaded, state == .playing || state == .paused else { return }
         let time = engine.songTime
@@ -219,7 +218,6 @@ final class PracticeModel {
         refresh()
     }
 
-    /// Ends the session and shows the score of each note.
     func stop() {
         engine?.stop()
         refresh()

@@ -1,7 +1,6 @@
 import PitchCore
 import SwiftUI
 
-/// The controls that change how the song plays for practice.
 struct PlaybackControls: View {
     let model: PracticeModel
 

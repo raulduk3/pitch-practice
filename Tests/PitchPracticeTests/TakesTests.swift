@@ -181,7 +181,6 @@ private func practiceModel(_ session: Session, library: Library) -> PracticeMode
 
 private let interval = 0.01
 
-/// A melody of seven notes.
 private func melodyAnalysis() -> Analysis {
     let steps: [(Double, Double, Double)] = [(1.0, 1.8, 60), (2.0, 2.6, 62), (2.8, 3.9, 64), (4.1, 4.8, 65), (5.0, 6.4, 67), (6.6, 7.2, 64), (7.4, 8.6, 62)]
     var hz = [Double?](repeating: nil, count: 900)
@@ -306,7 +305,6 @@ private func takesModel(_ library: Library, players: Players = Players()) -> Tak
     #expect(TakeText.noteCells(row)[0...2] == ["1", "0:01.0", "C4"])
     #expect(TakeText.noteCells(row)[3].hasSuffix("cents sharp"))
 
-    // A third take takes the place of the take that was selected first.
     model.toggleSelection(fixture.middle.info)
     #expect(model.selection == [fixture.early.id, fixture.middle.id])
     #expect(model.pair?.comparison.second == fixture.middle.info)
@@ -328,7 +326,6 @@ private func takesModel(_ library: Library, players: Players = Players()) -> Tak
     #expect(changed.playing == nil)
     #expect(changed.message == "The audio device changed, and the take stopped.")
 
-    // No delete without the confirmation.
     model.pendingDelete = fixture.middle.info
     #expect(model.takes.count == 3)
     #expect(FileManager.default.fileExists(atPath: fixture.library.folder(ofTake: fixture.middle.id, song: song.id).path))

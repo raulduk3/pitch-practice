@@ -3,7 +3,6 @@ import Observation
 import PitchAudio
 import PitchCore
 
-/// The state of the takes view of one song: the list, the playback of one take and the comparison of two takes.
 @MainActor
 @Observable
 final class TakesModel {
@@ -33,7 +32,6 @@ final class TakesModel {
         }
     }
 
-    /// Two takes together, with the curve of each voice.
     struct Pair {
         var comparison: TakeComparison
         /// The analysis in the key of the first take.
@@ -84,7 +82,7 @@ final class TakesModel {
         compare()
     }
 
-    /// Plays a take from its start. A take that plays stops first.
+    /// A take that plays stops first.
     func play(_ take: TakeInfo) async {
         stop()
         message = nil
@@ -117,7 +115,6 @@ final class TakesModel {
         playing = nil
     }
 
-    /// Removes the take that waits for the confirmation.
     func confirmDelete() {
         guard let take = pendingDelete else { return }
         pendingDelete = nil

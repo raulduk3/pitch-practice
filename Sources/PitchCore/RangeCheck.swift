@@ -81,7 +81,6 @@ public struct RangeCheck: Sendable {
         }
     }
 
-    /// True when the step has its held note.
     public var canAdvance: Bool {
         switch step {
         case .lowest(let held), .highest(_, let held): held != nil

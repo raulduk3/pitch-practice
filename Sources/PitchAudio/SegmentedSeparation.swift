@@ -1,6 +1,5 @@
 import Foundation
 
-/// The host part of the separation: normalization, segments with overlap, and the weighted sum of the segments.
 enum SegmentedSeparation {
     /// `predict` gets one normalized segment as left then right. It returns four rows of the segment length: vocals left, vocals right, accompaniment left, accompaniment right.
     static func run(

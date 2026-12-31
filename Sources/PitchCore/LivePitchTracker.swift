@@ -1,4 +1,3 @@
-/// Detects pitch in a microphone stream that arrives in pieces.
 public struct LivePitchTracker: Sendable {
     /// A piece that starts further than this from the end of the last piece starts a new stream.
     static let continuityTolerance = 0.02

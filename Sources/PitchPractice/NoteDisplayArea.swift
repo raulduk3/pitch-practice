@@ -15,7 +15,6 @@ struct NoteDisplayContent {
     var second: [ComparisonSample] = []
 }
 
-/// The note display of the practice view: target notes, the original pitch curve and the live voice on one time axis.
 struct NoteDisplayArea: View {
     let model: PracticeModel
     @State private var clock = ClockBox()
@@ -64,7 +63,6 @@ struct NoteDisplayCanvas: View {
     }
 }
 
-/// The text values next to the time marker.
 struct NoteDisplayReadout {
     let sample: ComparisonSample?
     let deviation: Deviation

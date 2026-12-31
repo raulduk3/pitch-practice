@@ -36,7 +36,6 @@ public struct PracticeSnapshot: Sendable, Equatable {
     public var latest: ComparisonSample?
 }
 
-/// Plays one song for practice and compares the microphone with the original voice.
 /// Each time value is a song time in seconds. One engine serves one practice session.
 /// Call the methods from one thread. The values that the microphone thread shares are behind a lock.
 public final class PracticeEngine: @unchecked Sendable {
@@ -84,7 +83,6 @@ public final class PracticeEngine: @unchecked Sendable {
         var endedByDeviceChange = false
     }
 
-    /// `microphoneTap` gets each piece of the microphone signal on the microphone thread, for a recording.
     public init(
         song: SongAudio,
         analysis: Analysis,
@@ -253,7 +251,6 @@ public final class PracticeEngine: @unchecked Sendable {
         }
     }
 
-    /// Repeats a section: the song continues at the start of the section now, and again each time it comes to the end.
     /// Before `start`, the song starts at the start of the section.
     public func repeatSection(_ section: SongSection) {
         shared.withLock { shared in
@@ -265,7 +262,6 @@ public final class PracticeEngine: @unchecked Sendable {
         }
     }
 
-    /// The song continues after the end of the section.
     public func stopRepeat() {
         shared.withLock { _ in renderer.clearLoop() }
     }
@@ -275,7 +271,6 @@ public final class PracticeEngine: @unchecked Sendable {
         shared.withLock { $0.session.passCount }
     }
 
-    /// Each pass of a repeated section with its own scores.
     public var passes: [SectionPass] {
         shared.withLock { $0.session.sectionPasses() }
     }

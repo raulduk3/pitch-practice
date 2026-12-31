@@ -1,7 +1,6 @@
 import PitchCore
 import SwiftUI
 
-/// The marks of a section and the control of its repeat.
 struct SectionControls: View {
     let model: PracticeModel
 
@@ -36,7 +35,6 @@ struct SectionControls: View {
         }
     }
 
-    /// One mark: a button that sets it at the song time of the moment, and a control that moves it in small steps.
     private func mark(_ title: String, value: Double?, set: @escaping (Double) -> Void) -> some View {
         HStack(spacing: 6) {
             Button(title) { set(model.heardTime) }
@@ -55,7 +53,6 @@ struct SectionControls: View {
     }
 }
 
-/// The scores of each pass of a repeated section: one line for each pass, and the notes of one pass.
 struct SectionPassesView: View {
     @Bindable var loop: SectionLoopModel
 
@@ -121,7 +118,6 @@ struct SectionNoteTable: View {
 }
 
 extension NoteDisplayDrawing {
-    /// The section as a band behind the notes, with a line at each mark.
     func drawSection(in context: inout GraphicsContext) {
         let marks = content.marks
         let color = palette.text

@@ -33,7 +33,6 @@ public struct YIN: Sendable {
     let integration: Int
     private let fft: FFT
 
-    /// The default hop is 10 ms.
     public init(
         sampleRate: Double = 44_100,
         window: Int = 2048,

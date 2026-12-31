@@ -57,7 +57,6 @@ struct PracticeView: View {
     }
 }
 
-/// The controls and the scores below the note display.
 private struct PracticeControls: View {
     let model: PracticeModel
 

@@ -2,7 +2,6 @@ import AVFoundation
 import PitchCore
 import Synchronization
 
-/// Plays a take for review: the recorded voice together with the accompaniment, at the transposition and the tempo of the take.
 /// The accompaniment follows the timeline of the take, so each pause and each repeat of the session comes again.
 /// The voice starts earlier by the device delay of the take, so the singer hears it against the song as it was sung.
 public final class TakePlayer: @unchecked Sendable {
@@ -113,7 +112,7 @@ public final class TakePlayer: @unchecked Sendable {
     /// False before `start`, after `stop` and after the end of the take.
     public var isPlaying: Bool { state.playing.load(ordering: .sequentiallyConsistent) }
 
-    /// Plays from the start of the take. It opens the output only.
+    /// It opens the output only.
     public func start() throws {
         guard !engine.isRunning else { return }
         engine.prepare()

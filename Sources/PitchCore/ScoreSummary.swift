@@ -6,7 +6,6 @@ public struct ScoreSummary: Codable, Sendable, Equatable {
     public var meanSignedCents: Double?
     /// The mean of the percentage in tolerance of each note that has a score. A note with no voice counts as 0.
     public var percentInTolerance: Double?
-    /// The count of the notes that have a score.
     public var scoredNotes: Int
 
     public init(meanAbsCents: Double?, meanSignedCents: Double?, percentInTolerance: Double?, scoredNotes: Int) {

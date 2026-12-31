@@ -1,7 +1,6 @@
 import PitchCore
 import SwiftUI
 
-/// The takes of one song: hear a take, delete a take, and see two takes together.
 struct TakesView: View {
     @Bindable var model: TakesModel
     let close: () -> Void
@@ -65,7 +64,6 @@ struct TakesView: View {
     }
 }
 
-/// One line for each take, the latest first.
 struct TakeList: View {
     let model: TakesModel
 
@@ -114,7 +112,6 @@ struct TakeList: View {
     }
 }
 
-/// Two takes together: the two summaries side by side, the two voice curves, and the score of each note in both takes.
 struct TakePairView: View {
     let pair: TakesModel.Pair
     @State private var time: Double
@@ -169,7 +166,6 @@ struct TakeNoteTable: View {
     }
 }
 
-/// The two voice curves over the target notes at one song time, which a slider sets.
 struct TakeCurves: View {
     let pair: TakesModel.Pair
     @Binding var time: Double
@@ -214,7 +210,6 @@ struct TakeCurves: View {
 }
 
 extension NoteDisplayDrawing {
-    /// The voice of a second take as a broken line of one color.
     func drawSecondVoice(in context: inout GraphicsContext) {
         guard !content.second.isEmpty else { return }
         let trace = NoteDisplay.liveTrace(
@@ -246,7 +241,6 @@ enum TakeText {
         return "\(abs(semitones)) \(abs(semitones) == 1 ? "semitone" : "semitones") \(semitones > 0 ? "up" : "down")"
     }
 
-    /// The key in a short form, for a list.
     static func shortKey(_ semitones: Int) -> String {
         semitones == 0 ? "Original" : "\(abs(semitones)) \(semitones > 0 ? "up" : "down")"
     }

@@ -77,7 +77,7 @@ final class RangeCheckModel {
         }
     }
 
-    /// Goes to the next step. The end of the last step stores the range and closes the microphone.
+    /// The end of the last step stores the range and closes the microphone.
     func advance() {
         check?.advance()
         guard let range = check?.result(date: dependencies.now()) else { return }
@@ -86,7 +86,7 @@ final class RangeCheckModel {
         message = advice.message
     }
 
-    /// Closes the microphone. A check that is not complete changes nothing.
+    /// A check that is not complete changes nothing.
     func stop() {
         source?.stop()
         source = nil

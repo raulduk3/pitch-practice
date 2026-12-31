@@ -52,7 +52,6 @@ public struct OutsideTime: Sendable, Equatable {
     }
 }
 
-/// The transposition that puts a song into the range of a singer.
 public enum KeySuggestion: Sendable, Equatable {
     /// Each note that counts is in the range in the original key.
     case fits

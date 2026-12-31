@@ -1,7 +1,6 @@
 import PitchCore
 import SwiftUI
 
-/// The range check, as a sheet of the library window.
 struct RangeCheckView: View {
     @State private var model: RangeCheckModel
     let close: () -> Void
@@ -124,7 +123,6 @@ private extension RangeCheck.Step {
     }
 }
 
-/// The key suggestion of one song in the library list, with the button that applies it.
 struct KeySuggestionLine: View {
     let song: Song
     let library: LibraryModel
@@ -162,7 +160,6 @@ struct KeySuggestionLabel: View {
     }
 }
 
-/// The range of the singer in the footer of the library, with the button that opens the range check.
 struct RangeFooterItem: View {
     let advice: KeyAdvice
     @State private var isOpen = false

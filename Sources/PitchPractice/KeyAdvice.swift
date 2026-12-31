@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import PitchCore
 
-/// The stored range of the singer and the key suggestion of each song of the library.
 @MainActor
 @Observable
 final class KeyAdvice {
@@ -16,7 +15,6 @@ final class KeyAdvice {
         self.library = library
     }
 
-    /// Reads the stored range, and the range of each ready song that was not read before.
     func load(songs: [Song]) async {
         range = library.vocalRange()
         let ids = songs.filter { $0.state == .ready && !examined.contains($0.id) }.map(\.id)

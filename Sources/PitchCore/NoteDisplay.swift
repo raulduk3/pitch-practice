@@ -24,7 +24,6 @@ public struct PitchRange: Sendable, Equatable {
     public var span: Double { high - low }
 }
 
-/// Where the live voice is against the original voice.
 public enum Deviation: Sendable, Equatable {
     case inTolerance
     case sharp
@@ -64,7 +63,6 @@ public struct NoteDisplayRules: Sendable, Equatable {
     public var secondsAfterMarker: Double { secondsVisible - secondsBeforeMarker }
 }
 
-/// One target note in the display.
 public struct NoteBar: Sendable, Equatable {
     public enum Form: Sendable, Equatable {
         case target
@@ -147,7 +145,6 @@ public struct NoteDisplayGeometry: Sendable, Equatable {
     }
 }
 
-/// The selection of what the note display shows at one song time.
 public enum NoteDisplay {
     public static func window(now: Double, rules: NoteDisplayRules = NoteDisplayRules()) -> ClosedRange<Double> {
         (now - rules.secondsBeforeMarker)...(now + rules.secondsAfterMarker)

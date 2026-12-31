@@ -13,7 +13,6 @@ public struct MicrophoneBuffer: Sendable, Equatable {
         self.time = time
     }
 
-    /// The mean of all channels.
     public init?(_ buffer: AVAudioPCMBuffer, time: Double) {
         let channels = Int(buffer.format.channelCount)
         let frames = Int(buffer.frameLength)

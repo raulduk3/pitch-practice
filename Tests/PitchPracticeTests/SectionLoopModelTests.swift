@@ -115,7 +115,6 @@ private func model(_ made: Made) -> PracticeModel {
     model.refresh()
     #expect(abs(model.songTime - 1.1) < 1e-9)
 
-    // A change of the section during the repeat starts the new section.
     model.sectionLoop.setStart(0.2)
     _ = try made.engines[0].render(frameCount: 4410)
     model.refresh()

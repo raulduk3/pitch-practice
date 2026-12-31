@@ -2,7 +2,6 @@ import Foundation
 import PitchAudio
 import PitchCore
 
-/// Saves each session of one practice view as a take of the song.
 @MainActor
 final class TakeKeeper {
     private let library: Library

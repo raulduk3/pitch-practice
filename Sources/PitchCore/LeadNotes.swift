@@ -1,6 +1,5 @@
 import Foundation
 
-/// The cut of a pitch curve into notes.
 public enum LeadNotes {
     public struct Rules: Sendable {
         /// A larger change between two adjacent frames starts a new note. A glide and a vibrato stay below it.

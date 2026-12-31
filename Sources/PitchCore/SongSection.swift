@@ -77,7 +77,6 @@ public struct SectionNoteScore: Codable, Sendable, Equatable {
     }
 }
 
-/// What one pass of a section leaves.
 public struct SectionPass: Codable, Sendable, Equatable {
     /// From 1, in the sequence of the session. Each comparison sample of the pass holds this number.
     public var number: Int

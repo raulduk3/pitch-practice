@@ -56,7 +56,6 @@ public struct TakeTimeline: Codable, Sendable, Equatable {
     }
 }
 
-/// The voice file of a take.
 public struct TakeAudio: Codable, Sendable, Equatable {
     /// The name of the file in the folder of the take.
     public var file: String
@@ -320,7 +319,6 @@ extension Library {
         return take
     }
 
-    /// Removes the folder of the take with its voice file.
     public func deleteTake(_ id: String, of song: String) throws {
         guard !id.isEmpty, !id.contains("/"), id != ".", id != ".." else { throw CocoaError(.fileNoSuchFile) }
         try FileManager.default.removeItem(at: folder(ofTake: id, song: song))

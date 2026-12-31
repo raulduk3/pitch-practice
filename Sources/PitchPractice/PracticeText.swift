@@ -62,7 +62,6 @@ enum PracticeText {
         "±\(cents) cents"
     }
 
-    /// The key shift of a transposition, with the name of its interval.
     static func transposition(_ semitones: Int) -> String {
         let count = abs(semitones)
         guard count > 0, count <= intervals.count else { return "Original key" }

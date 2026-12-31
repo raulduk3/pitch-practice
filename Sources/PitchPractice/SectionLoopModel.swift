@@ -3,7 +3,6 @@ import Observation
 import PitchAudio
 import PitchCore
 
-/// The two marks of a section on the time axis, for the note display.
 struct SectionMarks: Equatable {
     var start: Double?
     var end: Double?
