@@ -12,4 +12,9 @@ public struct DeviceDelay: Codable, Sendable, Equatable {
     }
 
     public var total: Double { inputLatency + outputLatency + offset }
+
+    /// The song time that reaches the ear when the output sounds `songTime`. `rate` is the seconds of song in one second of clock.
+    public func heardSongTime(at songTime: Double, rate: Double = 1) -> Double {
+        songTime - outputLatency * rate
+    }
 }

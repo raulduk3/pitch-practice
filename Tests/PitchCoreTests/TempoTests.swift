@@ -78,3 +78,10 @@ private let glide = Analysis(
     let unscaled = cents(tempoPercent: 100, lateSongSeconds: 0.1)
     #expect(unscaled.allSatisfy { abs($0 - 60) < 0.5 })
 }
+
+@Test func heardSongTimeIsEarlierByTheOutputLatencyAtTheRateOfTheSong() {
+    let delay = DeviceDelay(inputLatency: 0.3, outputLatency: 0.1, offset: 0.2)
+    #expect(abs(delay.heardSongTime(at: 10) - 9.9) < 1e-12)
+    #expect(abs(delay.heardSongTime(at: 10, rate: 0.5) - 9.95) < 1e-12)
+    #expect(DeviceDelay().heardSongTime(at: 10, rate: 0.5) == 10)
+}

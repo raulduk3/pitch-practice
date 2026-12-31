@@ -35,7 +35,7 @@ struct NoteDisplayArea: View {
             live: model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)),
             latest: model.latest,
             // The sound of a song time reaches the ear later by the output latency.
-            now: rendered - model.delay.outputLatency,
+            now: model.delay.heardSongTime(at: rendered, rate: model.settings.rate),
             toleranceCents: model.result?.toleranceCents ?? NoteScorer.defaultToleranceCents
         )
     }
