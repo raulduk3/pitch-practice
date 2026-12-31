@@ -1,0 +1,341 @@
+{
+  "task": 1,
+  "date": "2026-12-31",
+  "status": "The recommendation waits for the acceptance of the owner.",
+  "recommendation": {
+    "separation": {
+      "candidate": "htdemucs-coreml-in-process",
+      "summary": "Run the HTDemucs Core ML model in the Swift process with CPU compute units. It gives the same stems as Demucs, needs no helper process and no Python, and uses 0.75 GB of memory.",
+      "reasons": [
+        "The vocals SDR is 10.01 dB, equal to Demucs 4.1.0 (10.0 dB) on the same song.",
+        "One chunk agrees with the PyTorch model at 71 dB to 93 dB for each source.",
+        "A song of 182 s takes 44 s to 45 s. The helper process takes 23 s on the GPU, but it needs 735 MB of software and 2.9 GB of memory on a machine with 8 GB.",
+        "The install is one file of 287 MB with a known SHA-256. The helper path installs 4 parts from 3 hosts."
+      ],
+      "open_decisions": [
+        "The goal says that the program downloads nothing. Each path needs the model weights one time. The owner must accept one download of the model on first use, or supply the model file by a different method.",
+        "The license of the HTDemucs weights is not clear (see license_summary). Do not put the weights in the repository or in a release.",
+        "The model needs macOS 15 or later (Core ML specification version 9). The package platform is macOS 14 at this time."
+      ]
+    },
+    "pitch": {
+      "candidate": "own-yin",
+      "summary": "Keep the own YIN implementation in the core module.",
+      "parameters": {
+        "sample_rate_hz": 44100,
+        "resample": "None. Use the rate of the stems. For a microphone at 48000 Hz keep the same window of 2048 samples and a hop of 480 samples.",
+        "window_samples": 2048,
+        "hop_samples": 441,
+        "interval_seconds": 0.01,
+        "frequency_min_hz": 65.0,
+        "frequency_max_hz": 1100.0,
+        "tau_max_samples": 679,
+        "integration_samples": 1369,
+        "yin_absolute_threshold": 0.15,
+        "confidence": "1 - d'(tau) at the selected lag after parabolic interpolation, limited to 0..1",
+        "confidence_threshold_voiced": 0.75,
+        "silence_gate_dbfs": -50.0,
+        "time_stamp": "frame start + (integration_samples + tau) / 2 / sample_rate",
+        "fallback_when_no_lag_is_below_threshold": "the global minimum of d' between the frequency limits; the low confidence then marks the frame unvoiced"
+      },
+      "notes": [
+        "Octave errors occur on 2.2 % of the voiced frames of a separated stem. The note cut must remove short octave jumps, for example with a median over adjacent frames.",
+        "A duet gives 11 % to 14 % octave disagreement and a voicing false alarm rate of 24 % at the threshold 0.75. Mark such intervals uncertain; a method for one voice cannot resolve two voices.",
+        "A cheaper variant (decimate by 2 to 22050 Hz, window 1024, hop 221) costs about one quarter of the operations and loses 1 to 3 cents on tones. Use it only if the live display is too slow."
+      ]
+    }
+  },
+  "environment": {
+    "machine": "Mac build machine, Apple A18 Pro, 6 cores, 8 GB memory, arm64",
+    "os": "macOS 26.6 (25G72)",
+    "swift": "Apple Swift 6.3.3 (swift-6.3.3-RELEASE toolchain from swift.org with the macOS 26 SDK of the Command Line Tools); no Xcode",
+    "swift_note": "The package manager of the Command Line Tools does not start on this machine (dyld: symbol not found in BuildServerProtocol). The runs used the swift.org toolchain that the build folder already had.",
+    "python": "CPython 3.12.16 (python-build-standalone, installed by uv 0.14.0)",
+    "python_packages": {
+      "demucs": "4.1.0",
+      "torch": "2.16.0",
+      "numpy": "2.6.0 for the Demucs runs, 2.5.5 after the install of librosa",
+      "soundfile": "0.14.0",
+      "onnxruntime": "1.32.0",
+      "librosa": "1.0.1"
+    },
+    "installed_outside_the_build_folder": "Nothing. No Homebrew package was installed. ffmpeg is not present and no candidate needed it.",
+    "build_folder": "~/dev/pitch-practice-build/issue-1 (3.9 GB with all candidates, audio and outputs)"
+  },
+  "inputs": [
+    {
+      "id": "song",
+      "use": "complete song",
+      "title": "I Will Not Let You Let Me Down",
+      "artist": "Josh Woodward",
+      "album": "The Wake",
+      "license": "CC BY 3.0",
+      "license_url": "http://creativecommons.org/licenses/by/3.0/",
+      "source": "https://archive.org/details/jamendo-112820",
+      "file_url": "https://archive.org/download/jamendo-112820/01-959588-Josh%20Woodward-I%20Will%20Not%20Let%20You%20Let%20Me%20Down.mp3",
+      "sha256": "63783a87be9758e9c0586b240d67c28b30e2a2e6de8387d06d7d64b76de4f975",
+      "format": "MP3, 44100 Hz, stereo, 195 kbit/s",
+      "duration_seconds": 181.9
+    },
+    {
+      "id": "song_instrumental",
+      "use": "reference for the quality measurement: reference vocals = song - song_instrumental (lag 0 samples)",
+      "title": "I Will Not Let You Let Me Down (Instrumental Version)",
+      "artist": "Josh Woodward",
+      "license": "CC BY 3.0",
+      "license_url": "http://creativecommons.org/licenses/by/3.0/",
+      "source": "https://archive.org/details/jamendo-117652",
+      "file_url": "https://archive.org/download/jamendo-117652/01-1000100-Josh%20Woodward%20_Instrumental%20Versions_-I%20Will%20Not%20Let%20You%20Let%20Me%20Down%20_Instrumental%20Version_.mp3",
+      "sha256": "6d88c98777148f76bee589c222c53d5c3cd1fd3204897b905aef744a252f5ea9",
+      "duration_seconds": 181.9
+    },
+    {
+      "id": "clip30",
+      "use": "short clip",
+      "source": "seconds 40 to 70 of the input song, written as WAV",
+      "duration_seconds": 30.0
+    },
+    {
+      "id": "duet",
+      "use": "duet (a woman and a man with orchestra, acoustic recording of 1908)",
+      "title": "Cat duet",
+      "artist": "Ada Jones and Billy Murray",
+      "license": "Public Domain Mark 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_statement": "Public domain. Sound recording first published 1908; statutory protection ended per Music Modernization Act, 17 U.S.C. sec. 1401.",
+      "source": "https://archive.org/details/loc-jukebox-126317-cat-duet",
+      "file_url": "https://archive.org/download/loc-jukebox-126317-cat-duet/jukebox-126317_cat-duet.mp3",
+      "sha256": "d6d72460f1690a475321630a6f4fdaa2f21ca8822d48e2411dacc67e9b2bd775",
+      "duration_seconds": 181.2
+    },
+    {
+      "id": "synthesized",
+      "use": "known tones, glides and vibrato for the pitch measurement",
+      "source": "model-selection/synth_eval.py and model-selection/glide_stamp.py make them; no file is kept",
+      "signals": "tones of 1 s at 82.41, 110, 146.83, 220, 329.63, 440, 523.25, 659.25, 880 and 1046.5 Hz as a sine, a voice-like tone of 8 harmonics and a tone with a weak fundamental, each clean and at 20 dB SNR; exponential glides 110 to 880 Hz in 6 s and 880 to 110 Hz in 3 s; vibrato of 50 cents at 5.5 Hz on 440 Hz; white noise"
+    }
+  ],
+  "audio_policy": "No audio file is in the repository. The audio is only in the build folder on the Mac build machine.",
+  "quality_method": {
+    "description": "Plain SDR, 10 log10(|s|^2 / |s - e|^2), on the complete song in stereo. The reference accompaniment is the instrumental version. The reference vocals are the song minus the instrumental version.",
+    "limit": "Both references come from MP3 files, so the coding error limits the reference. In the 5 quietest seconds the reference vocals are 32 dB to 42 dB below the mix. The sum of the two estimated stems agrees with the mix at 31.4 dB.",
+    "script": "model-selection/eval_sep.py"
+  },
+  "separation_candidates": [
+    {
+      "id": "htdemucs-coreml-in-process",
+      "path": "in-process",
+      "status": "measured, recommended",
+      "model": "HTDemucs (htdemucs, 4 sources, signature 955717e8) converted to a Core ML ML Program",
+      "version": "huggingface.co/slaughters85j/htdemucs-coreml revision a914c0702e346a969b1099991f93b3fceb1d38fd",
+      "artifact": {
+        "url": "https://huggingface.co/slaughters85j/htdemucs-coreml/resolve/a914c0702e346a969b1099991f93b3fceb1d38fd/htdemucs.mlpackage.zip",
+        "sha256": "753276a6bfe2013cf3b03ab33fd038cb6138e0d933ce985724d7cf385df66a98",
+        "bytes": 287214824,
+        "unpacked": "htdemucs.mlpackage, 405 MB on disk (weight.bin 423198848 bytes)"
+      },
+      "interface": {
+        "input": "mix, float32, shape [1, 2, 343980]: stereo, 44100 Hz, 7.8 s",
+        "output": "sources, float32, shape [1, 8, 343980]: rows 0-1 drums, 2-3 bass, 4-5 other, 6-7 vocals",
+        "output_strides": "[2751872, 343984, 1]. The row stride is 343984, not 343980. Read the rows with the strides of the MLMultiArray.",
+        "minimum_os": "macOS 15 (Core ML specification version 9)",
+        "stft": "inside the model; the host supplies and receives waveforms"
+      },
+      "host_algorithm": [
+        "Decode the file with AVAudioFile to float32, 44100 Hz, stereo. Convert other rates and mono first.",
+        "Compute the mean and the standard deviation of the mono mix of the complete track. Give the model (x - mean) / std.",
+        "Cut segments of 343980 samples with a stride of 257985 samples (overlap 25 %). Fill the last segment with zeros.",
+        "Weight each output segment with a triangle, w[i] = min(i + 1, 343980 - i). Add the weighted segments and divide by the sum of the weights.",
+        "vocals = rows 6-7. accompaniment = drums + bass + other.",
+        "Multiply by std, add mean, and write vocals.wav and accompaniment.wav as 16 bit PCM, 44100 Hz, stereo."
+      ],
+      "install_without_the_user": [
+        "Get the artifact URL with URLSession into the application support folder of the program, for example ~/Library/Application Support/Pitch Practice/Models/.",
+        "Compare the SHA-256 of the file (CryptoKit) with the value above. Delete the file and stop if they differ.",
+        "Unpack with /usr/bin/ditto -x -k htdemucs.mlpackage.zip <folder>. This tool is part of macOS.",
+        "Compile with MLModel.compileModel(at:) (0.4 s to 0.7 s). Move the result to Models/htdemucs.mlmodelc and load that folder on later starts.",
+        "Load with MLModelConfiguration.computeUnits = .cpuOnly."
+      ],
+      "steps": [
+        "curl -fsSLO <artifact url>; shasum -a 256 htdemucs.mlpackage.zip; unzip htdemucs.mlpackage.zip",
+        "cd model-selection/sepbench && swift build -c release",
+        ".build/release/sepbench htdemucs.mlpackage song.mp3 out cpuOnly",
+        "python eval_sep.py song.mp3 song_instrumental.mp3 coreml=out/vocals.wav,out/accompaniment.wav",
+        "SEPBENCH_DUMP=chunk .build/release/sepbench ...; python chunk_parity.py chunk"
+      ],
+      "runs": [
+        {"input": "song", "compute_units": "cpuOnly", "total_seconds": [45.4, 45.17, 43.82], "model_compile_seconds": 0.5, "model_load_seconds": 2.1, "median_segment_seconds": 1.27, "segments": 32, "peak_memory_gb": 0.75},
+        {"input": "song", "compute_units": "cpuAndGPU", "total_seconds": [69.9], "median_segment_seconds": 1.73, "peak_memory_gb": 5.41},
+        {"input": "song", "compute_units": "all", "total_seconds": [72.34], "median_segment_seconds": 1.81, "peak_memory_gb": 5.41},
+        {"input": "clip30", "compute_units": "cpuOnly", "total_seconds": [9.87], "segments": 6, "peak_memory_gb": 0.5},
+        {"input": "duet", "compute_units": "cpuOnly", "total_seconds": [44.1], "segments": 31, "peak_memory_gb": 0.74}
+      ],
+      "quality_song": {"vocals_sdr_db": 10.01, "vocals_si_sdr_db": 9.56, "accompaniment_sdr_db": 11.1, "accompaniment_si_sdr_db": 10.75, "sum_against_mix_sdr_db": 31.48, "vocals_against_demucs_sdr_db": 26.5},
+      "parity_with_pytorch_one_segment_db": {"drums": 78.09, "bass": 93.37, "other": 71.08, "vocals": 73.87},
+      "size_on_disk": "405 MB unpacked model. The download of 287 MB can be deleted after the unpack.",
+      "licenses": {
+        "code": {"name": "MIT (the conversion and the model card)", "url": "https://huggingface.co/slaughters85j/htdemucs-coreml", "evidence": "The model card states: MIT. See LICENSE in the upstream conversion repo."},
+        "weights": {"name": "unresolved", "url": "https://github.com/adefossez/demucs/blob/main/README.md", "evidence": "The card labels the model MIT, but the weights are the HTDemucs weights, and the author of Demucs states that their license is not clear."}
+      }
+    },
+    {
+      "id": "demucs-helper-process",
+      "path": "helper process",
+      "status": "measured, second choice",
+      "model": "HTDemucs (htdemucs) with the Demucs command line",
+      "version": "demucs 4.1.0 (PyPI, 2026-07-11, wheel sha256 4916a804702033ce934a6cdfa7e38dde03f7a7a6e85f41d0120eefe9e2966758), torch 2.16.0, CPython 3.12.16, uv 0.14.0; weights huggingface.co/adefossez/HTDemucs revision cbc8a9b1a87023b7fd74e7b3412e6321c0eab003, file 955717e8.safetensors, sha256 d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd",
+      "bootstrap": [
+        "Get https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz (the run used the path releases/latest/download, which gave 0.14.0). Its SHA-256 is 9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1; the release also has a .sha256 file. Unpack and keep the binary uv (27 MB).",
+        "Set UV_CACHE_DIR, UV_PYTHON_INSTALL_DIR, HF_HOME and TORCH_HOME to folders inside the private folder. Set UV_NO_CONFIG=1 and UV_PYTHON_PREFERENCE=only-managed.",
+        "uv venv --python 3.12 <folder>/env (2.5 s; uv gets CPython 3.12.16, 69 MB)",
+        "uv pip install --python <folder>/env/bin/python demucs==4.1.0 torch==2.16.0 (16 s; 32 packages). The run added soundfile for the measurement only.",
+        "The first separation gets the weights (84 MB) from Hugging Face. Later runs work with HF_HUB_OFFLINE=1."
+      ],
+      "checksum_question": "uv has a published SHA-256 for each release file. A fixed set of package hashes needs a lock file with --require-hashes; the run did not make one. The weights have a SHA-256 on Hugging Face, and the program can pin the revision.",
+      "command": "<folder>/env/bin/demucs -n htdemucs --two-stems vocals -d mps -o <out> <input file>",
+      "output_files": ["<out>/htdemucs/<input name without extension>/vocals.wav", "<out>/htdemucs/<input name without extension>/no_vocals.wav"],
+      "output_format": "16 bit PCM WAV, 44100 Hz, stereo",
+      "input_note": "Demucs 4.1.0 read the MP3 file directly through the library sphn. ffmpeg was not present. The MP3 decoder keeps the encoder delay: the stems are 1105 samples late against the decode of AVAudioFile.",
+      "runs": [
+        {"input": "song", "device": "mps", "wall_seconds": [32.48, 23.08, 23.75], "peak_memory_gb": 2.87},
+        {"input": "song", "device": "cpu", "wall_seconds": [107.49, 84.34], "peak_memory_gb": 2.52, "note": "The first run includes the download of the weights."},
+        {"input": "clip30", "device": "mps", "wall_seconds": [6.72], "peak_memory_gb": 2.1},
+        {"input": "duet", "device": "mps", "wall_seconds": [23.05], "peak_memory_gb": 2.93}
+      ],
+      "quality_song": {"mps": {"vocals_sdr_db": 10.0, "vocals_si_sdr_db": 9.55, "accompaniment_sdr_db": 11.1, "accompaniment_si_sdr_db": 10.75, "sum_against_mix_sdr_db": 31.34}, "cpu": {"vocals_sdr_db": 9.99, "accompaniment_sdr_db": 11.09}},
+      "size_on_disk": "env 639 MB, CPython 69 MB, uv 27 MB, weights 88 MB: 823 MB. The uv cache (639 MB) can be deleted after the install.",
+      "licenses": {
+        "code": {"name": "MIT", "url": "https://github.com/adefossez/demucs/blob/main/README.md", "evidence": "Demucs code is released under the MIT license as found in the LICENSE file."},
+        "weights": {"name": "unresolved", "url": "https://github.com/adefossez/demucs/blob/main/README.md", "evidence": "The license of the weights is not clear: MusDB contains some data that were only usable for research purpose. The model card at https://huggingface.co/adefossez/HTDemucs states no license."},
+        "tools": [
+          {"name": "uv", "license": "Apache-2.0 OR MIT", "url": "https://github.com/astral-sh/uv"},
+          {"name": "PyTorch", "license": "BSD-3-Clause", "url": "https://github.com/pytorch/pytorch/blob/main/LICENSE"}
+        ]
+      }
+    },
+    {
+      "id": "htdemucs-onnx",
+      "path": "in-process through ONNX Runtime",
+      "status": "measured with the Python package of ONNX Runtime only; the Swift package was not built",
+      "model": "HTDemucs (htdemucs) as one ONNX file, opset 17",
+      "version": "huggingface.co/StemSplitio/htdemucs-onnx revision d54ed9eb60e258ea82131c6ee14578628816456a, htdemucs.onnx, 316446953 bytes, sha256 68d0bf16428ef66e692cdff8a9ccf28f1ef3f69440d57e58605a4cc55fcc5e74; onnxruntime 1.32.0",
+      "steps": ["python onnx_sep.py htdemucs.onnx song.mp3 out CPUExecutionProvider", "python onnx_sep.py htdemucs.onnx song.mp3 out CoreMLExecutionProvider"],
+      "runs": [
+        {"input": "song", "provider": "CPUExecutionProvider", "total_seconds": [92.4], "median_segment_seconds": 2.65, "peak_memory_gb": 5.32},
+        {"input": "song", "provider": "CoreMLExecutionProvider", "result": "failed: Error compiling model: Espresso exception: Invalid argument: generic_general_slice"}
+      ],
+      "quality_song": {"vocals_sdr_db": 10.01, "accompaniment_sdr_db": 11.1, "vocals_against_coreml_sdr_db": 71.93},
+      "reason_not_selected": "It gives the same stems as the Core ML model, takes 2 times the time and 7 times the memory, and adds a binary dependency to the package.",
+      "licenses": {
+        "code": {"name": "MIT", "url": "https://pypi.org/project/demucs-onnx/", "evidence": "The package page states MIT. ONNX Runtime is MIT: https://github.com/microsoft/onnxruntime/blob/main/LICENSE"},
+        "weights": {"name": "unresolved", "url": "https://huggingface.co/StemSplitio/htdemucs-onnx", "evidence": "The card states MIT, but the weights are the HTDemucs weights; see the Demucs statement."}
+      }
+    },
+    {
+      "id": "demucs-mlx-swift",
+      "path": "in-process through MLX",
+      "status": "not run",
+      "version": "https://github.com/kylehowells/demucs-mlx-swift, weights https://huggingface.co/iky1e/demucs-mlx revision 3ff2e582c1456c6a03a077b6e47254e0ba41bdcf",
+      "reason_not_run": "MLX needs the file mlx.metallib next to the executable. Its build needs the Metal compiler, which comes with Xcode. On the Mac build machine `xcrun -f metal` reports that the tool is not present.",
+      "licenses": {
+        "code": {"name": "MIT", "url": "https://github.com/kylehowells/demucs-mlx-swift"},
+        "weights": {"name": "unresolved", "url": "https://huggingface.co/iky1e/demucs-mlx", "evidence": "The card states MIT, but the weights are converted Demucs weights."}
+      }
+    },
+    {
+      "id": "pitch-coach-demucs-web",
+      "path": "browser (the product that the task starts from)",
+      "status": "examined, not run: it is a browser product",
+      "version": "https://github.com/zacharyfmarion/pitch-coach (last push 2026-11-17): demucs-web 1.0.2 on onnxruntime-web 1.26.0 for separation; pitchy 4.1.0 and @spotify/basic-pitch 1.0.1 for pitch",
+      "note": "Pitch Coach uses a Demucs model in ONNX form with WebGPU. The candidates above use the same model family on macOS.",
+      "licenses": {
+        "code": {"name": "unresolved", "url": "https://github.com/zacharyfmarion/pitch-coach", "evidence": "The repository states no license. No code was copied."},
+        "weights": {"name": "unresolved", "url": "https://github.com/adefossez/demucs/blob/main/README.md", "evidence": "Demucs weights; see the Demucs statement."}
+      }
+    },
+    {
+      "id": "spleeter",
+      "path": "not examined further",
+      "status": "not run",
+      "licenses": {
+        "code": {"name": "MIT", "url": "https://github.com/deezer/spleeter/blob/master/README.md", "evidence": "The code of Spleeter is MIT-licensed."},
+        "weights": {"name": "unresolved", "url": "https://github.com/deezer/spleeter/blob/master/README.md", "evidence": "The README states no license for the pretrained models."}
+      }
+    }
+  ],
+  "license_summary": {
+    "weights": "No candidate has weights with a confirmed license that permits redistribution. All Demucs conversions carry the label MIT from their converter, but the author of Demucs states that the license of the weights is not clear. Treat the weights as unresolved: the program gets them from the publisher onto the machine of the user and the project does not redistribute them.",
+    "code": "The recommended path uses only Core ML, AVFoundation and own Swift code. The prototype sepbench is own code."
+  },
+  "pitch_candidates": [
+    {
+      "id": "own-yin",
+      "status": "measured, recommended",
+      "method": "YIN (de Cheveigne and Kawahara, 2002), steps 1 to 5: difference function, cumulative mean normalized difference, absolute threshold, parabolic interpolation. Own code, no model.",
+      "prototype": "model-selection/yin.py (Python with numpy; the Swift code in the core module replaces it)",
+      "licenses": {"code": {"name": "own code", "url": "http://audition.ens.fr/adc/pdf/2002_JASA_YIN.pdf", "evidence": "The method is published; no code was copied."}, "weights": {"name": "none", "evidence": "The method has no model."}},
+      "known_tones_cents_error": {
+        "config": "44100 Hz, window 2048, hop 441, 65 to 1100 Hz, threshold 0.15; 10 tones from 82.41 Hz to 1046.5 Hz, 960 frames for each row",
+        "sine_clean": {"median": 0.06, "mean_abs": 0.12, "max_abs": 0.47},
+        "sine_20_db_snr": {"median": 0.86, "mean_abs": 2.03, "max_abs": 21.67, "worst_tone_hz": 82.41},
+        "voice_like_clean": {"median": 0.05, "mean_abs": 0.14, "max_abs": 0.73},
+        "voice_like_20_db_snr": {"median": 0.24, "mean_abs": 0.39, "max_abs": 2.32},
+        "weak_fundamental_clean": {"median": 0.06, "mean_abs": 0.15, "max_abs": 0.74},
+        "weak_fundamental_20_db_snr": {"median": 0.18, "mean_abs": 0.32, "max_abs": 1.92},
+        "frames_over_50_cents": 0,
+        "confidence_min_on_tones": 0.988
+      },
+      "known_glide_cents_error": {
+        "glide_110_to_880_hz_in_6_s": {"time_stamp_frame_center": {"median": -3.64, "mean_abs": 3.39, "max_abs": 4.36}, "time_stamp_recommended": {"median": 0.11, "mean_abs": 0.34, "max_abs": 1.58}},
+        "glide_880_to_110_hz_in_3_s": {"time_stamp_frame_center": {"median": 7.66, "mean_abs": 7.17, "max_abs": 9.28}, "time_stamp_recommended": {"median": 0.26, "mean_abs": 0.61, "max_abs": 3.24}},
+        "vibrato_50_cents_5.5_hz_on_440_hz": {"time_stamp_frame_center": {"median": -0.16, "mean_abs": 7.16, "max_abs": 12.34}},
+        "note": "The window of 46 ms makes the extremes of a fast vibrato flat by about 12 cents of 50."
+      },
+      "confidence_evidence": {
+        "white_noise_confidence": {"median": 0.086, "p99": 0.115, "max": 0.123},
+        "voice_like_tone_at_0_db_snr": "confidence from 0.48 and octave errors on 181 of 296 frames; the threshold 0.75 with the note cut must reject these frames",
+        "separated_song_stem_against_pyin_on_the_reference_vocals": {
+          "0.5": {"voicing_recall": 0.911, "voicing_false_alarm": 0.127, "pitch_within_50_cents": 0.889, "octave_errors": 0.0223},
+          "0.7": {"voicing_recall": 0.868, "voicing_false_alarm": 0.071, "pitch_within_50_cents": 0.899, "octave_errors": 0.0219},
+          "0.75": {"voicing_recall": 0.848, "voicing_false_alarm": 0.058, "pitch_within_50_cents": 0.903, "pitch_within_25_cents": 0.874, "octave_errors": 0.022, "median_abs_cents": 3.93},
+          "0.8": {"voicing_recall": 0.82, "voicing_false_alarm": 0.044, "pitch_within_50_cents": 0.908, "octave_errors": 0.0207},
+          "0.85": {"voicing_recall": 0.769, "voicing_false_alarm": 0.031, "pitch_within_50_cents": 0.917, "octave_errors": 0.0199},
+          "0.9": {"voicing_recall": 0.663, "voicing_false_alarm": 0.018, "pitch_within_50_cents": 0.952, "octave_errors": 0.0093}
+        },
+        "duet_stem_against_pyin_on_the_same_stem_at_0.75": {"voiced_share": 0.684, "voicing_recall": 0.807, "voicing_false_alarm": 0.239, "pitch_within_50_cents": 0.791, "octave_errors": 0.1283}
+      },
+      "variant_22050_hz_window_1024_hop_221": {
+        "tones_max_abs_cents": 2.9,
+        "glide_110_to_880_median_cents_frame_center": -3.35,
+        "separated_song_stem_at_0.75": {"voicing_recall": 0.851, "voicing_false_alarm": 0.06, "pitch_within_50_cents": 0.898, "pitch_within_25_cents": 0.862, "octave_errors": 0.0223}
+      },
+      "run_time": "The numpy prototype takes 1.7 s for the stem of 182 s. The run time of the Swift code was not measured."
+    },
+    {
+      "id": "librosa-pyin",
+      "status": "measured, the known alternative",
+      "method": "probabilistic YIN with a hidden Markov model, librosa.pyin",
+      "version": "librosa 1.0.1; fmin 65, fmax 1100, sr 44100, frame_length 2048, hop_length 441",
+      "licenses": {"code": {"name": "ISC", "url": "https://github.com/librosa/librosa/blob/main/LICENSE.md"}, "weights": {"name": "none", "evidence": "The method has no model."}},
+      "separated_song_stem_against_pyin_on_the_reference_vocals": {"voicing_recall": 0.932, "voicing_false_alarm": 0.173, "pitch_within_50_cents": 0.934, "pitch_within_25_cents": 0.9, "octave_errors": 0.0091},
+      "run_time_seconds": {"song_stem": 25.8, "duet_stem": 5.3},
+      "comparison": "pYIN has fewer octave errors (0.9 % against 2.2 %) and 3 points more frames within 50 cents. It marks 3 times more unvoiced frames as voiced (17.3 % against 5.8 %) and takes 15 times the time. It is a Python library; a Swift version needs the hidden Markov model as new own code. The difference does not justify that work."
+    },
+    {
+      "id": "pitchy",
+      "status": "not run",
+      "method": "McLeod pitch method; the live method of Pitch Coach",
+      "version": "pitchy 4.1.0",
+      "licenses": {"code": {"name": "0BSD", "url": "https://github.com/ianprime0509/pitchy"}, "weights": {"name": "none", "evidence": "The method has no model."}}
+    }
+  ],
+  "pitch_reference_method": "A real song has no true pitch. The reference is pYIN on the reference vocals (song minus instrumental version). Each method then runs on the separated vocals of the recommended separation. Voicing recall and false alarm compare the voiced frames; the pitch rows use the frames that both mark voiced. Scripts: model-selection/stem_eval.py, model-selection/synth_eval.py, model-selection/glide_stamp.py.",
+  "repeatable_steps": [
+    "Make a build folder on a Mac with Apple silicon. Get the three input files from the file_url values and compare the sha256 values.",
+    "Install uv into the folder and make the Python environment as the bootstrap of the candidate demucs-helper-process says. Add: uv pip install soundfile librosa onnxruntime.",
+    "Run the command of each separation candidate under /usr/bin/time -l.",
+    "python eval_sep.py song.mp3 song_instrumental.mp3 <name>=<vocals.wav>,<accompaniment.wav> ...",
+    "python synth_eval.py; python glide_stamp.py",
+    "Write the reference vocals: song minus song_instrumental as WAV. Then: python stem_eval.py song <separated vocals.wav> <reference vocals.wav>; python stem_eval.py duet <separated duet vocals.wav>"
+  ]
+}
