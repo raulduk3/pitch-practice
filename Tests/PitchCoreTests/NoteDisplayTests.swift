@@ -18,6 +18,10 @@ private func curve(_ samples: [PitchSample], notes: [Note] = [], now: Double) ->
     NoteDisplay.curve(of: Analysis(interval: 0.01, samples: samples, notes: notes), in: NoteDisplay.window(now: now))
 }
 
+private func bars(_ notes: [Note], now: Double) -> [JoinedNote] {
+    NoteDisplay.bars(of: Phrase.phrases(of: notes), in: NoteDisplay.window(now: now))
+}
+
 private func second(_ index: Int, semitone: Int) -> Note {
     let start = Double(index)
     return Note(start: start, end: start + 0.8, hz: Semitone.hz(Double(semitone)), uncertain: false)
@@ -30,7 +34,7 @@ private func second(_ index: Int, semitone: Int) -> Note {
     let window = NoteDisplay.window(now: now)
     let geometry = geometry(NoteDisplay.range(of: [note], at: now))
 
-    let bar = try #require(NoteDisplay.bars(of: [note], in: window).first)
+    let bar = try #require(bars([note], now: now).first)
     let trace = NoteDisplay.liveTrace(of: [sharp], interval: 0.01, toleranceCents: 25, in: window)
     let point = try #require(trace.first?.points.first)
 
@@ -79,11 +83,11 @@ private func second(_ index: Int, semitone: Int) -> Note {
     let leaves = note.end + rules.secondsBeforeMarker
     let enters = note.start - rules.secondsAfterMarker
 
-    #expect(NoteDisplay.bars(of: [note], in: NoteDisplay.window(now: leaves - 0.001)).count == 1)
-    #expect(NoteDisplay.bars(of: [note], in: NoteDisplay.window(now: leaves + 0.001)).isEmpty)
+    #expect(bars([note], now: leaves - 0.001).count == 1)
+    #expect(bars([note], now: leaves + 0.001).isEmpty)
     #expect(abs(geometry().x(time: note.end, now: leaves)) < 1e-9)
-    #expect(NoteDisplay.bars(of: [note], in: NoteDisplay.window(now: enters - 0.001)).isEmpty)
-    #expect(NoteDisplay.bars(of: [note], in: NoteDisplay.window(now: enters + 0.001)).count == 1)
+    #expect(bars([note], now: enters - 0.001).isEmpty)
+    #expect(bars([note], now: enters + 0.001).count == 1)
 }
 
 @Test func shortUncertainNotesAreHiddenAndLongOnesHaveTheirOwnForm() {
@@ -95,10 +99,30 @@ private func second(_ index: Int, semitone: Int) -> Note {
         Note(start: 2.5, end: 2.75, hz: 494, uncertain: true),
         Note(start: 3.0, end: 4.0, hz: 392, uncertain: true),
     ]
-    let bars = NoteDisplay.bars(of: notes, in: NoteDisplay.window(now: 2))
+    let bars = bars(notes, now: 2)
 
-    #expect(bars.map(\.index) == [0, 2, 4, 5])
-    #expect(bars.map(\.form) == [.target, .target, .uncertain, .uncertain])
+    #expect(bars.map(\.sources) == [[0], [2], [4], [5]])
+    #expect(bars.map(\.uncertain) == [false, false, true, true])
+}
+
+@Test func aConnectingLineGoesFromEachNoteToTheNextNoteOfItsPhrase() {
+    let notes = [
+        Note(start: 1.0, end: 1.5, hz: 440, uncertain: false),
+        Note(start: 1.6, end: 2.0, hz: 440, uncertain: false),
+        Note(start: 2.1, end: 2.5, hz: 494, uncertain: false),
+        Note(start: 2.6, end: 3.0, hz: 392, uncertain: true),
+        Note(start: 3.3, end: 4.0, hz: 440, uncertain: false),
+    ]
+    let phrases = Phrase.phrases(of: notes)
+    let lines = NoteDisplay.connections(of: phrases, in: NoteDisplay.window(now: 2))
+
+    #expect(lines == [
+        NoteConnection(start: CurvePoint(time: 2.0, semitone: 69), end: CurvePoint(time: 2.1, semitone: Semitone.of(hz: 494)), isQuiet: false),
+        NoteConnection(start: CurvePoint(time: 2.5, semitone: Semitone.of(hz: 494)), end: CurvePoint(time: 2.6, semitone: Semitone.of(hz: 392)), isQuiet: true),
+    ])
+    let leaves = 2.1 + rules.secondsBeforeMarker
+    #expect(NoteDisplay.connections(of: phrases, in: NoteDisplay.window(now: leaves - 0.01)).count == 2)
+    #expect(NoteDisplay.connections(of: phrases, in: NoteDisplay.window(now: leaves + 0.01)).count == 1)
 }
 
 @Test func curveBreaksAtARest() {
@@ -188,7 +212,7 @@ private func second(_ index: Int, semitone: Int) -> Note {
     for step in 0..<600 {
         let now = Double(step) * 0.1
         let range = NoteDisplay.range(of: notes, at: now)
-        for bar in NoteDisplay.bars(of: notes, in: NoteDisplay.window(now: now)) {
+        for bar in bars(notes, now: now) {
             #expect(bar.semitone - range.low >= rules.marginSemitones - 1e-9)
             #expect(range.high - bar.semitone >= rules.marginSemitones - 1e-9)
         }

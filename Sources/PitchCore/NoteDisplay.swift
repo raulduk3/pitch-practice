@@ -67,19 +67,18 @@ public struct NoteDisplayRules: Sendable, Equatable {
     public var secondsAfterMarker: Double { secondsVisible - secondsBeforeMarker }
 }
 
-public struct NoteBar: Sendable, Equatable {
-    public enum Form: Sendable, Equatable {
-        case target
-        /// The original pitch is not clear. The note has no score.
-        case uncertain
-    }
+/// The straight line from one note to the next note of its phrase. It is not a measured pitch.
+public struct NoteConnection: Sendable, Equatable {
+    public var start: CurvePoint
+    public var end: CurvePoint
+    /// One of the two notes is uncertain.
+    public var isQuiet: Bool
 
-    /// The position of the note in the analysis, from 0.
-    public var index: Int
-    public var start: Double
-    public var end: Double
-    public var semitone: Double
-    public var form: Form
+    public init(start: CurvePoint, end: CurvePoint, isQuiet: Bool) {
+        self.start = start
+        self.end = end
+        self.isQuiet = isQuiet
+    }
 }
 
 public struct CurvePoint: Sendable, Equatable {
@@ -154,21 +153,24 @@ public enum NoteDisplay {
         (now - rules.secondsBeforeMarker)...(now + rules.secondsAfterMarker)
     }
 
-    /// The notes with a part in the window. A short uncertain note is not a bar.
-    public static func bars(
-        of notes: [Note],
-        in window: ClosedRange<Double>,
-        rules: NoteDisplayRules = NoteDisplayRules()
-    ) -> [NoteBar] {
-        notes.enumerated().compactMap { index, note in
-            guard note.end > window.lowerBound, note.start < window.upperBound, isShown(note, rules: rules) else { return nil }
-            return NoteBar(
-                index: index,
-                start: note.start,
-                end: note.end,
-                semitone: Semitone.of(hz: note.hz),
-                form: note.uncertain ? .uncertain : .target
-            )
+    /// The notes of the phrases with a part in the window.
+    public static func bars(of phrases: [Phrase], in window: ClosedRange<Double>) -> [JoinedNote] {
+        phrases.filter { $0.end > window.lowerBound && $0.start < window.upperBound }
+            .flatMap(\.notes)
+            .filter { $0.end > window.lowerBound && $0.start < window.upperBound }
+    }
+
+    /// The connecting lines with a part in the window.
+    public static func connections(of phrases: [Phrase], in window: ClosedRange<Double>) -> [NoteConnection] {
+        phrases.filter { $0.end > window.lowerBound && $0.start < window.upperBound }.flatMap { phrase in
+            zip(phrase.notes, phrase.notes.dropFirst()).compactMap { earlier, later in
+                guard later.start > window.lowerBound, earlier.end < window.upperBound else { return nil }
+                return NoteConnection(
+                    start: CurvePoint(time: earlier.end, semitone: earlier.semitone),
+                    end: CurvePoint(time: later.start, semitone: later.semitone),
+                    isQuiet: earlier.uncertain || later.uncertain
+                )
+            }
         }
     }
 

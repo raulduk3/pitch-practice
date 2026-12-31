@@ -4,6 +4,8 @@ import SwiftUI
 /// What the note display shows at one song time. It holds values only, so that an image can be made from fixed data.
 struct NoteDisplayContent {
     var analysis: Analysis?
+    /// The phrases of `analysis`. They come with the content, because each frame of the display makes a new content.
+    var phrases: [Phrase] = []
     /// The live samples near the visible window, in the sequence of time.
     var live: [ComparisonSample] = []
     var latest: ComparisonSample?
@@ -36,6 +38,7 @@ struct NoteDisplayArea: View {
         let kept = Int(NoteDisplayRules().secondsBeforeMarker / interval) + 100
         return NoteDisplayContent(
             analysis: model.analysis,
+            phrases: model.phrases,
             live: Array(model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)).lastPass),
             latest: model.latest,
             quality: model.quality,
@@ -199,6 +202,7 @@ struct NoteDisplayDrawing {
         plot.clip(to: Path(CGRect(x: 0, y: 0, width: geometry.width, height: geometry.height)))
         drawGrid(in: &plot)
         drawSection(in: &plot)
+        drawConnections(in: &plot)
         drawBars(in: &plot)
         drawCurve(in: &plot)
         drawLive(in: &plot)
@@ -232,9 +236,23 @@ struct NoteDisplayDrawing {
         }
     }
 
+    /// A line is wide and has the color of the bars, so that it does not look like the thin curve of the measured pitch.
+    private func drawConnections(in context: inout GraphicsContext) {
+        for connection in NoteDisplay.connections(of: content.phrases, in: window) {
+            var line = Path()
+            line.move(to: point(connection.start))
+            line.addLine(to: point(connection.end))
+            if connection.isQuiet {
+                context.stroke(line, with: .color(palette.uncertain), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            } else {
+                context.stroke(line, with: .color(palette.bar.opacity(0.6)), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            }
+        }
+    }
+
     private func drawBars(in context: inout GraphicsContext) {
         let height = max(2 * content.toleranceCents / 100 * geometry.semitoneHeight, 6)
-        for bar in NoteDisplay.bars(of: content.analysis?.notes ?? [], in: window, rules: Self.rules) {
+        for bar in NoteDisplay.bars(of: content.phrases, in: window) {
             let rect = CGRect(
                 x: x(bar.start),
                 y: geometry.y(semitone: bar.semitone) - height / 2,
@@ -242,13 +260,12 @@ struct NoteDisplayDrawing {
                 height: height
             )
             let shape = Path(roundedRect: rect, cornerRadius: 3)
-            switch bar.form {
-            case .target:
+            if bar.uncertain {
+                context.stroke(shape, with: .color(palette.uncertain), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            } else {
                 let isAtMarker = bar.start <= content.now && content.now < bar.end
                 context.fill(shape, with: .color(palette.bar.opacity(isAtMarker ? 0.6 : 0.32)))
                 context.stroke(shape, with: .color(palette.bar), lineWidth: 1)
-            case .uncertain:
-                context.stroke(shape, with: .color(palette.uncertain), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
         }
     }

@@ -225,7 +225,7 @@ func readoutShowsTheQualityOfTheNoteAndFitsTheMinimumWidth(scheme: ColorScheme) 
     let live = voice(analysis, extent: [0, 35, 0, 60], level: [0.1, 0.12, 0.03, 0.2], breaks: true, until: 3.8)
     let quality = try #require(NoteQuality.inProgress(notes: analysis.notes, samples: live))
     #expect(QualityText.readout(quality).map(\.value) == ["1.8 s", "-19 dBFS, steady ±1.5 dB", "5.6 Hz, ±35 cents"])
-    let content = NoteDisplayContent(analysis: analysis, live: live, latest: live.last, quality: quality, now: 3.8)
+    let content = NoteDisplayContent(analysis: analysis, phrases: Phrase.phrases(of: analysis.notes), live: live, latest: live.last, quality: quality, now: 3.8)
     var none = content
     none.quality = nil
     var widest = content
@@ -319,6 +319,7 @@ func twoTakesShowTheQualityOfEachNoteInBothTakes(scheme: ColorScheme) throws {
     let pair = TakesModel.Pair(
         comparison: comparison,
         analysis: analysis,
+        phrases: Phrase.phrases(of: analysis.notes),
         first: early.samples,
         second: late.samples,
         firstQuality: NoteQuality.ofNotes(analysis.notes, samples: early.samples),

@@ -187,11 +187,13 @@ private func settingsModel(stored: Int? = nil, engines: Engines = Engines(), sav
     #expect(saved.values.isEmpty)
     let original = try #require(material().analysis.notes.first)
     #expect(abs(Cents.between(try #require(model.analysis?.notes.first).hz, and: original.hz) + 200) < 1e-9)
+    #expect(abs(Cents.between(try #require(model.phrases.first?.notes.first).hz, and: original.hz) + 200) < 1e-9)
 
     model.setTransposition(-5)
     model.setTransposition(-5)
     #expect(saved.values == [-5])
     #expect(abs(Cents.between(try #require(model.analysis?.notes.first).hz, and: original.hz) + 500) < 1e-9)
+    #expect(abs(Cents.between(try #require(model.phrases.first?.notes.first).hz, and: original.hz) + 500) < 1e-9)
     #expect(model.state == .idle)
 
     model.setTransposition(-40)

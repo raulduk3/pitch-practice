@@ -200,6 +200,7 @@ struct TakeCurves: View {
         let atMarker = pair.first.last { $0.time <= time }
         return NoteDisplayContent(
             analysis: pair.analysis,
+            phrases: pair.phrases,
             live: visible(pair.first),
             // The values next to the time marker are the values of the first take.
             latest: atMarker.flatMap { time - $0.time < 0.1 ? $0 : nil },

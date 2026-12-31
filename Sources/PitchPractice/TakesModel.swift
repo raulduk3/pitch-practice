@@ -36,6 +36,8 @@ final class TakesModel {
         var comparison: TakeComparison
         /// The analysis in the key of the first take.
         var analysis: Analysis
+        /// The phrases of `analysis`.
+        var phrases: [Phrase]
         var first: [ComparisonSample]
         /// The voice of the second take, moved to the key of the first take.
         var second: [ComparisonSample]
@@ -149,9 +151,11 @@ final class TakesModel {
             let (first, second) = comparison.first.id == one.id ? (one, other) : (other, one)
             let semitones = comparison.first.settings.transposeSemitones - comparison.second.settings.transposeSemitones
             let ratio = Transposition.ratio(semitones: Double(semitones))
+            let moved = analysis.transposed(semitones: Double(comparison.first.settings.transposeSemitones))
             pair = Pair(
                 comparison: comparison,
-                analysis: analysis.transposed(semitones: Double(comparison.first.settings.transposeSemitones)),
+                analysis: moved,
+                phrases: Phrase.phrases(of: moved.notes),
                 first: Self.curve(first.samples),
                 second: Self.curve(second.samples).map { sample in
                     ComparisonSample(

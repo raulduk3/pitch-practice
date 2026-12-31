@@ -83,7 +83,7 @@ func noteDisplayDrawsASharpVoiceAboveItsTargetNoteAtTheMarker(scheme: ColorSchem
     let analysis = analysis()
     let now = 6.5
     let live = voice(against: analysis, until: now, cents: 40)
-    let content = NoteDisplayContent(analysis: analysis, live: live, latest: live.last, now: now)
+    let content = NoteDisplayContent(analysis: analysis, phrases: Phrase.phrases(of: analysis.notes), live: live, latest: live.last, now: now)
     let bitmap = try png(content, scheme: scheme)
 
     #expect(bitmap.pixelsWide == 1800)
@@ -108,6 +108,41 @@ func noteDisplayDrawsASharpVoiceAboveItsTargetNoteAtTheMarker(scheme: ColorSchem
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try #require(bitmap.representation(using: .png, properties: [:])).write(to: url)
     }
+}
+
+/// The song has no samples, so each mark between two bars is a connecting line.
+@MainActor
+@Test(arguments: [ColorScheme.light, ColorScheme.dark])
+func aPhraseIsOneConnectedLineThatBreaksAtAStop(scheme: ColorScheme) throws {
+    let notes = [
+        Note(start: 4.0, end: 4.6, hz: Semitone.hz(60), uncertain: false),
+        Note(start: 4.8, end: 5.4, hz: Semitone.hz(60.4), uncertain: false),
+        Note(start: 5.6, end: 6.2, hz: Semitone.hz(64), uncertain: false),
+        Note(start: 6.4, end: 7.0, hz: Semitone.hz(67), uncertain: true),
+        Note(start: 7.6, end: 8.4, hz: Semitone.hz(67), uncertain: false),
+    ]
+    let now = 5.0
+    let content = NoteDisplayContent(analysis: Analysis(interval: interval, samples: [], notes: notes), phrases: Phrase.phrases(of: notes), now: now)
+    let size = CGSize(width: 900, height: 420)
+    let phrases = try image(of: NoteDisplayCanvas(content: content), width: size.width, height: size.height, scheme: scheme, name: "phrases")
+    var none = content
+    none.phrases = []
+    let plain = try image(of: NoteDisplayCanvas(content: none), width: size.width, height: size.height, scheme: scheme, name: "phrases-none")
+
+    let geometry = NoteDisplayDrawing(content: content, palette: NoteDisplayPalette(scheme), size: size).geometry
+    /// The height in points of the marks of the phrases at one song time.
+    func markedHeight(at time: Double) -> Int {
+        let x = NoteDisplayDrawing.labelWidth + geometry.x(time: time, now: now)
+        return stride(from: NoteDisplayDrawing.readoutHeight, to: size.height, by: 1).filter { y in
+            color(phrases, x: x, y: y) != color(plain, x: x, y: y)
+        }.count
+    }
+    #expect(markedHeight(at: 4.7) == markedHeight(at: 4.3))
+    #expect(markedHeight(at: 5.5) >= 5)
+    #expect(markedHeight(at: 7.3) == 0)
+    let quiet = stride(from: 6.22, to: 6.38, by: 0.01).map { markedHeight(at: $0) }
+    #expect(quiet.contains { $0 > 0 })
+    #expect(quiet.allSatisfy { $0 < markedHeight(at: 5.5) })
 }
 
 @MainActor

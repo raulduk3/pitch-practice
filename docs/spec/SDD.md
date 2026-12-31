@@ -117,6 +117,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Add a note to the bar before it when both are certain or both are uncertain, the time between them is below the phrase limit and the pitches agree to 60 cents.
 - Compare the note with the pitch of the full bar, so that a slow drift through small pieces is not one bar. This pitch is the mean of the pieces on the semitone scale, with their lengths as weights.
 - Keep in each bar the positions of its pieces in the analysis. The scores and the length, strength and vibrato values use the pieces.
+- Compute the phrases one time for each analysis and again after a transposition, not at each frame.
+- Show a straight line from each bar to the next bar of its phrase. The line is wide and has the color of the bars, and the curve is thin. The line to or from an uncertain note is thin and broken.
 - Show each target note as a bar. The height of the bar is the tolerance on each side of the note.
 - Show the original pitch curve as a line. Break the line at a rest and at a step of more than 3 semitones.
 - Show the live voice as a thicker line and as a point at the time marker.

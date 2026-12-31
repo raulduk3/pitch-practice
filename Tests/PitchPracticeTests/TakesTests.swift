@@ -424,6 +424,8 @@ func takesViewDrawsTheListAndTwoTakesTogether(scheme: ColorScheme) throws {
 
     let content = TakeCurves.content(pair, at: 5.6)
     #expect(content.live.count > 300)
+    #expect(!content.phrases.isEmpty)
+    #expect(content.phrases == Phrase.phrases(of: pair.analysis.notes))
     #expect(content.second.count > 300)
     let size = CGSize(width: 900, height: 300)
     let curves = try image(of: NoteDisplayCanvas(content: content), width: size.width, height: size.height, scheme: scheme, name: "takes-curves")

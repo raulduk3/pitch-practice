@@ -68,7 +68,10 @@ final class PracticeModel {
     private(set) var rows: [NoteRow] = []
     private(set) var message: String?
     /// The reference of the comparison, at the transposition of the song. The note display reads it.
-    private(set) var analysis: Analysis?
+    private(set) var analysis: Analysis? {
+        didSet { phrases = analysis.map { Phrase.phrases(of: $0.notes) } ?? [] }
+    }
+    private(set) var phrases: [Phrase] = []
     /// The transposition of the song in semitones. `setTransposition` changes it.
     private(set) var transposeSemitones: Int
     /// The tempo of the practice as a percentage. It belongs to this view and is not saved. `setTempo` changes it.

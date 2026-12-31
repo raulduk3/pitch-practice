@@ -212,7 +212,7 @@ func passTablesAndSectionBandDrawFromFixedData(scheme: ColorScheme) throws {
     let now = 6.5
     let size = CGSize(width: 900, height: 420)
     func display(_ marks: SectionMarks, name: String) throws -> NSBitmapImageRep {
-        let content = NoteDisplayContent(analysis: analysis, now: now, marks: marks)
+        let content = NoteDisplayContent(analysis: analysis, phrases: Phrase.phrases(of: analysis.notes), now: now, marks: marks)
         return try image(of: NoteDisplayCanvas(content: content), width: size.width, height: size.height, scheme: scheme, name: name)
     }
     let plain = try display(SectionMarks(), name: "section-display-none")

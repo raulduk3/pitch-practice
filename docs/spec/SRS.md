@@ -71,7 +71,12 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The song time of the moment is at a fixed time marker. Each semitone has the same height.
 - Behavior: The live note, the signed error in cents, the level and the confidence are next to the time marker.
 - Behavior: An uncertain note has a quieter form. An uncertain note shorter than 0.25 s is not shown.
+- Behavior: The target notes of each phrase are one connected line. The line breaks only where the original singer stops for 0.3 s or more.
+- Behavior: Two pieces with a pitch difference of 60 cents or less and a shorter gap are one bar. Two different notes of one phrase have a connecting line.
+- Behavior: The bars are for the display only. They do not change a score, the saved analysis or the original pitch curve.
 - Verified by: Give a voice 40 cents above a target note and confirm that it is above the note at the time marker.
+- Verified by: Give notes with short gaps, a pitch step and a stop, and confirm the bars, the connecting line, the two phrases and the same scores.
+- Limits: An uncertain note that is not shown is sound, so it does not make a stop.
 
 **PR-09.** The singer MUST be able to transpose the accompaniment, the guide vocal and the target notes together by semitones at the same tempo.
 <!-- id: SRS-PR-09 | sdd: SDD-1.1.9 -->
