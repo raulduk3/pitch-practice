@@ -242,3 +242,25 @@ private let timeToleranceSeconds = 0.005
         #expect(abs(median(uncompensated.end) - expected) < 6)
     }
 }
+
+@Test(arguments: [(70, 0), (100, 4)])
+func changeOfTheOriginalVoiceInAnotherKeyOrAtALowerTempoMakesNoGap(tempo: Int, semitones: Int) throws {
+    let voice = tone(440, seconds: 3)
+    let song = SongAudio(vocals: stereo(voice), accompaniment: stereo([Float](repeating: 0, count: voice.count)))
+    let engine = try engine(song, tempo: tempo, semitones: semitones)
+    engine.originalVoice = VoiceLevel(isOn: true, level: 1)
+    try engine.start()
+    var output = try engine.render(frameCount: 44_100).left
+    engine.originalVoice.level = 0.4
+    output += try engine.render(frameCount: 44_100).left
+    #expect(abs(engine.songTime - 2 * engine.playbackRate) < 1e-6)
+
+    // The first part has the start of the unit.
+    let steady = output.dropFirst(8820)
+    let levels = stride(from: steady.startIndex, to: steady.endIndex - 1024, by: 1024).map { rms(steady[$0..<($0 + 1024)]) }
+    let (loud, quiet) = (0.5 / 2.0.squareRoot(), 0.2 / 2.0.squareRoot())
+    #expect(try #require(levels.first) > 0.9 * loud)
+    #expect(try #require(levels.last) < 1.1 * quiet)
+    #expect(try #require(levels.min()) > 0.9 * quiet)
+    #expect(largestStep(steady) < 1.2 * largestStep(tone(440 * Transposition.ratio(semitones: Double(semitones)), seconds: 0.1)))
+}
