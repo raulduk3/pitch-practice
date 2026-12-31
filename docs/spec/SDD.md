@@ -295,7 +295,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - VoiceOver reads the song bar as an adjustable element with the place and the duration. One step is 5 s.
 
 #### SDD-1.1.16 Live help
-<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchCore/LiveHelp.swift#NextNote, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
+<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchCore/LiveHelp.swift#NextNote, Sources/PitchCore/LiveHelp.swift#JoinedNote, Sources/PitchAudio/TonePlayer.swift#TonePlayer, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchAudioTests/TonePlayerTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
 
 - Decide the cue in the core module from each comparison sample in sequence. The practice model gives the new samples to the reader at each refresh of 50 ms.
 - Divide the song time by the playback rate, so that each time limit is in real time.
@@ -317,3 +317,11 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Clear the cue at a move, also in a pause where no new sample comes. Show no cue during a drag.
 - Draw the next note as a filled label with the color of the target notes, at a fixed place at the top of the plot next to the time marker. The cue is an outlined label at the voice and stays below that place.
 - VoiceOver says the word of the cue in place of the error, then the next note with its semitones and its direction.
+- Select the target of the tone in the core module: the first certain bar of the phrases that ends after the time at the marker.
+- Give the tone the mean pitch of this bar. Do not round it to a semitone, because the scores use the pitch of the original voice.
+- Play the tone with its own audio engine, which has an output and no input. No session and no take gets its signal.
+- Add six harmonics, where the harmonic n has the amplitude 1/n. A pure sine is hard to hear at a low pitch and hard to match with a voice.
+- The tone is 1.5 s long at a fixed level of -20 dBFS. It starts in 0.03 s and ends in 0.2 s, on a curve with no corner.
+- A second tone or a stop fades the tone that sounds in 0.02 s.
+- Keep the output open for 0.3 s of silence after the tone, because wireless headphones play the sound later. Then close it.
+- A change of the audio devices ends the tone (SDD-1.1.3).

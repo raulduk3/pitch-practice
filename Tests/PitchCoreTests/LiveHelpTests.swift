@@ -224,3 +224,24 @@ func eachStepShowsLongEnoughToRead(rate: Double) throws {
         #expect(NextNote.at(2.5, in: Phrase.phrases(of: analysis.transposed(semitones: semitones).notes)) == NextNote(semitones: 4))
     }
 }
+
+@Test func theTargetIsTheNoteAtTheTimeOrTheNextOne() throws {
+    let song = phrases([(1, 2, 60), (2, 3, 63.4), (8, 9, 67)])
+    func start(_ time: Double) -> Double? { JoinedNote.target(at: time, in: song)?.start }
+    #expect(start(0) == 1)
+    #expect(start(1) == 1)
+    #expect(start(1.99) == 1)
+    #expect(start(2) == 2)
+    #expect(start(5) == 8)
+    #expect(start(8.9) == 8)
+    #expect(start(9) == nil)
+    // The pitch is the pitch of the original voice, not the nearest semitone.
+    #expect(abs(try #require(JoinedNote.target(at: 2, in: song)).semitone - 63.4) < 1e-9)
+    #expect(JoinedNote.target(at: 0, in: []) == nil)
+}
+
+@Test func anUncertainNoteIsNotATarget() {
+    let song = phrases([(1, 2, 60), (2.1, 3, 72), (3.1, 4, 62), (4.1, 5, 70)], uncertain: [1, 3])
+    #expect(JoinedNote.target(at: 2.5, in: song)?.start == 3.1)
+    #expect(JoinedNote.target(at: 4.5, in: song) == nil)
+}

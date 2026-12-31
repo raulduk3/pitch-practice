@@ -142,3 +142,10 @@ public struct NextNote: Sendable, Equatable {
         return nil
     }
 }
+
+extension JoinedNote {
+    /// The certain note at `time`, or the first one after it. The singer hears it as a tone.
+    public static func target(at time: Double, in phrases: [Phrase]) -> JoinedNote? {
+        phrases.lazy.flatMap(\.notes).first { !$0.uncertain && $0.end > time }
+    }
+}
