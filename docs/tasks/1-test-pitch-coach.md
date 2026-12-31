@@ -23,7 +23,7 @@ The result is one report: `docs/research/pitch-coach.json`.
 
 ## Specification
 
-SRS-PR-01 to SRS-PR-06 and SDD-1.1.1 to SDD-1.1.6. This task changes no item.
+SRS-PR-01 to SRS-PR-05 and SDD-1.1.1 to SDD-1.1.5. This task changes no item.
 
 ## Acceptance criteria
 

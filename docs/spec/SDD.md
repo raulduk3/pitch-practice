@@ -57,9 +57,3 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Divide time within tolerance by reliable target duration, including missed time in the denominator.
 - Exclude rests and uncertain targets.
 - Return no score for zero target duration and no error statistics without valid pairs.
-
-#### SDD-1.1.6 Future display
-<!-- id: SDD-1.1.6 | implements: SRS-PR-06 | gap: #1 -->
-
-- Map time horizontally and pitch vertically with equal spacing per semitone.
-- Move notes past a fixed time marker and show all live comparison fields.

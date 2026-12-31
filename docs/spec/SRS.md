@@ -53,8 +53,3 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 
 - Behavior: The default tolerance is ±25 cents.
 - Verified by: Against 440 Hz, check 440 Hz (100%), 880 Hz (+1200 cents, 0%) and half silence after a correct half (50%).
-
-**PR-06.** The future display MUST show target notes, the original pitch curve and the live voice together with pitch, error, level and confidence.
-<!-- id: SRS-PR-06 | sdd: SDD-1.1.6 | gap: #1 -->
-
-- Verified by: Check that a known sharp input appears above the reference at the same time marker.
