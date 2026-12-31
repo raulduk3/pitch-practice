@@ -220,10 +220,10 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Subtract from each value the mean of the 25 values around it. This removes the center of the note, a glide and a slow drift.
 - Do not read 0.12 s at each end of the run. A run of 1 s then holds three cycles of the lowest rate.
 - Report no vibrato when two adjacent values differ by more than 300 cents. That step is an error of the pitch detector, for example an octave.
-- Correlate the result with itself at each lag to 0.28 s. The first peak after the first negative value is one cycle. A parabola through three lags gives its place.
+- Correlate the result with itself at each lag to one cycle of 3.9 Hz, which is 0.26 s at a real interval of 10 ms. The first peak after the first negative value is one cycle. A parabola through three lags gives its place.
 - The correlation at a lag is the mean product of the values at that distance, divided by the mean square of the full result. A cycle that decays gets a low value.
 - Report no vibrato when the peak is below 0.5, or when the largest correlation at the three lags nearest to two cycles is below 0.5.
-- Report no vibrato when the rate is outside 3.75 Hz to 8.25 Hz, or when the extent is below 10 cents or above 200 cents.
+- The rate range is 4 Hz to 8 Hz with a tolerance of 0.1 Hz. Report no vibrato when the rate is outside 3.9 Hz to 8.1 Hz, or when the extent is below 10 cents or above 200 cents.
 - The limit of 200 cents is above the extent of a wide vibrato of a trained voice, which is about 150 cents.
 - The extent is the amplitude of the result at the rate, with a Hann window, divided by the gain of the trend removal at that rate.
 - For the notes of a session or of a take, put each sample at its slot. The last sample of a slot counts, as in the scores. For a pass, use only its samples.

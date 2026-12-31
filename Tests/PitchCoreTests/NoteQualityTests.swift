@@ -97,14 +97,17 @@ private struct Noise {
 @Test(arguments: [4.0, 8.0])
 func vibratoAtALimitOfTheRateRangeIsFound(rate: Double) throws {
     #expect(VibratoDetector.rates == 4.0...8.0)
-    for seconds in [1.0, 1.3, 2.0] {
-        let found = try #require(NoteQuality.measure(vibrato(rate: rate, extent: 30, seconds: seconds))?.vibrato)
-        #expect(abs(found.rateHz - rate) < rateTolerance)
-        #expect(abs(found.extentCents - 30) < extentTolerance)
+    #expect(VibratoDetector.rateTolerance == 0.1)
+    for tempo in [1.0, 0.75, 0.5] {
+        for seconds in [1.0, 1.3, 2.0] {
+            let found = try #require(NoteQuality.measure(run(seconds: seconds * tempo) { 30 * sin(2 * .pi * rate * $0 / tempo) }, rate: tempo)?.vibrato)
+            #expect(abs(found.rateHz - rate) < rateTolerance)
+            #expect(abs(found.extentCents - 30) < extentTolerance)
+        }
     }
 }
 
-@Test(arguments: [2.0, 3.0, 3.5, 8.5, 10.0, 12.0])
+@Test(arguments: [2.0, 3.0, 3.5, 3.8, 8.2, 8.5, 10.0, 12.0])
 func cycleOutsideTheRateRangeIsNoVibrato(rate: Double) throws {
     for seconds in [1.0, 2.0] {
         let quality = try #require(NoteQuality.measure(vibrato(rate: rate, extent: 40, seconds: seconds)))

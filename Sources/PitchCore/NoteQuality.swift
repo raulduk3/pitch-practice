@@ -126,7 +126,7 @@ public enum VibratoDetector {
     /// A vibrato has a rate in this range.
     public static let rates = 4.0...8.0
     /// A found rate this far outside the range is still a vibrato, because the rate of a short run is not exact.
-    public static let rateTolerance = 0.25
+    public static let rateTolerance = 0.1
     /// A shorter run has no vibrato. The run less its two ends holds three cycles of the lowest rate.
     public static let minimumRunSeconds = 1.0
     /// The detector does not read this time at each end of the run. The start and the release of a note are not steady.
