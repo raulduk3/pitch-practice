@@ -9,13 +9,16 @@ struct ControlBar: View {
     @State private var showsSettings = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 10) {
                 Transport(model: model)
                 Divider()
-                VoiceControl(name: "Original voice", symbol: "speaker.wave.2.fill", offSymbol: "speaker.slash.fill", voice: $model.originalVoice)
-                VoiceControl(name: "Your voice", symbol: "mic.fill", offSymbol: "mic.slash.fill", voice: $model.monitoring)
-                MusicControl(level: $model.musicLevel)
+                // The three sliders are on one line, because each is at the bottom of its control.
+                HStack(alignment: .bottom, spacing: 10) {
+                    VoiceControl(name: "Original voice", symbol: "speaker.wave.2.fill", offSymbol: "speaker.slash.fill", voice: $model.originalVoice)
+                    VoiceControl(name: "Your voice", symbol: "mic.fill", offSymbol: "mic.slash.fill", voice: $model.monitoring)
+                    MusicControl(level: $model.musicLevel)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .bottom, spacing: 8) {
@@ -34,6 +37,9 @@ struct ControlBar: View {
                 .popover(isPresented: $showsSettings, arrowEdge: .top) { SettingsPanel(model: model) }
             }
             .fixedSize(horizontal: false, vertical: true)
+            // A small button has less space around its label, so the row fits the minimum window. The text keeps its size.
+            .controlSize(.small)
+            .font(.body)
         }
         .buttonBorderShape(.roundedRectangle)
         .controlSize(.large)
@@ -144,7 +150,7 @@ private struct MusicControl: View {
     var body: some View {
         VStack(spacing: 6) {
             SoundLabel(name: "Music", symbol: "music.note", value: PracticeText.percent(level * 100))
-                .padding(.vertical, 2)
+                .padding(.vertical, 4)
                 .accessibilityHidden(true)
             VolumeSlider(name: "Music", level: $level)
         }

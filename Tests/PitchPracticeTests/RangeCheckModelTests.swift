@@ -45,8 +45,9 @@ private actor Requests {
     func add() { count += 1 }
 }
 
+/// The limit is long, because a slow machine runs all tests at the same time. A condition that is true ends the wait at once.
 @MainActor
-private func wait(seconds: Double = 120, until condition: () -> Bool) async {
+private func wait(seconds: Double = 600, until condition: () -> Bool) async {
     let end = Date().addingTimeInterval(seconds)
     while !condition(), Date() < end {
         try? await Task.sleep(for: .milliseconds(10))

@@ -192,7 +192,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - After the stop, show one line for each pass with its summary, and the notes of the selected pass.
 - Put the controls that the singer uses during the song in one bar below the song bar. The bar has a fixed height and does not scroll.
 - The first row of the bar holds play, stop, the target tone, the song time, the two voices and the music. The second row holds the tempo, the key, the section and the settings.
-- Play is the largest control. The bar is complete at the minimum window of 640 × 560 points, also with the longest texts.
+- Play is the largest control. The bar is complete at the minimum window of 640 × 560 points, also with the longest texts. This is so in the control style of macOS 26 and in the style before it.
 - Change the tempo and the key with a minus button and a plus button. A click on the value goes back to 100 % or to the original key.
 - Put the tolerance, the delay correction and the exact section times in a popover that the settings button opens.
 - Give the note display the height that stays. Its minimum is 180 points.

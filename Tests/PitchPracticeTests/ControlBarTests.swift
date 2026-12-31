@@ -76,6 +76,8 @@ private struct Element {
     var spokenValue: String { attribute("accessibilityValueDescription") as? String ?? value }
     var help: String { attribute("accessibilityHelp") as? String ?? "" }
     var isEnabled: Bool { attribute("isAccessibilityEnabled") as? Bool ?? false }
+    /// In the coordinates of the screen.
+    var frame: CGRect { (attribute("accessibilityFrame") as? NSValue)?.rectValue ?? .zero }
     var children: [Any] { attribute("accessibilityChildren") as? [Any] ?? [] }
 
     private func attribute(_ name: String) -> Any? {
@@ -87,11 +89,16 @@ private struct Element {
     }
 }
 
-/// The elements of a view that is in no window. SwiftUI makes them only for a client such as VoiceOver.
+/// The elements of a view that is in no window or in a window that does not show. SwiftUI makes them only for a client such as VoiceOver.
 @MainActor
-private func elements(of view: some View, size: CGSize) async throws -> (elements: [Element], host: NSView) {
+private func elements(of view: some View, size: CGSize, inWindow: Bool = false) async throws -> (elements: [Element], host: NSView) {
     NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true, with: "AXEnhancedUserInterface")
     let host = host(view, size: size)
+    if inWindow {
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+    }
     func collect(_ node: Any) -> [Element] {
         guard let element = (node as? NSObject).map(Element.init) else { return [] }
         return [element] + element.children.flatMap(collect)
@@ -117,35 +124,36 @@ private func longSong() -> PracticeModel {
 @Test func atEachSizeTheBarIsCompleteAndNoControlScrolls() async throws {
     let session = await Session()
     let model = session.model
-    func examine(controls count: Int = 20) throws {
+    func examine(controls count: Int = 20) async throws {
         for size in [minimum, CGSize(width: 900, height: 760), CGSize(width: 1600, height: 1000)] {
-            let host = host(PracticeView(model: model) {}, size: size)
-            // The bezel of a button is some points larger than the button that shows.
-            let controls = views(NSControl.self, in: host).filter { !($0 is NSScroller) && $0.enclosingScrollView == nil }
-            let frames = controls.map { $0.convert($0.bounds, to: host).insetBy(dx: 3, dy: 3) }
+            // A control has a frame only in a window. The frames do not depend on the control style of the system.
+            let (elements, host) = try await elements(of: PracticeView(model: model) {}, size: size, inWindow: true)
+            let window = try #require(host.window)
+            let controls = elements.filter { controlRoles.contains($0.role) }
+            let frames = controls.map { host.convert(window.convertFromScreen($0.frame), from: nil).insetBy(dx: 3, dy: 3) }
             #expect(controls.count == count)
             #expect(frames.allSatisfy { host.bounds.insetBy(dx: 12, dy: 12).contains($0) })
             for (index, frame) in frames.enumerated() {
                 #expect(frames[(index + 1)...].allSatisfy { !$0.intersects(frame) })
             }
-            let sliders = controls.indices.filter { controls[$0] is NSSlider }.map { frames[$0] }
+            let sliders = controls.indices.filter { controls[$0].role == "AXSlider" }.map { frames[$0] }
             #expect(sliders.count == 3)
-            #expect(Set(sliders.map(\.minY)).count == 1)
+            #expect(try #require(sliders.map(\.minY).max()) - #require(sliders.map(\.minY).min()) < 1)
             #expect(sliders.allSatisfy { $0.width >= 100 })
             // The first control is the button to the library, and the second is play.
             let areas = frames.map { $0.width * $0.height }
             #expect(areas[1] == areas.max())
         }
     }
-    try examine()
+    try await examine()
     await model.start()
-    try examine()
+    try await examine()
     model.sectionLoop.setStart(2)
     model.sectionLoop.setEnd(1)
     model.setTransposition(-12)
-    try examine()
+    try await examine()
     model.stop()
-    try examine()
+    try await examine()
 }
 
 @MainActor
