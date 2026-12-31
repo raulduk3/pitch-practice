@@ -46,7 +46,7 @@ final class SongRenderer: @unchecked Sendable {
 
     /// A run is a part of the stream in which the song position does not jump and the play state does not change.
     /// The last two runs stay, because the output can still sound the run before the current one.
-    struct Run {
+    struct Run: Equatable {
         var stream = 0
         var frame = 0
         var plays = false
@@ -149,7 +149,8 @@ final class SongRenderer: @unchecked Sendable {
         return min(songFrame(atStream: index) ?? Double(current.frame), Double(frameCount))
     }
 
-    private func runs() -> (current: Run, previous: Run)? {
+    /// The last two runs. Nil before the first render call.
+    func runs() -> (current: Run, previous: Run)? {
         while true {
             let sequence = runSequence.load(ordering: .sequentiallyConsistent)
             guard sequence > 0 else { return nil }

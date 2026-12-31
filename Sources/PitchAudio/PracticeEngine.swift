@@ -62,7 +62,8 @@ public final class PracticeEngine: @unchecked Sendable {
     private let monitorMixer = AVAudioMixerNode()
     private let microphone: any MicrophoneSource
     private let output: Output
-    private let microphoneTap: (@Sendable (MicrophoneBuffer) -> Void)?
+    /// Gets each piece of the microphone signal on the microphone thread, for a recording. Set it before `start`.
+    public var microphoneTap: (@Sendable (MicrophoneBuffer) -> Void)?
     private let shared: Mutex<Shared>
     private var monitoringValue = Monitoring()
     private var isWired = false
@@ -72,6 +73,12 @@ public final class PracticeEngine: @unchecked Sendable {
         var tracker: LivePitchTracker?
         /// The section of each value that `SongRenderer.setLoop` gave.
         var sections: [Int: SongSection] = [:]
+        var timeline = TakeTimeline()
+        var lastRunStream = -1
+        /// The seconds of microphone signal that the tap got before the clock had its first cycle.
+        var tappedSeconds = 0.0
+        var hasVoiceStart = false
+        var isEnded = false
     }
 
     /// `microphoneTap` gets each piece of the microphone signal on the microphone thread, for a recording.
@@ -217,6 +224,14 @@ public final class PracticeEngine: @unchecked Sendable {
         shared.withLock { $0.session.result }
     }
 
+    /// How the song played against the clock in this session, for the playback of a take.
+    public var timeline: TakeTimeline {
+        shared.withLock { shared in
+            noteRuns(&shared)
+            return shared.timeline
+        }
+    }
+
     /// Repeats a section: the song continues at the start of the section now, and again each time it comes to the end.
     /// Before `start`, the song starts at the start of the section.
     public func repeatSection(_ section: SongSection) {
@@ -281,6 +296,8 @@ public final class PracticeEngine: @unchecked Sendable {
             shared.session.delay.inputLatency = inputLatency
             shared.session.delay.outputLatency = outputLatency
             shared.session.start()
+            shared.timeline.rate = playbackRate
+            shared.timeline.unitLatency = unitLatency
         }
         renderer.isPlaying = true
     }
@@ -298,7 +315,11 @@ public final class PracticeEngine: @unchecked Sendable {
     /// Ends the session and closes the microphone. The result stays.
     public func stop() {
         renderer.isPlaying = false
-        shared.withLock { _ = $0.session.finish() }
+        shared.withLock { shared in
+            _ = shared.session.finish()
+            noteRuns(&shared)
+            shared.isEnded = true
+        }
         guard engine.isRunning else { return }
         microphone.stopCapture()
         engine.stop()
@@ -336,6 +357,15 @@ public final class PracticeEngine: @unchecked Sendable {
         microphoneTap?(buffer)
         shared.withLock { shared in
             let rate = playbackRate
+            if !shared.hasVoiceStart {
+                if let output = clock.frames(atClock: buffer.time) {
+                    shared.timeline.voiceStart = output / StereoAudio.sampleRate - shared.tappedSeconds
+                    shared.hasVoiceStart = true
+                } else {
+                    shared.tappedSeconds += Double(buffer.samples.count) / buffer.sampleRate
+                }
+            }
+            noteRuns(&shared)
             guard shared.session.state == .playing,
                   let output = clock.frames(atClock: buffer.time),
                   let songFrame = renderer.songFrame(atStream: output * rate)
@@ -364,6 +394,21 @@ public final class PracticeEngine: @unchecked Sendable {
                 shared.session.finish()
             }
         }
+    }
+
+    /// Adds the runs of the song stream that are new. The renderer keeps the last two, so each call must come before a third run opens.
+    private func noteRuns(_ shared: inout Shared) {
+        guard !shared.isEnded, let (current, previous) = renderer.runs() else { return }
+        // A run that starts where the current run starts has no length.
+        for run in [previous, current] where run.stream > shared.lastRunStream && (run.stream < current.stream || run == current) {
+            shared.timeline.runs.append(TakeRun(
+                stream: Double(run.stream) / StereoAudio.sampleRate,
+                songTime: Double(run.frame) / StereoAudio.sampleRate,
+                plays: run.plays
+            ))
+            shared.lastRunStream = run.stream
+        }
+        shared.timeline.end = Double(clock.frames) * playbackRate / StereoAudio.sampleRate
     }
 
     /// The voice of the last note arrives after the last frame of the song, later by the device delay.
