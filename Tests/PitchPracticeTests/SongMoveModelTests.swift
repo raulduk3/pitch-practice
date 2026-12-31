@@ -547,6 +547,8 @@ func thePracticeViewShowsTheSongBarAndFollowsAMoveInAPause(scheme: ColorScheme) 
         host.cacheDisplay(in: host.bounds, to: bitmap)
         return try #require(bitmap.tiffRepresentation)
     }
+    // In the style of macOS 26, the first drawing of a button can differ from each later one.
+    _ = try snapshot()
     let before = try snapshot()
     #expect(try snapshot() == before)
     model.move(to: 6)
