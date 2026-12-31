@@ -256,3 +256,48 @@ private func modified(_ url: URL) throws -> Date {
     #expect(library.songs().map(\.state) == [.ready])
     #expect(library.songs().map(\.title) == ["Locked Song"])
 }
+
+/// A WAV file of silence with 8000 frames in a second. The file is sparse, so a long duration costs no time.
+private func writeSilentWAV(seconds: Int, to url: URL) throws {
+    let dataBytes = UInt32(seconds * 8000 * 2)
+    var header = Data("RIFF".utf8)
+    func append(_ value: UInt32) { withUnsafeBytes(of: value.littleEndian) { header.append(contentsOf: $0) } }
+    func append(_ value: UInt16) { withUnsafeBytes(of: value.littleEndian) { header.append(contentsOf: $0) } }
+    append(36 + dataBytes)
+    header.append(Data("WAVEfmt ".utf8))
+    append(UInt32(16))
+    append(UInt16(1))
+    append(UInt16(1))
+    append(UInt32(8000))
+    append(UInt32(16_000))
+    append(UInt16(2))
+    append(UInt16(16))
+    header.append(Data("data".utf8))
+    append(dataBytes)
+    try header.write(to: url)
+    let handle = try FileHandle(forWritingTo: url)
+    try handle.truncate(atOffset: UInt64(44) + UInt64(dataBytes))
+    try handle.close()
+}
+
+@Test func songLongerThanTheMaximumDurationIsRefusedBeforeTheDecode() async throws {
+    let root = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let library = Library(root: root)
+    try library.createFolders()
+    let separator = SubstituteSeparator()
+    try writeSilentWAV(seconds: 901, to: library.inbox.appendingPathComponent("Long.wav"))
+    #expect(try AudioDecoder.duration(of: library.inbox.appendingPathComponent("Long.wav")) == 901)
+
+    await ImportPipeline(library: library, separator: separator).run(files: ["Long.wav"])
+
+    let song = try #require(library.songs().first)
+    #expect(song.duration == 901)
+    #expect(song.state == .failed(reason: "The song is longer than 15 minutes. The program prepares only a shorter song."))
+    #expect(await separator.calls.value == 0)
+    #expect(library.files(of: song.id) == ["song.json", "original.wav"])
+
+    await ImportPipeline(library: library, separator: separator).run()
+    #expect(library.song(id: song.id)?.state == song.state)
+    #expect(await separator.calls.value == 0)
+}

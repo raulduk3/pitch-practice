@@ -62,6 +62,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 
 - Behavior: When a file does not go into the library, the program shows the name of the file and the reason. A later start takes the file again.
 - Verified by: Put a test clip into the intake folder and confirm a complete library entry with no further action.
+- Limits: A song is 15 minutes or shorter. A longer file becomes a failed entry with the reason, and the program does not separate it.
 
 **PR-08.** The system MUST show target notes, the original pitch curve and the live voice together on one time axis.
 <!-- id: SRS-PR-08 | sdd: SDD-1.1.8 -->

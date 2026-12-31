@@ -30,6 +30,9 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Keep the original mix, both synchronized tracks and the analysis under one local song identifier.
 - Separate with the HTDemucs Core ML model on the CPU, in segments of 343980 samples with an overlap of 25 %.
 - Save the state of the song before each stage. A start does only the stages that are not complete.
+- At its peak, the separation holds 44 bytes for each frame of the song: the mix, four sums, the weights and four result rows.
+- A song of 15 minutes needs 1.75 GB, and the model needs 0.75 GB. That is the maximum for a Mac with 8 GB of memory.
+- Read the duration from the header of the file. Refuse a longer song before the decode.
 
 #### SDD-1.1.2 Lead voice
 <!-- id: SDD-1.1.2 | implements: SRS-PR-02 | code: Sources/PitchCore/LeadNotes.swift#LeadNotes | tests: Tests/PitchCoreTests/LeadNotesTests.swift -->

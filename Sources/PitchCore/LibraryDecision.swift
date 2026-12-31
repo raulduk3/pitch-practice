@@ -21,6 +21,9 @@ public struct IntakeFile: Sendable, Equatable {
 public enum LibraryDecision {
     public static let audioExtensions: Set<String> = ["aac", "aif", "aiff", "caf", "flac", "m4a", "mp3", "mp4", "wav"]
 
+    /// 15 minutes. The separation holds 44 bytes for each frame of a song, so this song needs 1.75 GB next to the model.
+    public static let maximumSongSeconds = 900.0
+
     public static func isAudioFile(_ name: String) -> Bool {
         guard !name.hasPrefix("."), let dot = name.lastIndex(of: ".") else { return false }
         return audioExtensions.contains(name[name.index(after: dot)...].lowercased())

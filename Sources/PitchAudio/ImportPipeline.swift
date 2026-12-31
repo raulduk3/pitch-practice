@@ -1,6 +1,14 @@
 import Foundation
 import PitchCore
 
+public enum ImportError: LocalizedError, Equatable {
+    case songTooLong
+
+    public var errorDescription: String? {
+        "The song is longer than \(Int(LibraryDecision.maximumSongSeconds / 60)) minutes. The program prepares only a shorter song."
+    }
+}
+
 /// A file of the intake folder that did not go into the library.
 public struct IntakeFailure: Sendable, Equatable {
     public var file: String
@@ -92,6 +100,10 @@ public struct ImportPipeline: Sendable {
         let report = onEvent
         do {
             if work == .separation {
+                // The duration comes from the header of the file, so a long file is refused before its samples are in memory.
+                guard try AudioDecoder.duration(of: library.original(of: song)) <= LibraryDecision.maximumSongSeconds else {
+                    throw ImportError.songTooLong
+                }
                 song.state = .separating
                 try save(song)
                 let mix = try AudioDecoder.decode(library.original(of: song))
