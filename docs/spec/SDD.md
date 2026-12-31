@@ -93,3 +93,20 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Keep the model weights out of the repository and out of each release.
 - When `PITCH_MODEL_DIR` names a folder, use the model in that folder and download nothing.
 - Show the state of the download, and show a clear text when it fails.
+
+#### SDD-1.1.8 Note display
+<!-- id: SDD-1.1.8 | implements: SRS-PR-08 | code: Sources/PitchCore/NoteDisplay.swift#NoteDisplay, Sources/PitchPractice/NoteDisplayArea.swift#NoteDisplayArea | tests: Tests/PitchCoreTests/NoteDisplayTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift -->
+
+- Compute the geometry in the core module with no display framework. The display module only draws it.
+- Show 8 s of song time. Put the time marker at 30 % of the width. A later time is to the right of the marker.
+- Use the song time that the singer hears: the time of the audio clock minus the output latency.
+- Map pitch to height on a semitone scale. A higher pitch is higher in the display.
+- Fit the pitch range to the notes near the visible time, with a margin of 2 semitones and a span of 12 semitones or more.
+- Fix the pitch range at each 2 s of song time and move it without a jump between these times.
+- Show each target note as a bar. The height of the bar is the tolerance on each side of the note.
+- Show the original pitch curve as a line. Break the line at a rest and at a step of more than 3 semitones.
+- Show the live voice as a thicker line and as a point at the time marker.
+- State the error with color and with a second cue: the position against the bar, the sign of the number, a shape and a word.
+- Show an uncertain note as a bar with a broken outline and its curve as a thin line. Do not show an uncertain note shorter than 0.25 s or its curve.
+- Draw only the notes and the samples of the visible time at each frame of the display.
+- Use fixed colors for the light and the dark appearance.

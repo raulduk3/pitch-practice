@@ -1,0 +1,125 @@
+import AppKit
+import Foundation
+import SwiftUI
+import Testing
+import PitchCore
+@testable import PitchPractice
+
+private let interval = 0.01
+
+/// A melody with vibrato, a glide, a rest, a long uncertain note and the short uncertain notes of a second voice.
+private func analysis() -> Analysis {
+    var notes: [Note] = []
+    var hz = [Double?](repeating: nil, count: 2000)
+
+    func hold(_ semitone: Double, from start: Double, to end: Double, uncertain: Bool = false, vibrato: Double = 0) {
+        notes.append(Note(start: start, end: end, hz: Semitone.hz(semitone), uncertain: uncertain))
+        for slot in Int((start / interval).rounded())..<Int((end / interval).rounded()) {
+            let time = Double(slot) * interval
+            hz[slot] = Semitone.hz(semitone + vibrato * sin(2 * .pi * 5.5 * (time - start)))
+        }
+    }
+
+    hold(60, from: 2.0, to: 2.9)
+    hold(62, from: 3.0, to: 3.7)
+    hold(64, from: 3.8, to: 4.6, vibrato: 0.3)
+    hold(65, from: 4.7, to: 5.3)
+    for slot in 530..<560 {
+        hz[slot] = Semitone.hz(65 + 2 * Double(slot - 530) / 30)
+    }
+    hold(67, from: 5.6, to: 7.4, vibrato: 0.35)
+    hold(71, from: 8.0, to: 8.08, uncertain: true)
+    hold(59, from: 8.12, to: 8.2, uncertain: true)
+    hold(72, from: 8.24, to: 8.3, uncertain: true)
+    hold(64, from: 8.4, to: 9.2)
+    hold(69, from: 9.4, to: 10.4, uncertain: true)
+    hold(62, from: 10.6, to: 11.6)
+    hold(60, from: 11.8, to: 13.4, vibrato: 0.25)
+
+    let samples = hz.enumerated().map { PitchSample(time: Double($0.offset) * interval, hz: $0.element, confidence: $0.element == nil ? 0.1 : 0.95) }
+    return Analysis(interval: interval, samples: samples, notes: notes)
+}
+
+/// A voice that is in tolerance, then flat, then silent, then in tolerance, and sharp by `cents` at the end.
+private func voice(against analysis: Analysis, until now: Double, cents: Double) -> [ComparisonSample] {
+    let last = Int((now / interval).rounded()) - 4
+    return (200...last).map { slot in
+        let time = Double(slot) * interval
+        let reference = analysis.samples[slot].hz
+        let error: Double? = switch time {
+        case ..<3.0: 8 * sin(time * 9)
+        case ..<3.75: -45 + 6 * sin(time * 11)
+        case ..<3.9: nil
+        case ..<5.4: 10 * sin(time * 7)
+        case ..<5.75: nil
+        default: min(cents, (time - 5.75) * 4 * cents) + 5 * sin(time * 12)
+        }
+        let hz = error.flatMap { error in (reference ?? Semitone.hz(66)) * pow(2, error / 1200) }
+        return ComparisonSample(time: time, hz: reference == nil && time < 5.4 ? nil : hz, referenceHz: reference, level: hz == nil ? 0.001 : 0.13, confidence: hz == nil ? 0.2 : 0.93)
+    }
+}
+
+@MainActor
+private func png(_ content: NoteDisplayContent, scheme: ColorScheme) throws -> NSBitmapImageRep {
+    let view = NoteDisplayCanvas(content: content)
+        .frame(width: 900, height: 420)
+        .environment(\.colorScheme, scheme)
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = 2
+    let image = try #require(renderer.cgImage)
+    return NSBitmapImageRep(cgImage: image)
+}
+
+private func color(_ bitmap: NSBitmapImageRep, x: Double, y: Double) -> [Int] {
+    let color = bitmap.colorAt(x: Int(x * 2), y: Int(y * 2))?.usingColorSpace(.sRGB)
+    return [color?.redComponent, color?.greenComponent, color?.blueComponent].map { Int((($0 ?? 0) * 255).rounded()) }
+}
+
+/// The image is the visual proof of the display with no person, no microphone and no window.
+/// With `PITCH_DISPLAY_IMAGE_DIR`, the test also writes the images into that folder.
+@MainActor
+@Test(arguments: [ColorScheme.light, ColorScheme.dark])
+func noteDisplayDrawsASharpVoiceAboveItsTargetNoteAtTheMarker(scheme: ColorScheme) throws {
+    let analysis = analysis()
+    let now = 6.5
+    let live = voice(against: analysis, until: now, cents: 40)
+    let content = NoteDisplayContent(analysis: analysis, live: live, latest: live.last, now: now)
+    let bitmap = try png(content, scheme: scheme)
+
+    #expect(bitmap.pixelsWide == 1800)
+    #expect(bitmap.pixelsHigh == 840)
+
+    let drawing = NoteDisplayDrawing(content: content, palette: NoteDisplayPalette(scheme), size: CGSize(width: 900, height: 420))
+    let markerX = NoteDisplayDrawing.labelWidth + drawing.geometry.markerX
+    let barY = NoteDisplayDrawing.readoutHeight + drawing.geometry.y(semitone: 67)
+    let voiceY = NoteDisplayDrawing.readoutHeight + drawing.geometry.y(hz: try #require(live.last?.hz))
+    let background = color(bitmap, x: 20, y: 30)
+    let bar = color(bitmap, x: markerX + 60, y: barY)
+    let dot = color(bitmap, x: markerX - 3, y: voiceY)
+
+    #expect(voiceY < barY)
+    #expect(bar != background)
+    #expect(dot != background)
+    #expect(dot != bar)
+    #expect(dot[0] > dot[2] + 60)
+
+    if let folder = ProcessInfo.processInfo.environment["PITCH_DISPLAY_IMAGE_DIR"] {
+        let url = URL(fileURLWithPath: folder).appendingPathComponent("note-display-\(scheme == .dark ? "dark" : "light").png")
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try #require(bitmap.representation(using: .png, properties: [:])).write(to: url)
+    }
+}
+
+@MainActor
+@Test func readoutStatesTheSideOfTheErrorWithAShapeAndAWord() {
+    func readout(_ hz: Double?) -> NoteDisplayReadout {
+        let sample = ComparisonSample(time: 1, hz: hz, referenceHz: 440, level: 0.1, confidence: 0.9)
+        return NoteDisplayReadout(content: NoteDisplayContent(latest: sample))
+    }
+    #expect(readout(440 * pow(2, 40.0 / 1200)).error == "▲ +40 cents sharp")
+    #expect(readout(440 * pow(2, -40.0 / 1200)).error == "▼ -40 cents flat")
+    #expect(readout(440 * pow(2, 10.0 / 1200)).error == "● +10 cents")
+    #expect(readout(nil).error == PracticeText.none)
+    #expect(readout(440 * pow(2, 40.0 / 1200)).shortError == "▲ +40")
+    #expect(readout(440).note == "A4")
+}

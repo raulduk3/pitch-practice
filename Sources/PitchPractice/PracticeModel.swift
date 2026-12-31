@@ -143,6 +143,10 @@ final class PracticeModel {
         engine?.samples(from: index) ?? Array((result?.samples ?? []).dropFirst(index))
     }
 
+    var comparisonSampleCount: Int { engine?.snapshot.sampleCount ?? result?.samples.count ?? 0 }
+    /// The song time of the audio clock at this moment. `songTime` changes only at each refresh.
+    var displayTime: Double { engine?.songTime ?? songTime }
+
     func refresh() {
         guard let engine else { return }
         let snapshot = engine.snapshot

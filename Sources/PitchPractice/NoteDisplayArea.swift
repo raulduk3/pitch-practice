@@ -1,37 +1,379 @@
 import PitchCore
 import SwiftUI
 
-/// The place of the note display in the practice view. It shows the live values as text.
-/// The display with a time axis goes into this view: it reads `model.analysis`, `model.songTime` and `model.comparisonSamples(from:)`.
+/// What the note display shows at one song time. It holds values only, so that an image can be made from fixed data.
+struct NoteDisplayContent {
+    var analysis: Analysis?
+    /// The live samples near the visible window, in the sequence of time.
+    var live: [ComparisonSample] = []
+    var latest: ComparisonSample?
+    /// The song time that the singer hears.
+    var now = 0.0
+    var toleranceCents = NoteScorer.defaultToleranceCents
+}
+
+/// The note display of the practice view: target notes, the original pitch curve and the live voice on one time axis.
 struct NoteDisplayArea: View {
     let model: PracticeModel
+    @State private var clock = ClockBox()
 
     var body: some View {
-        let sample = model.latest
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 24, verticalSpacing: 6) {
-            GridRow {
-                value("Note", PracticeText.note(sample?.note))
-                value("Error", PracticeText.cents(sample?.cents))
-                value("Voice", PracticeText.hz(sample?.hz))
-            }
-            GridRow {
-                value("Original", PracticeText.hz(sample?.referenceHz))
-                value("Level", PracticeText.level(sample))
-                value("Confidence", PracticeText.confidence(sample))
-            }
+        TimelineView(.animation(paused: model.state != .playing)) { timeline in
+            NoteDisplayCanvas(content: content(at: timeline.date))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minHeight: 240, maxHeight: .infinity)
     }
 
-    private func value(_ label: String, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(text)
-                .font(.title3)
-                .monospacedDigit()
+    private func content(at date: Date) -> NoteDisplayContent {
+        let rendered = model.state == .playing
+            ? clock.value.time(reported: model.displayTime, wall: date.timeIntervalSinceReferenceDate)
+            : model.songTime
+        let interval = model.analysis?.interval ?? 0.01
+        let kept = Int(NoteDisplayRules().secondsBeforeMarker / interval) + 100
+        return NoteDisplayContent(
+            analysis: model.analysis,
+            live: model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)),
+            latest: model.latest,
+            // The sound of a song time reaches the ear later by the output latency.
+            now: rendered - model.delay.outputLatency,
+            toleranceCents: model.result?.toleranceCents ?? NoteScorer.defaultToleranceCents
+        )
+    }
+}
+
+/// A reference type, because the clock changes while the view draws.
+private final class ClockBox {
+    var value = DisplayClock()
+}
+
+struct NoteDisplayCanvas: View {
+    let content: NoteDisplayContent
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Canvas { context, size in
+            NoteDisplayDrawing(content: content, palette: NoteDisplayPalette(colorScheme), size: size).draw(in: &context)
         }
-        .frame(minWidth: 130, alignment: .leading)
+        .accessibilityElement()
+        .accessibilityLabel("Note display")
+        .accessibilityValue(NoteDisplayReadout(content: content).spoken)
+    }
+}
+
+/// The text values next to the time marker.
+struct NoteDisplayReadout {
+    let sample: ComparisonSample?
+    let deviation: Deviation
+
+    init(content: NoteDisplayContent) {
+        sample = content.latest
+        deviation = Deviation(cents: content.latest?.cents, toleranceCents: content.toleranceCents)
+    }
+
+    var note: String { PracticeText.note(sample?.note) }
+    var level: String { PracticeText.level(sample) }
+    var confidence: String { PracticeText.confidence(sample) }
+
+    /// The sign and the value, with a shape and a word for the side, so that the side does not depend on color.
+    var error: String {
+        guard let cents = sample?.cents else { return PracticeText.none }
+        let text = PracticeText.cents(cents)
+        return switch deviation {
+        case .sharp: "▲ \(text) sharp"
+        case .flat: "▼ \(text) flat"
+        case .inTolerance, .noReference: "● \(text)"
+        }
+    }
+
+    var shortError: String? {
+        guard let cents = sample?.cents else { return nil }
+        let rounded = Int(cents.rounded())
+        let mark = switch deviation {
+        case .sharp: "▲ "
+        case .flat: "▼ "
+        case .inTolerance, .noReference: ""
+        }
+        return "\(mark)\(rounded > 0 ? "+" : "")\(rounded)"
+    }
+
+    var levelFraction: Double {
+        guard let sample, sample.level > 0 else { return 0 }
+        return min(max((sample.levelDBFS + 60) / 60, 0), 1)
+    }
+
+    var confidenceFraction: Double { min(max(sample?.confidence ?? 0, 0), 1) }
+
+    var spoken: String {
+        "Note \(note), error \(error), level \(level), confidence \(confidence)"
+    }
+}
+
+struct NoteDisplayPalette {
+    var background: Color
+    var sharpRow: Color
+    var grid: Color
+    var octaveLine: Color
+    var text: Color
+    var secondaryText: Color
+    var bar: Color
+    var uncertain: Color
+    var curve: Color
+    var inTolerance: Color
+    var outOfTolerance: Color
+    var noReference: Color
+
+    init(_ scheme: ColorScheme) {
+        func color(_ light: UInt32, _ dark: UInt32) -> Color {
+            let hex = scheme == .dark ? dark : light
+            return Color(
+                red: Double((hex >> 16) & 0xFF) / 255,
+                green: Double((hex >> 8) & 0xFF) / 255,
+                blue: Double(hex & 0xFF) / 255
+            )
+        }
+        background = color(0xFFFFFF, 0x1C1E21)
+        sharpRow = color(0xF3F4F6, 0x24272B)
+        grid = color(0xE1E4E8, 0x30353B)
+        octaveLine = color(0xB4BBC3, 0x535B65)
+        text = color(0x1F2328, 0xE6EDF3)
+        secondaryText = color(0x57606A, 0x9AA4AF)
+        bar = color(0x2F6FDE, 0x5B9BFF)
+        uncertain = color(0x7B848E, 0x8B949E)
+        curve = color(0x24292F, 0xE6EDF3)
+        inTolerance = color(0x1A7F37, 0x3FB950)
+        outOfTolerance = color(0xC4380D, 0xFF8A5C)
+        noReference = color(0x8250DF, 0xB694FF)
+    }
+
+    func live(_ deviation: Deviation) -> Color {
+        switch deviation {
+        case .inTolerance: inTolerance
+        case .sharp, .flat: outOfTolerance
+        case .noReference: noReference
+        }
+    }
+}
+
+/// One frame of the note display. It makes paths only for the visible time window.
+struct NoteDisplayDrawing {
+    static let labelWidth = 44.0
+    static let readoutHeight = 50.0
+    static let rules = NoteDisplayRules()
+
+    let content: NoteDisplayContent
+    let palette: NoteDisplayPalette
+    let size: CGSize
+    let geometry: NoteDisplayGeometry
+    let readout: NoteDisplayReadout
+
+    init(content: NoteDisplayContent, palette: NoteDisplayPalette, size: CGSize) {
+        self.content = content
+        self.palette = palette
+        self.size = size
+        readout = NoteDisplayReadout(content: content)
+        geometry = NoteDisplayGeometry(
+            width: max(size.width - Self.labelWidth, 1),
+            height: max(size.height - Self.readoutHeight, 1),
+            range: NoteDisplay.range(of: content.analysis?.notes ?? [], at: content.now, rules: Self.rules),
+            rules: Self.rules
+        )
+    }
+
+    func draw(in context: inout GraphicsContext) {
+        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(palette.background))
+
+        var plot = context
+        plot.translateBy(x: Self.labelWidth, y: Self.readoutHeight)
+        plot.clip(to: Path(CGRect(x: 0, y: 0, width: geometry.width, height: geometry.height)))
+        drawGrid(in: &plot)
+        drawBars(in: &plot)
+        drawCurve(in: &plot)
+        drawLive(in: &plot)
+        drawMarker(in: &plot)
+
+        drawNoteNames(in: &context)
+        drawReadout(in: &context)
+    }
+
+    private func x(_ time: Double) -> Double { geometry.x(time: time, now: content.now) }
+    private func point(_ point: CurvePoint) -> CGPoint { CGPoint(x: x(point.time), y: geometry.y(semitone: point.semitone)) }
+    private var window: ClosedRange<Double> { geometry.window(now: content.now) }
+
+    private func drawGrid(in context: inout GraphicsContext) {
+        let row = geometry.semitoneHeight
+        for semitone in geometry.gridSemitones {
+            let y = geometry.y(semitone: Double(semitone))
+            let pitchClass = ((semitone % 12) + 12) % 12
+            if [1, 3, 6, 8, 10].contains(pitchClass) {
+                context.fill(Path(CGRect(x: 0, y: y - row / 2, width: geometry.width, height: row)), with: .color(palette.sharpRow))
+            }
+        }
+        for semitone in geometry.gridSemitones {
+            let y = geometry.y(semitone: Double(semitone))
+            let isC = semitone % 12 == 0
+            var line = Path()
+            line.move(to: CGPoint(x: 0, y: y))
+            line.addLine(to: CGPoint(x: geometry.width, y: y))
+            context.stroke(line, with: .color(isC ? palette.octaveLine : palette.grid), lineWidth: 1)
+        }
+    }
+
+    private func drawBars(in context: inout GraphicsContext) {
+        let height = max(2 * content.toleranceCents / 100 * geometry.semitoneHeight, 6)
+        for bar in NoteDisplay.bars(of: content.analysis?.notes ?? [], in: window, rules: Self.rules) {
+            let rect = CGRect(
+                x: x(bar.start),
+                y: geometry.y(semitone: bar.semitone) - height / 2,
+                width: max(x(bar.end) - x(bar.start), 2),
+                height: height
+            )
+            let shape = Path(roundedRect: rect, cornerRadius: 3)
+            switch bar.form {
+            case .target:
+                let isAtMarker = bar.start <= content.now && content.now < bar.end
+                context.fill(shape, with: .color(palette.bar.opacity(isAtMarker ? 0.6 : 0.32)))
+                context.stroke(shape, with: .color(palette.bar), lineWidth: 1)
+            case .uncertain:
+                context.stroke(shape, with: .color(palette.uncertain), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+        }
+    }
+
+    private func drawCurve(in context: inout GraphicsContext) {
+        guard let analysis = content.analysis else { return }
+        var clear = Path()
+        var quiet = Path()
+        for part in NoteDisplay.curve(of: analysis, in: window, rules: Self.rules) {
+            if part.isQuiet {
+                add(part.points, to: &quiet)
+            } else {
+                add(part.points, to: &clear)
+            }
+        }
+        context.stroke(clear, with: .color(palette.curve.opacity(0.85)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        context.stroke(quiet, with: .color(palette.uncertain), style: StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
+    }
+
+    private func drawLive(in context: inout GraphicsContext) {
+        let interval = content.analysis?.interval ?? 0.01
+        let trace = NoteDisplay.liveTrace(
+            of: content.live,
+            interval: interval,
+            toleranceCents: content.toleranceCents,
+            in: window,
+            rules: Self.rules
+        )
+        for segment in trace {
+            var path = Path()
+            add(segment.points, to: &path)
+            context.stroke(path, with: .color(palette.live(segment.deviation)), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+        }
+    }
+
+    private func add(_ points: [CurvePoint], to path: inout Path) {
+        guard let first = points.first else { return }
+        path.move(to: point(first))
+        if points.count == 1 {
+            path.addLine(to: point(first))
+        }
+        for next in points.dropFirst() {
+            path.addLine(to: point(next))
+        }
+    }
+
+    private func drawMarker(in context: inout GraphicsContext) {
+        let markerX = geometry.markerX
+        var line = Path()
+        line.move(to: CGPoint(x: markerX, y: 0))
+        line.addLine(to: CGPoint(x: markerX, y: geometry.height))
+        context.stroke(line, with: .color(palette.text.opacity(0.75)), lineWidth: 1.5)
+
+        var cap = Path()
+        cap.move(to: CGPoint(x: markerX - 6, y: 0))
+        cap.addLine(to: CGPoint(x: markerX + 6, y: 0))
+        cap.addLine(to: CGPoint(x: markerX, y: 8))
+        cap.closeSubpath()
+        context.fill(cap, with: .color(palette.text))
+
+        guard let sample = content.latest, let hz = sample.hz, abs(content.now - sample.time) < 0.5 else { return }
+        let color = palette.live(readout.deviation)
+        let y = geometry.y(hz: hz)
+        let center = CGPoint(x: markerX, y: min(max(y, 9), geometry.height - 9))
+        if y < 0 || y > geometry.height {
+            let tip = y < 0 ? -9.0 : 9.0
+            var arrow = Path()
+            arrow.move(to: CGPoint(x: center.x - 7, y: center.y))
+            arrow.addLine(to: CGPoint(x: center.x + 7, y: center.y))
+            arrow.addLine(to: CGPoint(x: center.x, y: center.y + tip))
+            arrow.closeSubpath()
+            context.fill(arrow, with: .color(color))
+        } else {
+            let dot = Path(ellipseIn: CGRect(x: center.x - 6, y: center.y - 6, width: 12, height: 12))
+            context.fill(dot, with: .color(color))
+            context.stroke(dot, with: .color(palette.background), lineWidth: 2)
+        }
+
+        guard let text = readout.shortError else { return }
+        let label = context.resolve(Text(text).font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(color))
+        let labelSize = label.measure(in: CGSize(width: 200, height: 40))
+        let isAbove = (sample.cents ?? 0) >= 0
+        let preferred = center.y + (isAbove ? -1 : 1) * (14 + labelSize.height / 2)
+        let labelY = min(max(preferred, labelSize.height / 2 + 2), geometry.height - labelSize.height / 2 - 2)
+        let box = CGRect(
+            x: markerX + 10,
+            y: labelY - labelSize.height / 2 - 2,
+            width: labelSize.width + 10,
+            height: labelSize.height + 4
+        )
+        let pill = Path(roundedRect: box, cornerRadius: 4)
+        context.fill(pill, with: .color(palette.background.opacity(0.92)))
+        context.stroke(pill, with: .color(color), lineWidth: 1)
+        context.draw(label, at: CGPoint(x: box.midX, y: box.midY), anchor: .center)
+    }
+
+    private func drawNoteNames(in context: inout GraphicsContext) {
+        let row = geometry.semitoneHeight
+        for semitone in geometry.gridSemitones {
+            let pitchClass = ((semitone % 12) + 12) % 12
+            let isNatural = ![1, 3, 6, 8, 10].contains(pitchClass)
+            guard row >= 12 || (isNatural && row >= 7) || pitchClass == 0 else { continue }
+            let y = geometry.y(semitone: Double(semitone))
+            guard y >= 6, y <= geometry.height - 6, let label = NoteLabel(hz: Semitone.hz(Double(semitone))) else { continue }
+            let text = Text(label.text)
+                .font(.system(size: 11, weight: pitchClass == 0 ? .semibold : .regular))
+                .foregroundStyle(pitchClass == 0 ? palette.text : palette.secondaryText)
+            context.draw(text, at: CGPoint(x: Self.labelWidth - 6, y: Self.readoutHeight + y), anchor: .trailing)
+        }
+    }
+
+    private func drawReadout(in context: inout GraphicsContext) {
+        let color = content.latest?.cents == nil ? palette.text : palette.live(readout.deviation)
+        let columns: [(caption: String, value: String, width: Double, color: Color, meter: Double?)] = [
+            ("Note", readout.note, 60, palette.text, nil),
+            ("Error", readout.error, 176, color, nil),
+            ("Level", readout.level, 104, palette.text, readout.levelFraction),
+            ("Confidence", readout.confidence, 84, palette.text, readout.confidenceFraction),
+        ]
+        let total = columns.reduce(0) { $0 + $1.width }
+        var left = max(min(Self.labelWidth + geometry.markerX + 12, size.width - total - 4), 4)
+        for column in columns {
+            context.draw(
+                Text(column.caption).font(.system(size: 10)).foregroundStyle(palette.secondaryText),
+                at: CGPoint(x: left, y: 4),
+                anchor: .topLeading
+            )
+            context.draw(
+                Text(column.value).font(.system(size: 15, weight: .medium)).monospacedDigit().foregroundStyle(column.color),
+                at: CGPoint(x: left, y: 17),
+                anchor: .topLeading
+            )
+            if let fraction = column.meter {
+                let track = CGRect(x: left, y: 40, width: column.width - 20, height: 3)
+                context.fill(Path(roundedRect: track, cornerRadius: 1.5), with: .color(palette.grid))
+                let filled = CGRect(x: left, y: 40, width: track.width * fraction, height: 3)
+                context.fill(Path(roundedRect: filled, cornerRadius: 1.5), with: .color(palette.secondaryText))
+            }
+            left += column.width
+        }
     }
 }
