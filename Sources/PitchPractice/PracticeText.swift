@@ -57,6 +57,18 @@ enum PracticeText {
         }
     }
 
+    /// The key shift of a transposition, with the name of its interval.
+    static func transposition(_ semitones: Int) -> String {
+        let count = abs(semitones)
+        guard count > 0, count <= intervals.count else { return "Original key" }
+        return "\(count) \(count == 1 ? "semitone" : "semitones") \(semitones > 0 ? "up" : "down") (\(intervals[count - 1]))"
+    }
+
+    private static let intervals = [
+        "minor second", "major second", "minor third", "major third", "fourth", "tritone",
+        "fifth", "minor sixth", "major sixth", "minor seventh", "major seventh", "octave",
+    ]
+
     /// Why a note has no values, in place of the three values.
     static func scoreRemark(_ row: NoteRow) -> String? {
         if row.note.uncertain { return "Not scored: the original pitch is not clear" }

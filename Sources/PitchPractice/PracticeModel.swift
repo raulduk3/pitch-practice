@@ -6,6 +6,8 @@ import PitchCore
 struct PracticeMaterial: Sendable {
     var audio: SongAudio
     var analysis: Analysis
+    /// The transposition that the library holds for the song. Nil gives the value of the song.
+    var transposeSemitones: Int?
 }
 
 struct NoteRow: Identifiable, Equatable {
@@ -30,14 +32,20 @@ final class PracticeModel {
         /// Called only when the singer starts practice.
         var permission: @Sendable () async -> Bool
         var makeEngine: @MainActor (PracticeMaterial) throws -> PracticeEngine
+        var saveTransposition: @Sendable (Song, Int) throws -> Void = { _, _ in }
 
         static func system(library: Library) -> Dependencies {
             Dependencies(
                 load: { song in
-                    PracticeMaterial(audio: try SongAudio.load(song, from: library), analysis: try library.analysis(of: song.id))
+                    PracticeMaterial(
+                        audio: try SongAudio.load(song, from: library),
+                        analysis: try library.analysis(of: song.id),
+                        transposeSemitones: library.song(id: song.id)?.transposeSemitones
+                    )
                 },
                 permission: { isSmokeTest ? false : await MicrophonePermission.request() },
-                makeEngine: { try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SystemMicrophone()) }
+                makeEngine: { try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SystemMicrophone()) },
+                saveTransposition: { song, semitones in try library.setTransposition(semitones, of: song.id) }
             )
         }
     }
@@ -50,8 +58,10 @@ final class PracticeModel {
     private(set) var delay = DeviceDelay()
     private(set) var rows: [NoteRow] = []
     private(set) var message: String?
-    /// The reference of the comparison. The note display reads it.
+    /// The reference of the comparison, at the transposition of the song. The note display reads it.
     private(set) var analysis: Analysis?
+    /// The transposition of the song in semitones. `setTransposition` changes it.
+    private(set) var transposeSemitones: Int
     /// The last complete session. A take is made from it.
     private(set) var result: PracticeResult?
 
@@ -73,7 +83,10 @@ final class PracticeModel {
     init(song: Song, dependencies: Dependencies) {
         self.song = song
         self.dependencies = dependencies
+        transposeSemitones = Transposition.clamped(song.transposeSemitones)
     }
+
+    var settings: PracticeSettings { PracticeSettings(transposeSemitones: transposeSemitones) }
 
     var duration: Double { loaded?.audio.duration ?? song.duration }
     var canStart: Bool { material == .ready && (state == .idle || state == .finished) }
@@ -85,7 +98,8 @@ final class PracticeModel {
         do {
             let loaded = try await Task.detached(priority: .userInitiated) { try load(song) }.value
             self.loaded = loaded
-            analysis = loaded.analysis
+            transposeSemitones = Transposition.clamped(loaded.transposeSemitones ?? song.transposeSemitones)
+            analysis = loaded.analysis.transposed(semitones: Double(transposeSemitones))
             material = .ready
         } catch {
             material = .failed("The song could not be opened: \(error.localizedDescription)")
@@ -100,25 +114,63 @@ final class PracticeModel {
             return
         }
         do {
-            let engine = try dependencies.makeEngine(loaded)
-            engine.songSignal = signal
-            engine.monitoring = monitoring
-            engine.delayOffset = delayOffsetMilliseconds / 1000
-            try engine.start()
-            self.engine = engine
-            rows = []
-            latest = nil
-            result = nil
-            delay = engine.delay
-            refresh()
-            poll = Task { [weak self] in
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(50))
-                    self?.refresh()
-                }
-            }
+            try begin(loaded, at: 0)
         } catch {
             message = "The practice did not start: \(error.localizedDescription)"
+        }
+    }
+
+    /// Saves the transposition with the song. One session has one transposition,
+    /// so a change during practice ends the session and starts a new one at the same song time.
+    func setTransposition(_ semitones: Int) {
+        let semitones = Transposition.clamped(semitones)
+        guard semitones != transposeSemitones else { return }
+        transposeSemitones = semitones
+        analysis = loaded?.analysis.transposed(semitones: Double(semitones))
+        do {
+            try dependencies.saveTransposition(song, semitones)
+        } catch {
+            message = "The transposition was not saved: \(error.localizedDescription)"
+        }
+        restartSession()
+    }
+
+    private func restartSession() {
+        guard let engine, let loaded, state == .playing || state == .paused else { return }
+        let time = engine.songTime
+        let wasPaused = state == .paused
+        engine.stop()
+        poll?.cancel()
+        poll = nil
+        self.engine = nil
+        do {
+            try begin(loaded, at: time)
+            if wasPaused { pause() }
+        } catch {
+            state = .idle
+            message = "The practice did not start again: \(error.localizedDescription)"
+        }
+    }
+
+    private func begin(_ loaded: PracticeMaterial, at time: Double) throws {
+        let engine = try dependencies.makeEngine(loaded)
+        engine.songSignal = signal
+        engine.monitoring = monitoring
+        engine.delayOffset = delayOffsetMilliseconds / 1000
+        engine.settings = settings
+        if time > 0 { engine.seek(to: time) }
+        try engine.start()
+        self.engine = engine
+        rows = []
+        latest = nil
+        result = nil
+        delay = engine.delay
+        refresh()
+        poll = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(50))
+                self?.refresh()
+            }
         }
     }
 
@@ -155,7 +207,7 @@ final class PracticeModel {
         engine.stop()
         let result = engine.result
         self.result = result
-        rows = zip(loaded?.analysis.notes ?? [], result.scores).enumerated().map { index, pair in
+        rows = zip(engine.reference.notes, result.scores).enumerated().map { index, pair in
             NoteRow(id: index + 1, note: pair.0, score: pair.1)
         }
         poll?.cancel()

@@ -128,6 +128,11 @@ private func model(requests: Requests, permitted: Bool = true) -> PracticeModel 
     #expect(PracticeText.note(NoteLabel(hz: 440)) == "A4")
     #expect(PracticeText.milliseconds(0.0354) == "35 ms")
     #expect(PracticeText.percent(87.5) == "88 %")
+    #expect(PracticeText.transposition(0) == "Original key")
+    #expect(PracticeText.transposition(-1) == "1 semitone down (minor second)")
+    #expect(PracticeText.transposition(-3) == "3 semitones down (minor third)")
+    #expect(PracticeText.transposition(7) == "7 semitones up (fifth)")
+    #expect(PracticeText.transposition(12) == "12 semitones up (octave)")
 
     let sample = ComparisonSample(time: 1, hz: 440, referenceHz: 440, level: 0.1, confidence: 0.984)
     #expect(PracticeText.level(sample) == "-20 dBFS")
@@ -141,4 +146,92 @@ private func model(requests: Requests, permitted: Bool = true) -> PracticeModel 
     #expect(PracticeText.scoreRemark(NoteRow(id: 1, note: note, score: sung)) == nil)
     #expect(PracticeText.scoreRemark(NoteRow(id: 1, note: note, score: silent)) == "No voice")
     #expect(PracticeText.scoreRemark(NoteRow(id: 1, note: unclear, score: nil)) == "Not scored: the original pitch is not clear")
+}
+
+private final class Engines: @unchecked Sendable {
+    var made: [PracticeEngine] = []
+}
+
+private final class Saved: @unchecked Sendable {
+    private let lock = NSLock()
+    private var semitones: [Int] = []
+    func add(_ value: Int) { lock.withLock { semitones.append(value) } }
+    var values: [Int] { lock.withLock { semitones } }
+}
+
+@MainActor
+private func settingsModel(stored: Int? = nil, engines: Engines = Engines(), saved: Saved = Saved()) -> PracticeModel {
+    PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
+        load: { _ in
+            var material = material()
+            material.transposeSemitones = stored
+            return material
+        },
+        permission: { true },
+        makeEngine: {
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SilentMicrophone(), output: .offline)
+            engines.made.append(engine)
+            return engine
+        },
+        saveTransposition: { _, semitones in saved.add(semitones) }
+    ))
+}
+
+@MainActor
+@Test func transpositionIsSavedWithTheSongAndMovesTheTargets() async throws {
+    let saved = Saved()
+    let model = settingsModel(stored: -2, saved: saved)
+    #expect(model.transposeSemitones == 0)
+    await model.load()
+    #expect(model.transposeSemitones == -2)
+    #expect(saved.values.isEmpty)
+    let original = try #require(material().analysis.notes.first)
+    #expect(abs(Cents.between(try #require(model.analysis?.notes.first).hz, and: original.hz) + 200) < 1e-9)
+
+    model.setTransposition(-5)
+    model.setTransposition(-5)
+    #expect(saved.values == [-5])
+    #expect(abs(Cents.between(try #require(model.analysis?.notes.first).hz, and: original.hz) + 500) < 1e-9)
+    #expect(model.state == .idle)
+
+    model.setTransposition(-40)
+    #expect(model.transposeSemitones == -12)
+    #expect(saved.values == [-5, -12])
+
+    await model.start()
+    model.stop()
+    #expect(model.result?.settings == PracticeSettings(transposeSemitones: -12))
+    #expect(abs(Cents.between(model.rows[0].note.hz, and: original.hz) + 1200) < 1e-9)
+}
+
+@MainActor
+@Test func changeOfTheTranspositionDuringPracticeStartsANewSessionAtTheSameSongTime() async throws {
+    let engines = Engines()
+    let model = settingsModel(engines: engines)
+    await model.load()
+    await model.start()
+    #expect(engines.made.count == 1)
+    _ = try engines.made[0].render(frameCount: 44_100)
+    model.refresh()
+    #expect(model.songTime == 1)
+
+    model.setTransposition(3)
+    #expect(engines.made.count == 2)
+    #expect(engines.made[0].state == .finished)
+    #expect(engines.made[0].settings.transposeSemitones == 0)
+    #expect(engines.made[1].settings.transposeSemitones == 3)
+    #expect(model.state == .playing)
+    #expect(model.songTime == 1)
+    #expect(model.rows.isEmpty)
+
+    model.pause()
+    model.setTransposition(4)
+    #expect(engines.made.count == 3)
+    #expect(model.state == .paused)
+    #expect(model.songTime == 1)
+
+    model.stop()
+    #expect(model.result?.settings.transposeSemitones == 4)
+    model.setTransposition(5)
+    #expect(engines.made.count == 3)
 }

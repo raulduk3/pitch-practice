@@ -36,6 +36,7 @@ struct PracticeView: View {
                 Divider()
                 NoteDisplayArea(model: model)
                 Divider()
+                PlaybackControls(model: model)
                 SoundControls(model: model)
                 if !model.rows.isEmpty {
                     Divider()
