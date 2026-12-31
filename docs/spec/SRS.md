@@ -49,7 +49,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Verified by: Inject a known delay, check alignment at both ends of a song and measure the time to the first pitch result.
 
 **PR-05.** For each note, the system MUST report median signed error, mean absolute error and the percentage of reliable target time within an adjustable tolerance.
-<!-- id: SRS-PR-05 | sdd: SDD-1.1.5 | gap: #1 -->
+<!-- id: SRS-PR-05 | sdd: SDD-1.1.5 -->
 
 - Behavior: The default tolerance is ±25 cents.
 - Verified by: Against 440 Hz, check 440 Hz (100%), 880 Hz (+1200 cents, 0%) and half silence after a correct half (50%).

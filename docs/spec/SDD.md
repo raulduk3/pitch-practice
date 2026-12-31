@@ -48,7 +48,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Emit time, note, octave, Hz, signed cents, microphone level and pitch confidence independently of any display.
 
 #### SDD-1.1.5 Note accuracy
-<!-- id: SDD-1.1.5 | implements: SRS-PR-05 | gap: #1 -->
+<!-- id: SDD-1.1.5 | implements: SRS-PR-05 | code: Sources/PitchCore/NoteScorer.swift#NoteScorer | tests: Tests/PitchCoreTests/NoteScorerTests.swift -->
 
 - Use twelve-tone equal temperament with A4 at 440 Hz for labels only.
 - Compute cents as 1200 × log₂(live Hz / reference Hz) without rounding or octave reduction.
