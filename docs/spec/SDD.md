@@ -251,7 +251,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - For two takes, show the values of both takes in one row. Where the width is too small, show one row for each take.
 
 #### SDD-1.1.16 Live help
-<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
+<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchCore/LiveHelp.swift#NextNote, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
 
 - Decide the cue in the core module from each comparison sample in sequence. The practice model gives the new samples to the reader at each refresh of 50 ms.
 - Divide the song time by the playback rate, so that each time limit is in real time.
@@ -265,4 +265,10 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Do not clear them at a new target note. Its errors fill the mean in 0.2 s, and a clear at each note would make the cue blink.
 - Draw the cue next to the time marker, on the side of the voice that is away from the target. Its height is the mean pitch of the last 0.2 s, so a vibrato does not move it.
 - Give the point of the voice the color of the cue. A voice outside the visible pitches is a ring at the edge, because an arrow there has the opposite direction of the cue.
-- VoiceOver says the word of the cue in place of the error.
+- Compute the next note in the core module from the phrases (SDD-1.1.8) and the song time that the singer hears. The phrases have the transposition of the song.
+- The current note is the last certain bar that starts at or before the song time. The next note is the certain bar after it.
+- Round the difference of the two pitches to a semitone. Do not use the difference of the two note names, which can be one semitone more.
+- Show the next note from 1 s before its start, but not before the start of the current note. Show nothing when this time is less than 0.5 s.
+- The result depends on the song time only and has no state, so a move in the song needs no reset.
+- Draw the next note as a filled label with the color of the target notes, at a fixed place at the top of the plot next to the time marker. The cue is an outlined label at the voice and stays below that place.
+- VoiceOver says the word of the cue in place of the error, then the next note with its semitones and its direction.

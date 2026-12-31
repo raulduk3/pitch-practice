@@ -7,6 +7,7 @@ struct LiveHelp {
     var cue: Cue?
     /// The height of the cue in the display.
     var semitone: Double?
+    var next: NextNote?
 }
 
 /// What the note display shows at one song time. It holds values only, so that an image can be made from fixed data.
@@ -46,23 +47,31 @@ struct NoteDisplayArea: View {
             : model.songTime
         let interval = model.analysis?.interval ?? 0.01
         let kept = Int(NoteDisplayRules().secondsBeforeMarker / interval) + 100
+        // The sound of a song time reaches the ear later by the output latency.
+        let now = model.delay.heardSongTime(at: rendered, rate: model.settings.rate)
         return NoteDisplayContent(
             analysis: model.analysis,
             phrases: model.phrases,
             live: Array(model.comparisonSamples(from: max(model.comparisonSampleCount - kept, 0)).lastPass),
             latest: model.latest,
             quality: model.quality,
-            help: help,
-            // The sound of a song time reaches the ear later by the output latency.
-            now: model.delay.heardSongTime(at: rendered, rate: model.settings.rate),
+            help: help(at: now),
+            now: now,
             toleranceCents: Double(model.toleranceCents),
             marks: model.sectionLoop.marks
         )
     }
 
-    private var help: LiveHelp {
+    private func help(at now: Double) -> LiveHelp {
         guard model.state == .playing || model.state == .paused else { return LiveHelp() }
-        return LiveHelp(cue: model.cue.cue, semitone: model.cue.semitone)
+        let marks = model.sectionLoop.marks
+        // The song goes back at the end of a repeated section, so a note after it does not come.
+        let end = marks.isRepeating ? marks.end ?? .infinity : .infinity
+        return LiveHelp(
+            cue: model.cue.cue,
+            semitone: model.cue.semitone,
+            next: NextNote.at(now, in: model.phrases, rate: model.settings.rate, end: end)
+        )
     }
 }
 
@@ -148,11 +157,24 @@ struct NoteDisplayReadout {
 
     private var spokenGuidance: String {
         guard let help else { return "error \(error)" }
-        return help.cue.map { "cue \(CueText.word($0))" } ?? "no cue"
+        let cue = help.cue.map { "cue \(CueText.word($0))" } ?? "no cue"
+        return help.next.map { "\(cue), next note \(CueText.spokenStep($0))" } ?? cue
     }
 }
 
 enum CueText {
+    /// The word "next" and the number keep the arrow apart from the arrow of the cue.
+    static func step(_ next: NextNote) -> String {
+        guard next.semitones != 0 else { return "next same" }
+        return "next \(next.semitones > 0 ? "▲" : "▼") \(abs(next.semitones))"
+    }
+
+    static func spokenStep(_ next: NextNote) -> String {
+        guard next.semitones != 0 else { return "the same" }
+        let count = abs(next.semitones)
+        return "\(count) \(count == 1 ? "semitone" : "semitones") \(next.semitones > 0 ? "up" : "down")"
+    }
+
     static func shape(_ cue: Cue) -> String {
         switch cue {
         case .higher, .octaveHigher: "▲"
@@ -238,6 +260,8 @@ struct NoteDisplayDrawing {
     static let qualityColumns = [0.0, 76, 282]
     /// The width that the longest values of the quality need.
     static let qualityWidth = 430.0
+    /// The height of the place of the next note, at the top of the plot. In practice the cue stays below it.
+    static let nextHeight = 26.0
     static let rules = NoteDisplayRules()
 
     let content: NoteDisplayContent
@@ -273,6 +297,7 @@ struct NoteDisplayDrawing {
         drawLive(in: &plot)
         drawSecondVoice(in: &plot)
         drawMarker(in: &plot)
+        drawNext(in: &plot)
 
         drawNoteNames(in: &context)
         drawReadout(in: &context)
@@ -431,7 +456,8 @@ struct NoteDisplayDrawing {
         let label = context.resolve(Text(text).font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(color))
         let labelSize = label.measure(in: CGSize(width: 200, height: 40))
         let preferred = insideY(y) + (isAbove ? -1 : 1) * (14 + labelSize.height / 2)
-        let labelY = min(max(preferred, labelSize.height / 2 + 2), geometry.height - labelSize.height / 2 - 2)
+        let top = content.help == nil ? 0 : Self.nextHeight
+        let labelY = min(max(preferred, top + labelSize.height / 2 + 2), geometry.height - labelSize.height / 2 - 2)
         let box = CGRect(
             x: geometry.markerX + 10,
             y: labelY - labelSize.height / 2 - 2,
@@ -441,6 +467,16 @@ struct NoteDisplayDrawing {
         let pill = Path(roundedRect: box, cornerRadius: 4)
         context.fill(pill, with: .color(palette.background.opacity(0.92)))
         context.stroke(pill, with: .color(color), lineWidth: 1)
+        context.draw(label, at: CGPoint(x: box.midX, y: box.midY), anchor: .center)
+    }
+
+    /// The step to the next note is a filled label with the color of the target notes, at a fixed place. The cue is an outline at the voice.
+    private func drawNext(in context: inout GraphicsContext) {
+        guard let next = content.help?.next else { return }
+        let label = context.resolve(Text(CueText.step(next)).font(.system(size: 12, weight: .semibold)).monospacedDigit().foregroundStyle(palette.background))
+        let labelSize = label.measure(in: CGSize(width: 200, height: 40))
+        let box = CGRect(x: geometry.markerX + 10, y: 4, width: labelSize.width + 16, height: Self.nextHeight - 6)
+        context.fill(Path(roundedRect: box, cornerRadius: box.height / 2), with: .color(palette.bar))
         context.draw(label, at: CGPoint(x: box.midX, y: box.midY), anchor: .center)
     }
 

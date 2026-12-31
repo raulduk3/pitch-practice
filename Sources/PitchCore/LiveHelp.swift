@@ -102,3 +102,37 @@ public struct CueReader: Sendable, Equatable {
         differsSince = nil
     }
 }
+
+/// The step to the next target note, which the display shows before the note comes.
+public struct NextNote: Sendable, Equatable {
+    /// The real time before the note at which its step shows.
+    public static let leadSeconds = 1.0
+    /// A step that would show for a shorter real time does not show, so that a run of short notes gives no fast change of numbers.
+    public static let readSeconds = 0.5
+
+    /// A positive value is up. 0 is the same semitone.
+    public var semitones: Int
+
+    public init(semitones: Int) {
+        self.semitones = semitones
+    }
+
+    /// The step from the certain note at `now`, or from the last one before it. Nil when no step shows at this song time.
+    /// `rate` is the seconds of song in one second of clock. A note at `end` or later does not come.
+    public static func at(_ now: Double, in phrases: [Phrase], rate: Double = 1, end: Double = .infinity) -> NextNote? {
+        var current: JoinedNote?
+        for phrase in phrases {
+            for note in phrase.notes where !note.uncertain {
+                guard note.start > now else {
+                    current = note
+                    continue
+                }
+                guard let current, note.start < end else { return nil }
+                let shownFrom = max(note.start - leadSeconds * rate, current.start)
+                guard now >= shownFrom, note.start - shownFrom >= readSeconds * rate else { return nil }
+                return NextNote(semitones: Int((note.semitone - current.semitone).rounded()))
+            }
+        }
+        return nil
+    }
+}

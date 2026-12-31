@@ -302,3 +302,36 @@ func practiceGivesTheCueOfTheVoiceAndKeepsTheCentsForTheScores(cents: Double, cu
     let after = try #require(NoteDisplayArea(model: model).content(at: Date()).help)
     #expect(after.cue == nil)
 }
+
+/// Two tones of one song, 220 Hz and three semitones above it.
+@MainActor
+@Test func practiceShowsTheNextNoteInTheKeyThatTheSingerSet() async throws {
+    let engines = Engines()
+    let notes = [Note(start: 0, end: 1, hz: 220, uncertain: false), Note(start: 1, end: 2, hz: Semitone.hz(60), uncertain: false)]
+    let samples = (0..<200).map { PitchSample(time: Double($0) / 100, hz: $0 < 100 ? 220 : Semitone.hz(60), confidence: 0.9) }
+    let model = PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
+        load: { _ in PracticeMaterial(audio: material().audio, analysis: Analysis(interval: 0.01, samples: samples, notes: notes)) },
+        permission: { true },
+        makeEngine: {
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SilentMicrophone(), output: .offline, toleranceCents: $1)
+            engines.made.append(engine)
+            return engine
+        }
+    ))
+    await model.load()
+    model.setTransposition(-5)
+    #expect(model.phrases.map { $0.notes.map { Int($0.semitone.rounded()) } } == [[52, 55]])
+    let area = NoteDisplayArea(model: model)
+    #expect(try #require(area.content(at: Date()).help).next == nil)
+
+    await model.start()
+    _ = try engines.made[0].render(frameCount: 22_050)
+    model.pause()
+    #expect(area.content(at: Date()).help?.next == NextNote(semitones: 3))
+
+    model.sectionLoop.setStart(0)
+    model.sectionLoop.setEnd(1)
+    model.sectionLoop.toggleRepeat()
+    #expect(try #require(area.content(at: Date()).help).next == nil)
+    model.stop()
+}

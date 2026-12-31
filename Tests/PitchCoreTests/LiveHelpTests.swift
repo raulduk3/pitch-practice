@@ -148,3 +148,79 @@ func theCueGoesAwayInARestAndStaysThroughAConsonant(rate: Double) throws {
     let run = Run(seconds: 5) { ($0 * 100).rounded().truncatingRemainder(dividingBy: 50) < 2 ? 1200 : 0 }
     #expect(run.cues == [.good])
 }
+
+private func phrases(_ notes: [(start: Double, end: Double, semitone: Double)], uncertain: Set<Int> = []) -> [Phrase] {
+    Phrase.phrases(of: notes.enumerated().map { Note(start: $1.start, end: $1.end, hz: Semitone.hz($1.semitone), uncertain: uncertain.contains($0)) })
+}
+
+@Test func theNextNoteShowsItsStepBeforeItComes() {
+    let up = phrases([(1, 3, 60), (3.1, 4, 63)])
+    #expect(NextNote.at(2, in: up) == nil)
+    #expect(NextNote.at(2.2, in: up) == NextNote(semitones: 3))
+    #expect(NextNote.at(3.05, in: up) == NextNote(semitones: 3))
+    #expect(NextNote.at(3.2, in: up) == nil)
+    #expect(NextNote.at(2.5, in: phrases([(1, 3, 60), (3, 4, 55)])) == NextNote(semitones: -5))
+    // The step is a real distance: 1.6 semitones is 2, and 0.4 is the same semitone.
+    #expect(NextNote.at(2.5, in: phrases([(1, 3, 60), (3, 4, 61.6)])) == NextNote(semitones: 2))
+    #expect(NextNote.at(3.5, in: phrases([(1, 3, 60), (4, 5, 60.4)])) == NextNote(semitones: 0))
+}
+
+@Test func inAStopTheStepIsFromTheLastNote() {
+    let song = phrases([(1, 2, 60), (8, 9, 67)])
+    #expect(NextNote.at(5, in: song) == nil)
+    #expect(NextNote.at(7.5, in: song) == NextNote(semitones: 7))
+    // Before the first note there is no note to start from, and after the last note no note comes.
+    #expect(NextNote.at(0.5, in: song) == nil)
+    #expect(NextNote.at(8.5, in: song) == nil)
+}
+
+@Test func anUncertainNoteGivesNoStep() {
+    let song = phrases([(1, 2, 60), (2.1, 3, 72), (3.1, 4, 62)], uncertain: [1])
+    #expect(NextNote.at(1.8, in: song) == nil)
+    #expect(NextNote.at(2.8, in: song) == NextNote(semitones: 2))
+}
+
+@Test(arguments: [0.5, 1.0])
+func eachStepShowsLongEnoughToRead(rate: Double) throws {
+    // Notes of 0.2 s of real time, then notes of 0.7 s.
+    var notes: [(start: Double, end: Double, semitone: Double)] = []
+    var time = 0.0
+    for index in 0..<20 {
+        let length = index < 10 ? 0.2 : 0.7
+        notes.append((time * rate, (time + length) * rate, 60 + [0, 2, 7, 1][index % 4]))
+        time += length
+    }
+    let song = phrases(notes)
+    var shown: [(value: NextNote?, start: Double)] = []
+    for slot in 0..<Int(time * 100) {
+        let next = NextNote.at(Double(slot) / 100 * rate, in: song, rate: rate)
+        if shown.last?.value != next { shown.append((next, Double(slot) / 100)) }
+    }
+    // The ten short notes give no step, and each long note but the last gives one.
+    #expect(try #require(shown.first).start >= 2)
+    #expect(shown.compactMap(\.value).count == 9)
+    for (first, second) in zip(shown, shown.dropFirst()) where first.value != nil {
+        #expect(second.start - first.start >= NextNote.readSeconds - 0.011)
+    }
+}
+
+@Test func theLeadIsInRealTime() {
+    let song = phrases([(1, 3, 60), (3, 4, 63)])
+    #expect(NextNote.at(2.4, in: song, rate: 0.5) == nil)
+    #expect(NextNote.at(2.6, in: song, rate: 0.5) == NextNote(semitones: 3))
+}
+
+@Test func aNoteAfterTheEndOfARepeatedSectionIsNotNext() {
+    let song = phrases([(1, 3, 60), (3, 4, 63)])
+    #expect(NextNote.at(2.5, in: song, end: 3) == nil)
+    #expect(NextNote.at(2.5, in: song, end: 3.5) == NextNote(semitones: 3))
+}
+
+@Test func aTranspositionKeepsTheStep() {
+    let analysis = Analysis(interval: interval, samples: [], notes: [
+        Note(start: 1, end: 3, hz: Semitone.hz(60), uncertain: false), Note(start: 3, end: 4, hz: Semitone.hz(64), uncertain: false),
+    ])
+    for semitones in [-5.0, 0, 7] {
+        #expect(NextNote.at(2.5, in: Phrase.phrases(of: analysis.transposed(semitones: semitones).notes)) == NextNote(semitones: 4))
+    }
+}

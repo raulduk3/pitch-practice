@@ -146,16 +146,23 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Limits: For a sine vibrato, the rate is correct to 0.25 Hz and the extent to 5 cents. The pitch detector reads the extent of a fast vibrato some cents low.
 - Limits: The note in progress uses the last 30 s of samples. A target note with no clear pitch starts no new values next to the note.
 
-**PR-16.** The system MUST show the singer during practice in which direction to correct the voice.
+**PR-16.** The system MUST show the singer during practice in which direction to correct the voice and how far the next note is.
 <!-- id: SRS-PR-16 | sdd: SDD-1.1.16 -->
 
 - Behavior: The cue is "higher" for a flat voice, "lower" for a sharp voice and "good" for a voice in the tolerance. Each cue has a word and a shape.
 - Behavior: The arrow of the cue shows the direction to go. In practice, no other mark at the voice has an arrow.
 - Behavior: A voice that is 1000 cents or more from the original gets the cue "octave higher" or "octave lower". Its error in the scores does not change.
 - Behavior: A cue stays for 0.6 s or more before a different cue replaces it. This time is real time at each tempo.
-- Behavior: The cue goes away after 0.3 s with no voice or with no original pitch. It does not show before the start and after the stop.
+- Behavior: The cue goes away after 0.3 s with no voice or with no original pitch.
+- Behavior: Before a target note comes, an arrow and a number show its direction and its distance in semitones from the current note. In a stop, the distance is from the last note.
+- Behavior: The distance is in the key that the singer set. A note on the same rounded semitone has the word "same" and no arrow.
+- Behavior: The next note shows 1 s of real time before it comes. It has its own place, form and the word "next", so that it does not look like the cue.
+- Behavior: The cue and the next note do not show before the start and after the stop.
 - Verified by: Give a flat, a sharp and a correct voice at two tempos, and confirm each cue and the error in cents in the scores after the stop.
 - Verified by: Give vibratos from 4 Hz to 8 Hz with an extent from 50 cents to 100 cents, and confirm one cue that does not change.
-- Verified by: Give a voice that corrects its pitch, a rest and a new note, and confirm the new cue in less than 0.4 s and no cue in the rest.
+- Verified by: Give a voice that corrects its pitch, a rest and a new note, and confirm the new cue in less than 0.4 s when the old cue is older than 0.6 s, and no cue in the rest.
+- Verified by: Give a next note above, below and on the same semitone, a stop and a transposition, and confirm the direction and the distance.
 - Limits: The first cue of a voice comes after 0.35 s, so a shorter note after a rest gets no cue.
 - Limits: The cue "good" stays until the voice is 5 cents outside the tolerance, so that a small drift does not change it.
+- Limits: A distance that would show for less than 0.5 s does not show. A run of short notes thus gives no distances.
+- Limits: An uncertain note gives no distance. The first note of the song and a note after the end of a repeated section have none.

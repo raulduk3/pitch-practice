@@ -162,6 +162,53 @@ func aPhraseIsOneConnectedLineThatBreaksAtAStop(scheme: ColorScheme) throws {
     #expect(readout(nil, hz: nil).spoken.hasPrefix("Note –, no cue, level"))
 }
 
+@MainActor
+@Test func theNextNoteHasItsDirectionAndItsDistanceInSemitones() {
+    #expect(CueText.step(NextNote(semitones: 3)) == "next ▲ 3")
+    #expect(CueText.step(NextNote(semitones: -12)) == "next ▼ 12")
+    #expect(CueText.step(NextNote(semitones: 0)) == "next same")
+    func spoken(_ semitones: Int) -> String {
+        NoteDisplayReadout(content: NoteDisplayContent(help: LiveHelp(cue: .good, next: NextNote(semitones: semitones)))).spoken
+    }
+    #expect(spoken(3).contains(", cue good, next note 3 semitones up, level"))
+    #expect(spoken(-1).contains(", next note 1 semitone down, level"))
+    #expect(spoken(0).contains(", next note the same, level"))
+}
+
+/// The images are the visual proof of the next note above and below, with a cue, at the normal and the minimum width.
+@MainActor
+@Test(arguments: [ColorScheme.light, ColorScheme.dark])
+func theNextNoteIsAtAFixedPlaceAndTheCueDoesNotCoverIt(scheme: ColorScheme) throws {
+    let analysis = analysis()
+    let phrases = Phrase.phrases(of: analysis.notes)
+    for (now, step, cue, cents, name) in [(4.4, 1, Cue.good, 5.0, "next-up"), (7.9, -3, .good, 5, "next-down"), (4.4, 1, .lower, 900, "next-cue-at-top")] {
+        let next = try #require(NextNote.at(now, in: phrases))
+        #expect(next.semitones == step)
+        var live = voice(against: analysis, until: now, cents: 5)
+        let semitone = 64 + cents / 100
+        live[live.count - 1] = ComparisonSample(time: live[live.count - 1].time, hz: Semitone.hz(semitone), referenceHz: Semitone.hz(64), level: 0.1, confidence: 0.9)
+        let content = NoteDisplayContent(
+            analysis: analysis, phrases: phrases, live: live, latest: live.last,
+            help: LiveHelp(cue: cue, semitone: semitone, next: next), now: now
+        )
+        var none = content
+        none.help?.cue = nil
+        for width in [900.0, 608] {
+            let shown = try image(of: NoteDisplayCanvas(content: content), width: width, height: 300, scheme: scheme, name: "\(name)-\(Int(width))")
+            let noCue = try image(of: NoteDisplayCanvas(content: none), width: width, height: 300, scheme: scheme, name: "\(name)-no-cue")
+            let left = NoteDisplayDrawing.labelWidth + (width - NoteDisplayDrawing.labelWidth) * NoteDisplayRules().markerFraction + 10
+            let top = NoteDisplayDrawing.readoutHeight
+            // The label has the color of the target notes, and the cue changes no point of it.
+            #expect(color(shown, x: left + 6, y: top + 13) != color(shown, x: 20, y: 30))
+            for x in stride(from: left, to: left + 90, by: 1) {
+                for y in stride(from: top + 4, to: top + 24, by: 1) {
+                    #expect(color(shown, x: x, y: y) == color(noCue, x: x, y: y))
+                }
+            }
+        }
+    }
+}
+
 /// The images are the visual proof of the cue at the normal and the minimum width.
 @MainActor
 @Test(arguments: [ColorScheme.light, ColorScheme.dark])
