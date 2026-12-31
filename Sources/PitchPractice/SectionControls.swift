@@ -1,55 +1,70 @@
 import PitchCore
 import SwiftUI
 
+/// The marks of the section and its repeat, in the bar.
 struct SectionControls: View {
     let model: PracticeModel
 
     var body: some View {
         let loop = model.sectionLoop
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 4) {
-            GridRow {
-                Text("Section")
-                    .frame(width: 72, alignment: .leading)
-                HStack(spacing: 12) {
-                    mark("Set Start", value: loop.start) { loop.setStart($0) }
-                        .help("Set the start of the section at the song time of the moment.")
-                    mark("Set End", value: loop.end) { loop.setEnd($0) }
-                        .help("Set the end of the section at the song time of the moment.")
-                    Button(loop.isRepeating ? "Stop Repeat" : "Repeat") { loop.toggleRepeat() }
-                        .disabled(!loop.isRepeating && loop.section == nil)
-                        .help(loop.isRepeating
-                            ? "The song continues after the end of the section."
-                            : "The song continues at the start of the section and repeats it. Each pass gets its own scores.")
-                    Button("Clear") { loop.clear() }
-                        .disabled(loop.start == nil && loop.end == nil)
-                }
-            }
+        VStack(alignment: .leading, spacing: 2) {
             if let problem = loop.problem {
-                GridRow {
-                    Text("")
-                    Text(problem)
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                SectionProblem(text: problem)
+            } else {
+                Text("Section")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            HStack(spacing: 4) {
+                mark("Set Start", value: loop.start, help: "Set the start of the section at the song time of the moment.") { loop.setStart($0) }
+                mark("Set End", value: loop.end, help: "Set the end of the section at the song time of the moment.") { loop.setEnd($0) }
+                Toggle(isOn: Binding(get: { loop.isRepeating }, set: { _ in loop.toggleRepeat() })) {
+                    label("Repeat", value: loop.isRepeating ? "On" : "Off")
                 }
+                .toggleStyle(.button)
+                .disabled(!loop.isRepeating && loop.section == nil)
+                .help(loop.isRepeating
+                    ? "Click to stop the repeat. The song continues after the end of the section."
+                    : "Play the section again and again. Each pass gets its own scores.")
+                .accessibilityLabel("Repeat the section")
+                Button { loop.clear() } label: {
+                    Text("Clear").frame(height: ControlSizes.labelHeight)
+                }
+                .disabled(loop.start == nil && loop.end == nil)
+                .help("Remove the two marks of the section.")
+                .accessibilityLabel("Clear the section")
             }
         }
     }
 
-    private func mark(_ title: String, value: Double?, set: @escaping (Double) -> Void) -> some View {
-        HStack(spacing: 6) {
-            Button(title) { set(model.heardTime) }
-            Stepper(
-                value: Binding(get: { value ?? 0 }, set: set),
-                in: 0...max(model.duration, 0),
-                step: SectionLoopModel.step
-            ) {
-                Text(SectionText.time(value))
-                    .monospacedDigit()
-                    .frame(width: 46, alignment: .leading)
-            }
-            .disabled(value == nil)
-            .accessibilityLabel("\(title): \(SectionText.time(value))")
+    private func mark(_ name: String, value: Double?, help: String, set: @escaping (Double) -> Void) -> some View {
+        Button { set(model.heardTime) } label: { label(name, value: SectionText.time(value)) }
+            .help(help)
+            .accessibilityLabel(name)
+            .accessibilityValue(value == nil ? "Not set" : SectionText.time(value))
+    }
+
+    private func label(_ name: String, value: String) -> some View {
+        VStack(spacing: 0) {
+            Text(name)
+            Text(value)
+                .font(.caption)
+                .monospacedDigit()
         }
+        .frame(height: ControlSizes.labelHeight)
+    }
+}
+
+/// Why the two marks make no section.
+struct SectionProblem: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.triangle.fill")
+            .font(.caption)
+            .foregroundStyle(.red)
+            .lineLimit(1)
     }
 }
 

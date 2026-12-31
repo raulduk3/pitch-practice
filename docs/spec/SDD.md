@@ -47,7 +47,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Make an uncertain note where sound has a confidence from 0.5 to the voiced limit of 0.75.
 
 #### SDD-1.1.3 Headphones
-<!-- id: SDD-1.1.3 | implements: SRS-PR-03 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine | tests: Tests/PitchAudioTests/PracticeEngineTests.swift, Tests/PitchAudioTests/TempoEngineTests.swift, Tests/PitchAudioTests/DeviceChangeTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
+<!-- id: SDD-1.1.3 | implements: SRS-PR-03 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine, Sources/PitchPractice/ControlBar.swift#ControlBar | tests: Tests/PitchPracticeTests/ControlBarTests.swift, Tests/PitchAudioTests/PracticeEngineTests.swift, Tests/PitchAudioTests/TempoEngineTests.swift, Tests/PitchAudioTests/DeviceChangeTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
 
 - Load the vocal track and the accompaniment of the song. Practice does not load the original file.
 - The song signal is the sum of the two tracks, each multiplied by its gain. A voice that is off has a gain of 0.
@@ -56,6 +56,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Move a gain to its new value with a ramp. A change over the full range takes 10 ms.
 - Give each gain to the render thread as an atomic value. The render call takes no lock and makes no allocation.
 - Route the uncorrected microphone separately, with a level control and an off switch.
+- Give each voice one large button in the control bar (SDD-1.1.11) that sets it to on or off, with its volume below it. The music has a volume only.
+- Show the state of a voice with the icon and with a word, "On" with the volume or "Off", so that it does not depend on color.
 - Use one playback clock and one reference. The levels change neither of them.
 - Open the microphone, and ask for its permission, only when the singer starts practice.
 - The system stops the audio engine when a device connects or disconnects. Observe that notification of each engine.
@@ -75,7 +77,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Keep the emitted samples as the result of the session, and score each note from them.
 
 #### SDD-1.1.5 Note accuracy
-<!-- id: SDD-1.1.5 | implements: SRS-PR-05 | code: Sources/PitchCore/NoteScorer.swift#NoteScorer, Sources/PitchCore/NoteTries.swift#NoteTries, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/NoteScorerTests.swift, Tests/PitchCoreTests/NoteTriesTests.swift, Tests/PitchPracticeTests/TakesTests.swift -->
+<!-- id: SDD-1.1.5 | implements: SRS-PR-05 | code: Sources/PitchCore/NoteScorer.swift#NoteScorer, Sources/PitchCore/NoteTries.swift#NoteTries, Sources/PitchPractice/PracticeModel.swift#PracticeModel, Sources/PitchPractice/SettingsPanel.swift#SettingsPanel | tests: Tests/PitchPracticeTests/ControlBarTests.swift, Tests/PitchCoreTests/NoteScorerTests.swift, Tests/PitchCoreTests/NoteTriesTests.swift, Tests/PitchPracticeTests/TakesTests.swift -->
 
 - Use twelve-tone equal temperament with A4 at 440 Hz for labels only.
 - Compute cents as 1200 × log₂(live Hz / reference Hz) without rounding or octave reduction.
@@ -89,8 +91,9 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - A try is full when 20 % of the slots or less are absent, or three slots or less in a short note.
 - Score the last full try with a voice. With none, score the last try with a voice, and then the last try. Do not mix the samples of two tries.
 - Use the same try for the score, for the quality of the note (SDD-1.1.14) and for the voice curve of a take (SDD-1.1.12). For a pass, use only the samples of the pass.
-- The practice view has one tolerance control with steps of 5 cents. The note display uses the same value for the height of each target bar.
+- The settings of the practice view hold one tolerance control with steps of 5 cents. The note display uses the same value for the height of each target bar.
 - Keep one tolerance for one session. A change during practice ends the session and starts a new session at the same song time.
+- Show the note table only in the state after the stop. In a pause the session is not at its end, so the note display keeps the height.
 
 #### SDD-1.1.6 Intake folder
 <!-- id: SDD-1.1.6 | implements: SRS-PR-07 | code: Sources/PitchAudio/IntakeWatcher.swift#IntakeWatcher | tests: Tests/PitchAudioTests/ImportPipelineTests.swift -->
@@ -162,7 +165,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - The tempo is a setting of the practice view. The result of a session holds its transposition and its tempo.
 
 #### SDD-1.1.11 Section loop
-<!-- id: SDD-1.1.11 | implements: SRS-PR-11 | code: Sources/PitchCore/SongSection.swift#SongSection, Sources/PitchAudio/SongRenderer.swift#SongRenderer, Sources/PitchPractice/SectionLoopModel.swift#SectionLoopModel | tests: Tests/PitchCoreTests/SongSectionTests.swift, Tests/PitchAudioTests/SectionLoopTests.swift, Tests/PitchPracticeTests/SectionLoopModelTests.swift -->
+<!-- id: SDD-1.1.11 | implements: SRS-PR-11 | code: Sources/PitchCore/SongSection.swift#SongSection, Sources/PitchAudio/SongRenderer.swift#SongRenderer, Sources/PitchPractice/SectionLoopModel.swift#SectionLoopModel, Sources/PitchPractice/ControlBar.swift#ControlBar, Sources/PitchPractice/SettingsPanel.swift#SettingsPanel | tests: Tests/PitchPracticeTests/ControlBarTests.swift, Tests/PitchCoreTests/SongSectionTests.swift, Tests/PitchAudioTests/SectionLoopTests.swift, Tests/PitchPracticeTests/SectionLoopModelTests.swift -->
 
 - A section has a start and an end in song time. Refuse a section that is shorter than 1 s or outside the song.
 - Wrap in the render call of the song signal: the frame after the last frame of the section is its first frame.
@@ -177,11 +180,19 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - A pass is complete when its voice came to the end of the section.
 - Keep the passes in the result of the session.
 - The summary of a pass is the mean of the note scores. Each note counts with its duration.
-- Set each mark at the song time that the singer hears. Move a mark in steps of 0.1 s.
+- Set each mark at the song time that the singer hears. In the settings, move a mark in steps of 0.1 s.
+- Show the reason why two marks make no section in the bar, above the buttons of the section, and in the settings.
 - Show the section on the note display as a band with a line at each mark. Show the voice of the pass in progress only, from the last move back.
 - Compute the summaries and the note quality of the passes at the end of the session. During the session, the view has no pass.
 - After the stop, show one line for each pass with its summary, and the notes of the selected pass.
-- Keep the note display at its minimum height. Let the controls and the scores below it scroll when the window is too low.
+- Put the controls that the singer uses during the song in one bar below the song bar. The bar has a fixed height and does not scroll.
+- The first row of the bar holds play, stop, the song time, the two voices and the music. The second row holds the tempo, the key, the section and the settings.
+- Play is the largest control. The bar is complete at the minimum window of 640 × 560 points, also with the longest texts.
+- Change the tempo and the key with a minus button and a plus button. A click on the value goes back to 100 % or to the original key.
+- Put the tolerance, the delay correction and the exact section times in a popover that the settings button opens.
+- Give the note display the height that stays. Its minimum is 180 points.
+- After the stop, a table of scores takes from 72 to 220 points of the height of the note display. Only the table scrolls.
+- Give each control a name for VoiceOver and a help text. Use the controls of the system, so that each one takes the keyboard focus.
 
 #### SDD-1.1.12 Takes
 <!-- id: SDD-1.1.12 | implements: SRS-PR-12 | code: Sources/PitchCore/Take.swift#Take, Sources/PitchAudio/TakeRecorder.swift#TakeRecorder, Sources/PitchAudio/TakePlayer.swift#TakePlayer, Sources/PitchPractice/TakesModel.swift#TakesModel | tests: Tests/PitchCoreTests/TakeTests.swift, Tests/PitchAudioTests/TakeAudioTests.swift, Tests/PitchPracticeTests/TakesTests.swift -->
@@ -277,7 +288,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - A move clears the live cue, the values of the moment and the quality of the note in progress. During the song, the voice that is late by the device delay can still show for that time. It is too short for a cue at a delay below 0.35 s.
 - Find the phrase starts from the place at the time marker, in song time. A place 50 ms or less before a start is at that start.
 - Compare a place with a repeated section with a tolerance of 10 ms, because each mark is rounded to 10 ms.
-- Read the playback keys with a monitor of the key events of the window, so that a click on a control does not take the keys.
+- Read the playback keys with a monitor of the key events of the window, so that a click on a control does not take the keys. The popover of the settings is a second window and has its own monitor.
 - Give the event to the control with the focus when it is a text, or when the keyboard navigation of the system is on and the control uses the key.
 - A held arrow key moves again and again. A held space bar is one key.
 - Draw the song bar at the full width directly below the note display. End the mark of a phrase one point before the next one, so that a song of 15 minutes shows separate phrases.

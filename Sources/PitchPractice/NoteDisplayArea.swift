@@ -38,7 +38,7 @@ struct NoteDisplayArea: View {
         TimelineView(.animation(paused: model.state != .playing)) { timeline in
             NoteDisplayCanvas(content: content(at: timeline.date))
         }
-        .frame(minHeight: 240, maxHeight: .infinity)
+        .frame(minHeight: 180, maxHeight: .infinity)
     }
 
     func content(at date: Date) -> NoteDisplayContent {
@@ -484,8 +484,8 @@ struct NoteDisplayDrawing {
         let row = geometry.semitoneHeight
         for semitone in geometry.gridSemitones {
             let pitchClass = ((semitone % 12) + 12) % 12
-            let isNatural = ![1, 3, 6, 8, 10].contains(pitchClass)
-            guard row >= 12 || (isNatural && row >= 7) || pitchClass == 0 else { continue }
+            // In a low display, only names that are two semitones or more apart have a place.
+            guard row >= 12 || (row >= 7 && [2, 4, 7, 9].contains(pitchClass)) || pitchClass == 0 else { continue }
             let y = geometry.y(semitone: Double(semitone))
             guard y >= 6, y <= geometry.height - 6, let label = NoteLabel(hz: Semitone.hz(Double(semitone))) else { continue }
             let text = Text(label.text)

@@ -1,4 +1,3 @@
-import PitchAudio
 import PitchCore
 import SwiftUI
 
@@ -7,7 +6,7 @@ struct PracticeView: View {
     let close: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Button("Library") {
                     model.stop()
@@ -32,26 +31,22 @@ struct PracticeView: View {
             case .failed(let reason):
                 ContentUnavailableView("The song is not available", systemImage: "exclamationmark.triangle", description: Text(reason))
             case .ready:
-                Transport(model: model)
                 if let message = model.message {
                     Text(message)
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Divider()
                 NoteDisplayArea(model: model)
                     .movesSongByDrag(model)
+                if model.state == .finished, !model.rows.isEmpty {
+                    // The priority gives the table the height above the minimum of the note display.
+                    ScoreTables(model: model)
+                        .frame(minHeight: 72, maxHeight: 220)
+                        .layoutPriority(1)
+                }
                 SongBar(model: model)
                 Divider()
-                // The priority gives the note display its minimum height first. The controls scroll in the height that stays.
-                ViewThatFits(in: .vertical) {
-                    PracticeControls(model: model)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ScrollView {
-                        PracticeControls(model: model)
-                    }
-                }
-                .layoutPriority(1)
+                ControlBar(model: model)
             }
         }
         .padding(16)
@@ -60,116 +55,17 @@ struct PracticeView: View {
     }
 }
 
-private struct PracticeControls: View {
+/// The scores of the last session: of each pass of a repeated section, or of each note.
+private struct ScoreTables: View {
     let model: PracticeModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PlaybackControls(model: model)
-            SectionControls(model: model)
-            SoundControls(model: model)
-            if !model.sectionLoop.passes.isEmpty {
-                Divider()
+        if model.sectionLoop.passes.isEmpty {
+            ScoreList(rows: model.rows)
+        } else {
+            ScrollView {
                 SectionPassesView(loop: model.sectionLoop)
-            } else if !model.rows.isEmpty {
-                Divider()
-                ScoreList(rows: model.rows)
-                    .frame(minHeight: 120, idealHeight: 180)
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct Transport: View {
-    let model: PracticeModel
-
-    var body: some View {
-        HStack(spacing: 12) {
-            switch model.state {
-            case .idle:
-                Button("Start") { Task { await model.start() } }
-                    .keyboardShortcut(.defaultAction)
-            case .finished:
-                Button("Start Again") { Task { await model.start() } }
-            case .playing:
-                Button("Pause") { model.pause() }
-            case .paused:
-                Button("Continue") { model.resume() }
-            }
-            Button("Stop") { model.stop() }
-                .disabled(model.state != .playing && model.state != .paused)
-            Text("\(PracticeText.time(model.dragTime ?? model.songTime)) / \(PracticeText.time(model.duration))")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-            Spacer()
-        }
-    }
-}
-
-private struct SoundControls: View {
-    @Bindable var model: PracticeModel
-
-    var body: some View {
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 10) {
-            GridRow {
-                Text("Original voice")
-                VoiceControl(name: "Original voice", voice: $model.originalVoice)
-            }
-            GridRow {
-                Text("Your voice")
-                VoiceControl(name: "Your voice", voice: $model.monitoring)
-            }
-            GridRow {
-                Text("Music")
-                VolumeControl(name: "Music", level: $model.musicLevel)
-            }
-            GridRow {
-                Text("Delay")
-                HStack(spacing: 12) {
-                    Stepper(
-                        "Correction: \(PracticeText.milliseconds(model.delayOffsetMilliseconds / 1000))",
-                        value: $model.delayOffsetMilliseconds,
-                        in: -200...500,
-                        step: 5
-                    )
-                    Text("Devices: \(PracticeText.milliseconds(model.delay.inputLatency + model.delay.outputLatency))")
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-}
-
-/// The volume and the switch of one voice.
-struct VoiceControl: View {
-    let name: String
-    @Binding var voice: VoiceLevel
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VolumeControl(name: name, level: $voice.level)
-                .disabled(!voice.isOn)
-            Toggle("On", isOn: $voice.isOn)
-                .accessibilityLabel(name)
-        }
-    }
-}
-
-struct VolumeControl: View {
-    let name: String
-    /// From 0 to 1.
-    @Binding var level: Double
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Slider(value: $level, in: 0...1)
-                .frame(width: 160)
-                .accessibilityLabel("\(name) volume")
-            Text(PracticeText.percent(level * 100))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 48, alignment: .trailing)
         }
     }
 }
@@ -191,7 +87,6 @@ struct ScoreList: View {
                 )
             }
         }
-        .frame(minHeight: 160)
     }
 
     static func scoreCells(_ row: NoteRow) -> [String] {

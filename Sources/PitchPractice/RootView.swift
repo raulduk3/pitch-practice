@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct RootView: View {
+    static let minimumSize = CGSize(width: 640, height: 560)
+
     /// Absent in the smoke test, which must touch no folder.
     let library: LibraryModel?
     @State private var practice: PracticeModel?
@@ -22,6 +24,6 @@ struct RootView: View {
                 Color.clear
             }
         }
-        .frame(minWidth: 640, minHeight: 560)
+        .frame(minWidth: Self.minimumSize.width, minHeight: Self.minimumSize.height)
     }
 }

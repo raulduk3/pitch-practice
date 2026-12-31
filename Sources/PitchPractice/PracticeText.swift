@@ -61,6 +61,13 @@ enum PracticeText {
         return "\(count) \(count == 1 ? "semitone" : "semitones") \(semitones > 0 ? "up" : "down") (\(intervals[count - 1]))"
     }
 
+    /// The transposition for a small place: the direction with the number, and the unit.
+    static func keyStep(_ semitones: Int) -> (value: String, unit: String) {
+        let count = abs(semitones)
+        guard count > 0 else { return ("Original", "key") }
+        return ("\(semitones > 0 ? "Up" : "Down") \(count)", count == 1 ? "semitone" : "semitones")
+    }
+
     private static let intervals = [
         "minor second", "major second", "minor third", "major third", "fourth", "tritone",
         "fifth", "minor sixth", "major sixth", "minor seventh", "major seventh", "octave",
