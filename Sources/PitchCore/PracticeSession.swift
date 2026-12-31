@@ -101,16 +101,18 @@ public struct PracticeSession: Sendable {
     /// Frames outside the state `playing` are ignored.
     @discardableResult
     public mutating func add(_ frames: [YINFrame]) -> [ComparisonSample] {
-        add(frames) { SongPosition(time: $0) }
+        guard state == .playing else { return [] }
+        return add(frames) { SongPosition(time: $0) }
     }
 
     /// For a song time that is not continuous, for example with a repeated section.
     /// The time of each frame is a time that continues through each jump of the song, in seconds of song.
     /// `position` gives the place in the song at such a time, or nil where the song did not play.
     /// The session subtracts the device delay first, so a voice that arrives after a jump gets the place before the jump.
+    /// In a pause, a frame also counts when it has a place: the voice of the time before the pause arrives late.
     @discardableResult
     public mutating func add(_ frames: [YINFrame], position: (Double) -> SongPosition?) -> [ComparisonSample] {
-        guard state == .playing else { return [] }
+        guard state == .playing || state == .paused else { return [] }
         var emitted: [ComparisonSample] = []
         for var frame in frames {
             guard let place = position(frame.time - delay.total * settings.rate) else {

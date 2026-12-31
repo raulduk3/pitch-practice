@@ -349,6 +349,8 @@ final class PracticeModel {
         let snapshot = engine.snapshot
         state = snapshot.state
         songTime = snapshot.songTime
+        // After a move in a pause, the voice that still arrives belongs to the old place.
+        if state == .paused, latest == nil { samplesBeforeMove = snapshot.sampleCount }
         if snapshot.sampleCount > samplesBeforeMove { latest = snapshot.latest }
         delay = engine.delay
         for sample in engine.samples(from: cue.sampleCount) { cue.add(sample) }

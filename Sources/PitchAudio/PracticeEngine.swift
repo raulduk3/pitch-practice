@@ -406,9 +406,9 @@ public final class PracticeEngine: @unchecked Sendable {
                 }
             }
             noteRuns(&shared)
-            guard shared.session.state == .playing,
+            guard shared.session.state == .playing || shared.session.state == .paused,
                   let output = clock.frames(atClock: buffer.time),
-                  renderer.songFrame(atStream: output * rate) != nil
+                  holdsVoice(buffer, output: output, delay: shared.session.delay.total)
             else {
                 shared.tracker?.reset()
                 return
@@ -428,13 +428,21 @@ public final class PracticeEngine: @unchecked Sendable {
                     )
                 }
             }
-            guard let songFrame = renderer.lastSongFrame(atStream: output * rate) else { return }
+            guard shared.session.state == .playing, let songFrame = renderer.lastSongFrame(atStream: output * rate) else { return }
             let songTime = songFrame / StereoAudio.sampleRate
             let heardUntil = songTime + (Double(buffer.samples.count) / buffer.sampleRate - shared.session.delay.total) * rate
             if heardUntil >= duration {
                 shared.session.finish()
             }
         }
+    }
+
+    /// False when the song did not play at the time of the piece or at the time that its voice belongs to, which is earlier by the delay.
+    /// So the voice before a pause counts when it arrives in the pause, and a long pause needs no pitch detection.
+    private func holdsVoice(_ buffer: MicrophoneBuffer, output: Double, delay: Double) -> Bool {
+        let start = output - delay * StereoAudio.sampleRate
+        let end = start + Double(buffer.samples.count) / buffer.sampleRate * StereoAudio.sampleRate
+        return [output, start, end].contains { renderer.songFrame(atStream: $0 * playbackRate) != nil }
     }
 
     /// Adds the runs of the song stream that are new. The renderer keeps the last ones only, so each piece of the microphone signal calls this.

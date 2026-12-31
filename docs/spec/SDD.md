@@ -67,6 +67,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 <!-- id: SDD-1.1.4 | implements: SRS-PR-04 | code: Sources/PitchCore/PracticeSession.swift#PracticeSession | tests: Tests/PitchCoreTests/PracticeSessionTests.swift, Tests/PitchAudioTests/PracticeEngineTests.swift -->
 
 - Subtract measured device delay from capture time before lookup.
+- In a pause, keep the voice of the time before the pause that still arrives. It is late by the device delay, and the runs of the song stream give its song time.
 - Emit time, note, octave, Hz, signed cents, microphone level and pitch confidence independently of any display.
 - The device delay is the input latency and the output latency that the system reports, plus one offset that the singer sets.
 - Give each piece of the microphone signal its song time from the playback clock.
@@ -295,6 +296,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - A move clears the live cue, the values of the moment and the quality of the note in progress, also after the stop.
 - The start of a repeat and a new mark of a section that repeats go to the start of the section. They clear the same values as a move.
 - A change of the key also clears them, because they belong to the target in the old key. The table of scores stays.
+- A voice of the old place that arrives in a pause after the move gives no values.
 - During the song, the voice that is late by the device delay can still show for that time. It is too short for a cue at a delay below 0.35 s.
 - Find the phrase starts from the place at the time marker, in song time. A place 50 ms or less before a start is at that start.
 - Compare a place with a repeated section with a tolerance of 10 ms, because each mark is rounded to 10 ms.

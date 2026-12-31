@@ -259,6 +259,55 @@ private func sharp(_ cents: Double) -> Double { 220 * pow(2, cents / 1200) }
     #expect(curve.allSatisfy { abs(($0.cents ?? 99) - 5) < 3 })
 }
 
+/// The voice is late by the device delay, so a part of it comes after the pause.
+@MainActor
+@Test(arguments: [0.0, 150, 250])
+func aPauseKeepsTheLastTryFullAndAMoveForwardDoesNot(delay: Double) async throws {
+    let practice = await Practice()
+    let model = practice.model!
+    model.delayOffsetMilliseconds = delay
+    model.move(to: 0.5)
+    await model.start()
+    try practice.sing(sharp(5), blocks: 20)
+    model.move(to: 0.5)
+    try practice.sing(sharp(60), blocks: 10)
+    model.pause()
+    try practice.sing(sharp(60), blocks: 4)
+    model.resume()
+    try practice.sing(sharp(60), blocks: 10)
+    let held = model.comparisonSamples().lastPlay.filter { $0.hz != nil && $0.time >= 1 && $0.time < 2 }
+    #expect(held.count > 90)
+
+    model.move(to: 0.5)
+    try practice.sing(sharp(90), blocks: 7)
+    model.move(to: 1.7)
+    try practice.sing(sharp(90), blocks: 8)
+    model.stop()
+    #expect(abs(try #require(model.rows[0].score?.medianSignedCents) - 60) < 2)
+}
+
+@MainActor
+@Test func theLateVoiceOfTheOldPlaceGivesNoValuesAfterAMoveInAPause() async throws {
+    let practice = await Practice()
+    let model = practice.model!
+    model.delayOffsetMilliseconds = 250
+    model.move(to: 1)
+    await model.start()
+    try practice.sing(sharp(-60), blocks: 9)
+    model.pause()
+    model.move(to: 4.5)
+    for _ in 0..<4 {
+        try practice.sing(sharp(-60), blocks: 1)
+        #expect(model.latest == nil)
+        #expect(model.quality == nil)
+        #expect(model.cue.cue == nil)
+    }
+    model.resume()
+    try practice.sing(sharp(-60), blocks: 5)
+    #expect(try #require(model.latest).time > 4.5)
+    model.stop()
+}
+
 @MainActor
 @Test func aMoveOutsideTheRepeatedSectionStopsTheRepeatAndAMoveInsideKeepsIt() async throws {
     let practice = await Practice()
