@@ -94,6 +94,41 @@ private let timeToleranceSeconds = 0.005
     }
 }
 
+@Test(arguments: [50, 60])
+func soundOfTwoTonesStartsEarlyInItsLimitAndEndsOnTimeAtALowerTempo(tempo: Int) throws {
+    let starts = (0..<12).map { 1 + Double($0) * 1.1137 }
+    let seconds = 0.6
+    let chord = zip(tone(330, seconds: seconds, amplitude: 0.25), tone(550, seconds: seconds, amplitude: 0.25)).map { $0 + $1 }
+    var signal = [Float](repeating: 0, count: 15 * 44_100)
+    for start in starts {
+        let first = Int((start * sampleRate).rounded())
+        signal.replaceSubrange(first..<(first + chord.count), with: chord)
+    }
+    let song = SongAudio(vocals: stereo(signal), accompaniment: stereo(signal))
+    let engine = try engine(song, tempo: tempo)
+    playOnly("accompaniment", in: engine)
+    let rate = engine.playbackRate
+    try engine.start()
+    let output = try engine.render(frameCount: Int(15 / rate * sampleRate)).left
+
+    // The level of two equal tones is the level of one tone that is larger by the square root of 2.
+    let amplitude = 0.25 * 2.0.squareRoot()
+    var startErrors: [Double] = []
+    var endErrors: [Double] = []
+    for start in starts {
+        let from = Int((start / rate - 0.2) * sampleRate)
+        let rise = try #require(levelCrossing(in: output, from: from, rising: true, amplitude: amplitude))
+        let fall = try #require(levelCrossing(in: output, from: rise + 22_050, rising: false, amplitude: amplitude))
+        startErrors.append(Double(rise) / sampleRate - start / rate)
+        endErrors.append(Double(fall) / sampleRate - (start + seconds) / rate)
+    }
+    print("tempo \(tempo) %: the starts are \(startErrors.map { $0 * 1000 }) ms and the ends \(endErrors.map { $0 * 1000 }) ms from their time")
+    #expect(startErrors.allSatisfy { $0 > -0.015 && $0 < timeToleranceSeconds })
+    #expect(endErrors.allSatisfy { abs($0) < timeToleranceSeconds })
+    // With no transient preservation the starts are about 1 ms early and the attack is soft.
+    #expect(median(startErrors) < -timeToleranceSeconds)
+}
+
 @Test func originalVoiceStaysAlignedWithTheMusicInAnotherKeyAndAtALowerTempo() throws {
     let silence = [Float](repeating: 0, count: 44_100)
     let none = [Float](repeating: 0, count: 5 * 44_100)

@@ -156,6 +156,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 <!-- id: SDD-1.1.10 | implements: SRS-PR-10 | code: Sources/PitchAudio/PracticeEngine.swift#PracticeEngine | tests: Tests/PitchAudioTests/TempoEngineTests.swift, Tests/PitchCoreTests/TempoTests.swift -->
 
 - Set the rate of the time-pitch unit of the transposition. At 100 % and zero semitones the song does not pass the unit.
+- Keep the transient preservation of the unit on, which is its default. It keeps an attack sharp and starts a sound of more than one tone early.
 - The unit has rate steps of 1/512. Use the step nearest to the tempo for the unit and for the song time.
 - The song time is the count of output frames multiplied by the rate, from the start of the engine.
 - Give each pitch value of the microphone its song time: multiply its time in the microphone signal by the rate.

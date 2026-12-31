@@ -105,7 +105,9 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 
 - Behavior: The range is from 50 % to 100 % of the tempo of the song. The tempo works together with a transposition, and the target notes stay aligned with the audio.
 - Verified by: Play a known tone at a lower tempo and confirm its pitch, the longer duration, and the alignment of the target notes and of the comparison at both ends of a song.
-- Limits: The pitch of a tone at a lower tempo is correct to 3 cents and its time to 5 ms. The tempo has steps of 1/512, so 60 % plays at 59.96 %. The program does not save the tempo.
+- Limits: The pitch of a tone at a lower tempo is correct to 3 cents. The time of a melody and of the end of a tone is correct to 5 ms.
+- Limits: A tone or a drum hit can start early by up to 15 ms, because the program keeps the attack of each sound sharp. The song time and the scores do not change.
+- Limits: The tempo has steps of 1/512, so 60 % plays at 59.96 %. The program does not save the tempo.
 
 **PR-11.** The singer MUST be able to mark a section of a song and repeat it until stop, with scores for each pass.
 <!-- id: SRS-PR-11 | sdd: SDD-1.1.11 -->
