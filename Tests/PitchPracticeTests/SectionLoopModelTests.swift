@@ -72,16 +72,8 @@ private func model(_ made: Made) -> PracticeModel {
     try sing(engine, microphone: made.microphone, hz: 220 * pow(2, 60.0 / 1200), blocks: 13..<23)
     model.refresh()
     #expect(abs(model.songTime - 0.8) < 1e-9)
-    #expect(loop.passes.map(\.number) == [1, 2])
-    #expect(loop.shownPass?.number == 2)
+    #expect(loop.passes.isEmpty)
     #expect(model.rows.isEmpty)
-
-    let first = try #require(loop.passes[0].summary.meanSignedCents)
-    let second = try #require(loop.passes[1].summary.meanSignedCents)
-    #expect(abs(first) < 5)
-    #expect(second > 15)
-    loop.selectedPass = 1
-    #expect(loop.shownPass?.number == 1)
 
     loop.toggleRepeat()
     #expect(!loop.isRepeating)
@@ -94,6 +86,13 @@ private func model(_ made: Made) -> PracticeModel {
     #expect(loop.passes.map(\.number) == [1, 2, 3])
     #expect(loop.passes.map(\.isComplete) == [true, true, true])
     #expect(model.result?.passes == loop.passes)
+    #expect(loop.shownPass?.number == 3)
+    let first = try #require(loop.passes[0].summary.meanSignedCents)
+    let second = try #require(loop.passes[1].summary.meanSignedCents)
+    #expect(abs(first) < 5)
+    #expect(second > 15)
+    loop.selectedPass = 1
+    #expect(loop.shownPass?.number == 1)
 
     let view = PracticeView(model: model) {}
     for (width, height, name) in [(640.0, 560.0, "practice-with-passes-minimum"), (900.0, 760.0, "practice-with-passes")] {
@@ -191,13 +190,6 @@ func passTablesAndSectionBandDrawFromFixedData(scheme: ColorScheme) throws {
     let bitmap = try image(of: tables, width: 900, scheme: scheme, name: "section-passes")
     #expect(bitmap.pixelsWide == 1800)
     #expect(bitmap.pixelsHigh > 200)
-
-    let marks = PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
-        load: { _ in toneMaterial() }, permission: { true }, makeEngine: { _, _ in throw CocoaError(.featureUnsupported) }
-    ))
-    marks.sectionLoop.setStart(5.2)
-    marks.sectionLoop.setEnd(8.9)
-    _ = try controlImage(of: SectionControls(model: marks).padding(12), width: 640, height: 70, scheme: scheme, name: "section-controls")
 
     let analysis = Analysis(
         interval: 0.01,

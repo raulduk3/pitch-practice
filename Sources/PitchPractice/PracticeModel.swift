@@ -322,7 +322,6 @@ final class PracticeModel {
                 rate: engine.playbackRate
             )
         }
-        sectionLoop.refresh()
         guard state == .finished else { return }
 
         engine.stop()

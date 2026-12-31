@@ -19,7 +19,7 @@ final class SectionLoopModel {
     private(set) var start: Double?
     private(set) var end: Double?
     private(set) var isRepeating = false
-    /// The passes of the current or the last session. During a session, the pass in progress is not in it.
+    /// The passes of the last session. During a session it is empty.
     private(set) var passes: [SectionPass] = []
     /// The quality of each note of each pass, in the sequence of `passes`.
     private(set) var qualities: [[NoteQuality?]] = []
@@ -29,7 +29,6 @@ final class SectionLoopModel {
 
     @ObservationIgnored private weak var engine: PracticeEngine?
     @ObservationIgnored private var songDuration = Double.infinity
-    @ObservationIgnored private var seenPassCount = 0
     @ObservationIgnored private var interval = NoteQuality.interval
     @ObservationIgnored private var rate = 1.0
 
@@ -115,17 +114,7 @@ final class SectionLoopModel {
         passes = []
         qualities = []
         selectedPass = nil
-        seenPassCount = 0
         apply()
-    }
-
-    func refresh() {
-        guard let engine else { return }
-        let count = engine.passCount
-        guard count != seenPassCount else { return }
-        seenPassCount = count
-        passes = Array(engine.passes.dropLast())
-        qualities = NoteQuality.ofPasses(passes, samples: engine.samples(), interval: interval, rate: rate)
     }
 
     func finish(_ result: PracticeResult) {

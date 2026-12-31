@@ -63,6 +63,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 
 - Behavior: The default tolerance is ±25 cents.
 - Behavior: The singer sets the tolerance from ±5 cents to ±100 cents. One session has one tolerance, and a take keeps it.
+- Behavior: The scores show only after the stop, not while the song plays and not in a pause.
 - Behavior: A note that the singer sings more than one time in a session has the score of the last try. A try is one play of the note with no move back.
 - Behavior: The last try is the last one that plays the full note and has a voice. When no try does, the last try with a voice counts.
 - Behavior: A move back to listen, with no voice, thus changes no score. A move into the middle of a note, or out of it, keeps the score of an earlier full try.

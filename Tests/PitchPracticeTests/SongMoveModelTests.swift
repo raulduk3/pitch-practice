@@ -275,12 +275,10 @@ private func sharp(_ cents: Double) -> Double { 220 * pow(2, cents / 1200) }
 
     try practice.sing(sharp(0), blocks: 20)
     #expect(abs(model.songTime - 3) < 1e-4)
-    #expect(loop.passes.map(\.number) == [1])
     model.move(to: 5)
     #expect(loop.isRepeating)
     try practice.sing(sharp(0), blocks: 10)
     #expect(abs(model.songTime - 3) < 1e-4)
-    #expect(loop.passes.map(\.number) == [1, 2])
 
     model.move(to: 6)
     #expect(!loop.isRepeating)

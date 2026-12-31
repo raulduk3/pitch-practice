@@ -179,7 +179,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - The summary of a pass is the mean of the note scores. Each note counts with its duration.
 - Set each mark at the song time that the singer hears. Move a mark in steps of 0.1 s.
 - Show the section on the note display as a band with a line at each mark. Show the voice of the pass in progress only, from the last move back.
-- Show one line for each pass with its summary, and the notes of the selected pass.
+- Compute the summaries and the note quality of the passes at the end of the session. During the session, the view has no pass.
+- After the stop, show one line for each pass with its summary, and the notes of the selected pass.
 - Keep the note display at its minimum height. Let the controls and the scores below it scroll when the window is too low.
 
 #### SDD-1.1.12 Takes
