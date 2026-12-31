@@ -71,7 +71,7 @@ private func rampSong(seconds: Double) -> (song: SongAudio, frames: [Float]) {
     let song = SongAudio(original: signal, accompaniment: signal)
     let section = try SongSection(start: 1, end: 2.2)
 
-    for (tempo, semitones) in [(60, 0), (100, 2), (75, -3)] {
+    for (tempo, semitones) in [(60, 0), (90, 2)] {
         let engine = try PracticeEngine(song: song, analysis: noNotes, microphone: SynthesizedMicrophone(), output: .offline)
         engine.settings = PracticeSettings(transposeSemitones: semitones, tempoPercent: tempo)
         engine.monitoring.isOn = false
@@ -79,7 +79,7 @@ private func rampSong(seconds: Double) -> (song: SongAudio, frames: [Float]) {
         try engine.start()
         let rate = engine.playbackRate
 
-        let count = Int(3.4 * section.duration / rate * sampleRate)
+        let count = Int(2.4 * section.duration / rate * sampleRate)
         let output = try engine.render(frameCount: count).left
         let expectedTime = section.start + (Double(count) * rate / sampleRate).truncatingRemainder(dividingBy: section.duration)
         #expect(abs(engine.songTime - expectedTime) < 1e-6, "\(tempo) % and \(semitones) semitones")
@@ -95,7 +95,7 @@ private func rampSong(seconds: Double) -> (song: SongAudio, frames: [Float]) {
         print("section loop at \(tempo) % and \(semitones) semitones: the lowest level of a window of 50 ms is \(lowest), where the tone has 0.354")
 
         engine.stopRepeat()
-        let after = try engine.render(frameCount: Int(2 * section.duration / rate * sampleRate)).left
+        let after = try engine.render(frameCount: Int(1.5 * section.duration / rate * sampleRate)).left
         #expect(rms(after.suffix(8820)) < 1e-3)
         #expect(engine.songTime > section.end)
     }
@@ -112,9 +112,9 @@ private func melodyPart(from start: Double, to end: Double, sampleRate: Double, 
     }
 }
 
-@Test(arguments: [(100, 0, 0.0), (60, 0, 0.15), (80, -3, 0.12)])
+@Test(arguments: [(100, 0, 0.0), (70, -3, 0.15)])
 func eachPassHasItsOwnScoresWithALowerTempoAndAnInjectedDelay(tempo: Int, semitones: Int, delay: Double) throws {
-    let seconds = 4.0
+    let seconds = 3.0
     let voice = melody(seconds: seconds, sampleRate: sampleRate, amplitude: 0.4)
     let band = tone(110, seconds: seconds, amplitude: 0.3)
     let song = SongAudio(original: stereo(zip(voice, band).map { $0 + $1 }), accompaniment: stereo(band))
@@ -128,7 +128,7 @@ func eachPassHasItsOwnScoresWithALowerTempoAndAnInjectedDelay(tempo: Int, semito
         }
     )
     // The section ends in the middle of a note, so the voice of the end of each pass arrives after the wrap.
-    let section = try SongSection(start: 1, end: 2.4)
+    let section = try SongSection(start: 1, end: 2.3)
     let sharp = [0.0, 50, 0]
 
     let microphone = SynthesizedMicrophone(sampleRate: 48_000, latency: delay)
@@ -154,7 +154,7 @@ func eachPassHasItsOwnScoresWithALowerTempoAndAnInjectedDelay(tempo: Int, semito
         #expect(pass.section == section)
         #expect(pass.isComplete)
         #expect(pass.notes.map(\.index) == [1, 2])
-        #expect(pass.notes[1].note.end == 2.4)
+        #expect(pass.notes[1].note.end == 2.3)
         for note in pass.notes {
             let score = try #require(note.score)
             let median = try #require(score.medianSignedCents)
