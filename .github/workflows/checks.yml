@@ -1,10 +1,14 @@
-# Nondeploying review lane: pull requests into main. No push trigger, no dispatch,
-# no secrets, no deploy. The job names `test` and `verify-build` are the required checks in the
+# Nondeploying check lane: pull requests into main and pushes to main, because this repository
+# works on main. No dispatch, no secrets, no deploy. The job `test` runs on macOS because the
+# Swift package needs macOS. The job names `test` and `verify-build` are the required checks in the
 # branch rulesets.
 name: checks
 
 on:
   pull_request:
+    branches:
+      - main
+  push:
     branches:
       - main
 
@@ -20,7 +24,7 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -31,7 +35,7 @@ jobs:
 
       - name: Platform check
         env:
-          HYGIENE_BASE_REF: ${{ github.event.pull_request.base.sha }}
+          HYGIENE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: scripts/check
 
   verify-build:
