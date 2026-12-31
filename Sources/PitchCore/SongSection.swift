@@ -7,7 +7,6 @@ public enum SongSectionError: Error, Equatable, Sendable {
 
 /// A part of a song between two song times, which the singer repeats.
 public struct SongSection: Codable, Sendable, Equatable {
-    /// The playback keeps the last two runs of the song stream to find the song time of a late voice.
     /// A section must be longer than the largest device delay, so that the voice of one pass arrives before the pass after it ends.
     public static let minimumSeconds = 1.0
 

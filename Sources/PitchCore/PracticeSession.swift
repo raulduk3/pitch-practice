@@ -91,7 +91,7 @@ public struct PracticeSession: Sendable {
     }
 
     /// Call after a jump of the song time, so that no value joins the two sides of the jump.
-    public mutating func discontinuity() {
+    private mutating func discontinuity() {
         grid.reset()
         run = nil
     }

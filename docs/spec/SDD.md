@@ -144,7 +144,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Multiply each frequency of the analysis by 2 to the power of (semitones / 12). Do not change a time.
 - Keep one transposition for one session. A change during practice ends the session and starts a new session at the same song time.
 - Count the frames of the output with a node that is not behind the unit. The song time is the frame of the song that the output sounds.
-- The unit takes frames before the output sounds them. Keep the last two runs of the song stream to find the frame that sounds.
+- The unit takes frames before the output sounds them. Keep the last 64 runs of the song stream to find the frame that sounds, because each move in the song opens a run.
 - Add the latency that the unit reports to the output latency of the device delay.
 - Save the transposition in the file of the song.
 
@@ -170,7 +170,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Open a new run of the song stream at each wrap. Each run holds the number of its pass.
 - Detect the pitch of the microphone on the time of the song stream, which has no jump at a wrap.
 - Subtract the device delay from the stream time of each pitch value. Then find the song time and the pass in the runs.
-- A voice that arrives after a wrap belongs to the pass before the wrap. The last two runs give its song time, which sets the minimum length.
+- A move in the section opens a run with the number of the same pass.
+- A voice that arrives after a wrap belongs to the pass before the wrap. The runs give its song time. With the minimum length, it arrives before the pass after the wrap ends.
 - Keep the number of the pass in each comparison sample, because one song time has one sample for each pass.
 - Score each pass from its own samples. Cut each note to the section, and score the part that is in the section.
 - A pass is complete when its voice came to the end of the section.

@@ -254,3 +254,46 @@ func playbackOfATakeAlignsTheVoiceWithTheAccompanimentByTheDeviceDelay(tempo: In
         #expect(abs(voice[index] - band[index]) < 0.005)
     }
 }
+
+@Test(arguments: [(100, 0), (70, -3)])
+func playbackOfATakeFollowsEachMoveOfTheSession(tempo: Int, semitones: Int) throws {
+    let settings = PracticeSettings(transposeSemitones: semitones, tempoPercent: tempo)
+    let blocks = Int(4.2 / settings.rate * 10)
+    // Back to a place before the burst, two times. Each move is at a song time of about 1.8 s.
+    let moves = [Int(1.8 / settings.rate * 10): 0.8, Int(2.8 / settings.rate * 10): 0.5]
+    let move = { (engine: PracticeEngine, block: Int) in
+        if let time = moves[block] { engine.seek(to: time) }
+    }
+    // A session with no voice gives the times at which the output goes to each new place.
+    let (song, analysis) = burstSong(seconds: 2.4)
+    let microphone = SynthesizedMicrophone()
+    let first = try PracticeEngine(song: song, analysis: analysis, microphone: microphone, output: .offline)
+    first.settings = settings
+    try first.start()
+    try practice(first, microphone: microphone, voice: [], blocks: blocks) { move(first, $0) }
+    first.stop()
+    let runs = first.timeline.runs
+    #expect(runs.map(\.songTime) == [0, 0.8, 0.5])
+    let starts = runs.map { ($0.stream + 1 - $0.songTime) / first.playbackRate }
+
+    let recorded = try recordAndPlay(
+        tempo: tempo,
+        semitones: semitones,
+        delay: 0.12,
+        section: nil,
+        blocks: blocks,
+        voiceStarts: { _ in starts },
+        before: move
+    )
+    #expect(recorded.take.info.timeline.runs == runs)
+    #expect(try #require(recorded.take.scores[0]?.percentInTolerance) > 85)
+
+    let voice = onsets(in: recorded.output.right, amplitude: 0.5).map { Double($0) / sampleRate }
+    let band = onsets(in: zip(recorded.output.left, recorded.output.right).map { $0 - $1 }, amplitude: 0.4).map { Double($0) / sampleRate }
+    #expect(voice.count == 3)
+    #expect(band.count == 3)
+    for (index, start) in starts.enumerated() where index < voice.count && index < band.count {
+        #expect(abs(band[index] - start) < 0.005)
+        #expect(abs(voice[index] - band[index]) < 0.005)
+    }
+}
