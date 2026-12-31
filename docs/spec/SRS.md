@@ -110,6 +110,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 
 - Behavior: The singer marks the start and the end of the section on the time axis. The playback has no gap at the repeat.
 - Behavior: A pass is one play of the section from its start to its end. Each pass has its own score for each note in the section.
+- Behavior: A move in the section stays in the same pass. A move out of the section stops the repeat (SRS-PR-15).
 - Behavior: After the stop of the repeat, the song continues after the end of the section.
 - Verified by: Repeat a section of a known signal three times and confirm no gap, the song time of each pass and different scores for a singer who is sharp in one pass.
 - Limits: A section is 1 s or longer. With no transposition at full tempo, the output at the repeat is exact to the sample. The repeat has no cross-fade, and a listen test judges its sound.
@@ -143,7 +144,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The length and the rate of the vibrato are in real time, also at a lower tempo. A note that the singer holds for 2 s shows 2 s.
 - Behavior: The strength is the mean level in dBFS and its steadiness. The steadiness is the standard deviation of the level in dB.
 - Behavior: The vibrato is its rate in Hz and its extent in cents, or none. The extent is half of the distance between the top and the bottom of the cycle.
-- Behavior: During practice, the values of the target note in progress are next to the note, the error, the level and the confidence. They stay until the next target note starts.
+- Behavior: During practice, the values of the target note in progress are next to the note, the error, the level and the confidence. They stay until the next target note starts or the singer moves in the song.
 - Behavior: After a session, the note table shows the values of each note, also for each pass of a section. The takes view shows them for each note of two takes.
 - Behavior: In the range check, the values of the last held note show during each step. The result keeps the values of the lowest and of the highest note. They do not change which note is reliable.
 - Behavior: The values come from the samples that a take holds. A take that the program saved before this requirement gives the values with no change of its file.
@@ -158,6 +159,24 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Limits: For a sine vibrato, the rate is correct to 0.25 Hz and the extent to 5 cents. The pitch detector reads the extent of a fast vibrato some cents low.
 - Limits: The note in progress uses the last 30 s of samples. A target note with no clear pitch starts no new values next to the note.
 
+**PR-15.** The singer MUST be able to go to any place in the song before the start, while the song plays and in a pause.
+<!-- id: SRS-PR-15 | sdd: SDD-1.1.15 -->
+
+- Behavior: The song bar shows the full song with its phrases, the marked section and the current place. A click or a drag on the bar goes to that place.
+- Behavior: A drag of the note display to the right goes back in the song, and a drag to the left goes forward.
+- Behavior: The display follows a drag. The song plays on and goes to the new place at the end of the drag.
+- Behavior: The space bar starts, pauses and continues the song. The right arrow key goes to the start of the next phrase.
+- Behavior: The left arrow key goes to the start of the phrase in progress. In the first second of a phrase, it goes to the start of the phrase before it.
+- Behavior: A move does not end the session. One session stays one take with all its audio, and the playback of the take follows the moves.
+- Behavior: A move to a place outside a repeated section stops the repeat. A move in the section keeps it.
+- Behavior: A start begins at the current place. A stop keeps the place. A start at the end of the song begins at 0:00.
+- Behavior: After the end of a session, a move sets the place of the next start and does not change the scores that show.
+- Verified by: Move with the song bar and with the note display before the start, during the song and in a pause, and confirm the song time and the audio.
+- Verified by: Move forward and back with a known voice and a known delay, also in another key at a lower tempo, and confirm the alignment of the comparison.
+- Verified by: Play a take of a session with two moves and confirm that a known tone and the voice stay aligned.
+- Limits: A move has no cross-fade, and a listen test judges its sound.
+- Limits: With the keyboard navigation of the system on, a slider, a stepper or a table with the focus keeps the arrow keys, and a button keeps the space bar.
+
 **PR-16.** The system MUST show the singer during practice in which direction to correct the voice and how far the next note is.
 <!-- id: SRS-PR-16 | sdd: SDD-1.1.16 -->
 
@@ -165,7 +184,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: The arrow of the cue shows the direction to go. In practice, no other mark at the voice has an arrow.
 - Behavior: A voice that is 1000 cents or more from the original gets the cue "octave higher" or "octave lower". Its error in the scores does not change.
 - Behavior: A cue stays for 0.6 s or more before a different cue replaces it. This time is real time at each tempo.
-- Behavior: The cue goes away after 0.3 s with no voice or with no original pitch.
+- Behavior: The cue goes away after 0.3 s with no voice or with no original pitch, and at a move in the song.
 - Behavior: Before a target note comes, an arrow and a number show its direction and its distance in semitones from the current note. In a stop, the distance is from the last note.
 - Behavior: The distance is in the key that the singer set. A note on the same rounded semitone has the word "same" and no arrow.
 - Behavior: The next note shows 1 s of real time before it comes. It has its own place, form and the word "next", so that it does not look like the cue.

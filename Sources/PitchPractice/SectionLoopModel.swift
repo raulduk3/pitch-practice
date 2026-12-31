@@ -24,6 +24,8 @@ final class SectionLoopModel {
     /// The quality of each note of each pass, in the sequence of `passes`.
     private(set) var qualities: [[NoteQuality?]] = []
     var selectedPass: Int?
+    /// Gets the start of the section when the repeat takes the song there and no session is in progress.
+    @ObservationIgnored var goToStart: (Double) -> Void = { _ in }
 
     @ObservationIgnored private weak var engine: PracticeEngine?
     @ObservationIgnored private var songDuration = Double.infinity
@@ -77,11 +79,34 @@ final class SectionLoopModel {
             stopRepeat()
         } else if let section {
             isRepeating = true
-            engine?.repeatSection(section)
+            play(section)
         }
     }
 
-    /// A new session starts. With a repeat, it starts at the start of the section.
+    /// The place that a move to `time` gives. A move to a place outside a repeated section stops the repeat.
+    func move(to time: Double) -> Double {
+        guard isRepeating, let section else { return time }
+        guard isInside(time, section) else {
+            stopRepeat()
+            return time
+        }
+        return max(time, section.start)
+    }
+
+    /// The place at which a session starts: `time`, or the start of a repeated section that does not hold it.
+    func startPlace(_ time: Double) -> Double {
+        guard isRepeating, let section, !isInside(time, section) else { return time }
+        return section.start
+    }
+
+    /// A mark is rounded, so the start of a phrase can be a small time before the mark that the singer set there.
+    private func isInside(_ time: Double, _ section: SongSection) -> Bool {
+        time > section.start - Self.markPrecision && time < section.end - Self.markPrecision
+    }
+
+    private static let markPrecision = 0.01
+
+    /// A new session starts. A repeat stays on.
     func attach(to engine: PracticeEngine) {
         self.engine = engine
         songDuration = engine.duration
@@ -112,9 +137,17 @@ final class SectionLoopModel {
     private func apply() {
         guard isRepeating else { return }
         if let section {
-            engine?.repeatSection(section)
+            play(section)
         } else {
             stopRepeat()
+        }
+    }
+
+    private func play(_ section: SongSection) {
+        if let engine {
+            engine.repeatSection(section)
+        } else {
+            goToStart(section.start)
         }
     }
 
@@ -125,13 +158,6 @@ final class SectionLoopModel {
 
     private static func rounded(_ time: Double) -> Double {
         (max(time, 0) * 100).rounded() / 100
-    }
-}
-
-extension PracticeModel {
-    /// The song time that the singer hears at this moment.
-    var heardTime: Double {
-        max(delay.heardSongTime(at: displayTime, rate: settings.rate), 0)
     }
 }
 

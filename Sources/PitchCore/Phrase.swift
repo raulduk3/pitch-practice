@@ -23,6 +23,25 @@ public struct Phrase: Sendable, Equatable {
 }
 
 extension Phrase {
+    /// In this time after the start of a phrase, a step back goes to the phrase before it.
+    public static let stepBackSeconds = 1.0
+    /// A place this near to the start of a phrase is at its start.
+    private static let atStartSeconds = 0.05
+
+    /// The start of the phrase in progress, or of the phrase before it when the phrase just started. 0 before the first phrase.
+    public static func stepBack(from time: Double, in phrases: [Phrase]) -> Double {
+        guard let current = phrases.lastIndex(where: { $0.start <= time + atStartSeconds }) else { return 0 }
+        if time - phrases[current].start > stepBackSeconds { return phrases[current].start }
+        return current > 0 ? phrases[current - 1].start : 0
+    }
+
+    /// The start of the next phrase. Nil after the start of the last one.
+    public static func stepForward(from time: Double, in phrases: [Phrase]) -> Double? {
+        phrases.first { $0.start > time + atStartSeconds }?.start
+    }
+}
+
+extension Phrase {
     /// The error of a sum of times or pitches is smaller than this value, so a gap at the limit is a stop.
     private static let precision = 1e-6
 

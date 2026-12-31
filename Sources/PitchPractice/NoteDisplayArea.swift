@@ -42,13 +42,11 @@ struct NoteDisplayArea: View {
     }
 
     func content(at date: Date) -> NoteDisplayContent {
-        let rendered = model.state == .playing
-            ? clock.value.time(reported: model.displayTime, wall: date.timeIntervalSinceReferenceDate)
-            : model.songTime
+        let now = model.state == .playing && model.dragTime == nil
+            ? clock.value.time(reported: model.heardTime, wall: date.timeIntervalSinceReferenceDate)
+            : model.heardTime
         let interval = model.analysis?.interval ?? 0.01
         let kept = Int(NoteDisplayRules().secondsBeforeMarker / interval) + 100
-        // The sound of a song time reaches the ear later by the output latency.
-        let now = model.delay.heardSongTime(at: rendered, rate: model.settings.rate)
         return NoteDisplayContent(
             analysis: model.analysis,
             phrases: model.phrases,
@@ -67,9 +65,11 @@ struct NoteDisplayArea: View {
         let marks = model.sectionLoop.marks
         // The song goes back at the end of a repeated section, so a note after it does not come.
         let end = marks.isRepeating ? marks.end ?? .infinity : .infinity
+        // The cue belongs to the voice at the place that the song plays, not to the place that a drag shows.
+        let cue = model.dragTime == nil ? model.cue : CueReader()
         return LiveHelp(
-            cue: model.cue.cue,
-            semitone: model.cue.semitone,
+            cue: cue.cue,
+            semitone: cue.semitone,
             next: NextNote.at(now, in: model.phrases, rate: model.settings.rate, end: end)
         )
     }

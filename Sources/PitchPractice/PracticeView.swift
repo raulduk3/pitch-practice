@@ -40,6 +40,8 @@ struct PracticeView: View {
                 }
                 Divider()
                 NoteDisplayArea(model: model)
+                    .movesSongByDrag(model)
+                SongBar(model: model)
                 Divider()
                 // The priority gives the note display its minimum height first. The controls scroll in the height that stays.
                 ViewThatFits(in: .vertical) {
@@ -53,6 +55,7 @@ struct PracticeView: View {
             }
         }
         .padding(16)
+        .background(PlaybackKeys { model.perform($0) })
         .task { await model.load() }
     }
 }
@@ -96,7 +99,7 @@ private struct Transport: View {
             }
             Button("Stop") { model.stop() }
                 .disabled(model.state != .playing && model.state != .paused)
-            Text("\(PracticeText.time(model.songTime)) / \(PracticeText.time(model.duration))")
+            Text("\(PracticeText.time(model.dragTime ?? model.songTime)) / \(PracticeText.time(model.duration))")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
             Spacer()

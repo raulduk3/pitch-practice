@@ -60,7 +60,10 @@ final class PracticeModel {
     let song: Song
     private(set) var material = Material.loading
     private(set) var state = PracticeState.idle
+    /// The place in the song. With no session, the next start begins here.
     private(set) var songTime = 0.0
+    /// The place that a drag shows. The song goes there at the end of the drag.
+    private(set) var dragTime: Double?
     private(set) var latest: ComparisonSample?
     /// The quality of the note in progress. The values of a note stay until the next note starts.
     private(set) var quality: NoteQuality?
@@ -102,17 +105,24 @@ final class PracticeModel {
 
     /// The quality of the note in progress reads this many of the last samples: 30 s.
     static let qualitySamples = 3000
+    /// A start this near to the end of the song begins at 0:00.
+    static let endSeconds = 0.1
 
     @ObservationIgnored private let dependencies: Dependencies
     @ObservationIgnored private var loaded: PracticeMaterial?
     @ObservationIgnored private(set) var engine: PracticeEngine?
     @ObservationIgnored private var poll: Task<Void, Never>?
+    /// The count of the comparison samples at the last move. The values of the moment come from the samples after it.
+    @ObservationIgnored private var samplesBeforeMove = 0
+    /// True while the start waits for the permission, so that a second key does not start a second session.
+    @ObservationIgnored private var isStarting = false
     @ObservationIgnored private lazy var takeKeeper = dependencies.takeKeeper(song)
 
     init(song: Song, dependencies: Dependencies) {
         self.song = song
         self.dependencies = dependencies
         transposeSemitones = Transposition.clamped(song.transposeSemitones)
+        sectionLoop.goToStart = { [weak self] in self?.songTime = $0 }
     }
 
     var settings: PracticeSettings {
@@ -138,14 +148,16 @@ final class PracticeModel {
     }
 
     func start() async {
-        guard canStart, let loaded else { return }
+        guard canStart, !isStarting, let loaded else { return }
+        isStarting = true
+        defer { isStarting = false }
         message = nil
         guard await dependencies.permission() else {
             message = "Pitch Practice has no permission to use the microphone. Give it in System Settings, Privacy & Security, Microphone."
             return
         }
         do {
-            try begin(loaded, at: 0)
+            try begin(loaded, at: songTime < loaded.audio.duration - Self.endSeconds ? songTime : 0)
         } catch {
             message = "The practice did not start: \(error.localizedDescription)"
         }
@@ -206,14 +218,15 @@ final class PracticeModel {
         engine.monitoring = monitoring
         engine.delayOffset = delayOffsetMilliseconds / 1000
         engine.settings = settings
-        if time > 0 { engine.seek(to: time) }
         sectionLoop.attach(to: engine)
+        engine.seek(to: sectionLoop.startPlace(time))
         takeKeeper?.begin(engine)
         try engine.start()
         self.engine = engine
         rows = []
         latest = nil
         quality = nil
+        samplesBeforeMove = 0
         cue = CueReader(toleranceCents: Double(toleranceCents), rate: engine.playbackRate)
         result = nil
         delay = engine.delay
@@ -224,6 +237,36 @@ final class PracticeModel {
                 self?.refresh()
             }
         }
+    }
+
+    /// Goes to a place in the song and keeps the session. With no session, the next start begins there.
+    func move(to time: Double) {
+        guard material == .ready else { return }
+        dragTime = nil
+        let place = sectionLoop.move(to: min(max(time, 0), duration))
+        guard let engine, state == .playing || state == .paused else {
+            songTime = place
+            return
+        }
+        engine.seek(to: place)
+        refresh()
+        guard self.engine != nil else { return }
+        // The voice of the old place gives no cue and no values at the new place.
+        samplesBeforeMove = cue.sampleCount
+        cue.moved()
+        latest = nil
+        quality = nil
+    }
+
+    /// The display follows a drag, and the song plays on until `endDrag`.
+    func drag(to time: Double) {
+        guard material == .ready else { return }
+        dragTime = min(max(time, 0), duration)
+    }
+
+    func endDrag() {
+        guard let dragTime else { return }
+        move(to: dragTime)
     }
 
     func pause() {
@@ -256,21 +299,25 @@ final class PracticeModel {
     }
 
     var comparisonSampleCount: Int { engine?.snapshot.sampleCount ?? result?.samples.count ?? 0 }
-    /// The song time of the audio clock at this moment. `songTime` changes only at each refresh.
-    var displayTime: Double { engine?.songTime ?? songTime }
+    /// The song time at the time marker at this moment: what the singer hears, or the place at which the song continues.
+    /// `songTime` changes only at each refresh.
+    var heardTime: Double {
+        if let dragTime { return dragTime }
+        return state == .playing ? engine?.heardTime ?? songTime : songTime
+    }
 
     func refresh() {
         guard let engine else { return }
         let snapshot = engine.snapshot
         state = snapshot.state
         songTime = snapshot.songTime
-        latest = snapshot.latest ?? latest
+        if snapshot.sampleCount > samplesBeforeMove { latest = snapshot.latest }
         delay = engine.delay
         for sample in engine.samples(from: cue.sampleCount) { cue.add(sample) }
         if let analysis {
             quality = NoteQuality.inProgress(
                 notes: analysis.notes,
-                samples: engine.samples(from: max(snapshot.sampleCount - Self.qualitySamples, 0)).lastPlay,
+                samples: engine.samples(from: max(snapshot.sampleCount - Self.qualitySamples, samplesBeforeMove)).lastPlay,
                 interval: analysis.interval,
                 rate: engine.playbackRate
             )

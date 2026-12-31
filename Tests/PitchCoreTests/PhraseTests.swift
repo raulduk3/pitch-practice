@@ -89,3 +89,27 @@ private func sources(_ notes: [Note]) -> [[[Int]]] {
     #expect(sources(notes) == [[[0, 1]]])
     #expect(scores.map { $0?.percentInTolerance } == [100, 0])
 }
+
+@Test func aStepBackGoesToTheStartOfThePhraseAndThenToThePhraseBefore() {
+    let phrases = Phrase.phrases(of: [note(2, 5), note(6, 9), note(9.5, 9.9), note(10.3, 10.6)])
+    #expect(phrases.count == 4)
+    #expect(Phrase.stepBack(from: 8, in: phrases) == 6)
+    #expect(Phrase.stepBack(from: 6.9, in: phrases) == 2)
+    #expect(Phrase.stepBack(from: 6, in: phrases) == 2)
+    // The place can be some samples before the start that it was set to.
+    #expect(Phrase.stepBack(from: 5.99999, in: phrases) == 2)
+    #expect(Phrase.stepBack(from: 10.3, in: phrases) == 9.5)
+    #expect(Phrase.stepBack(from: 5.6, in: phrases) == 2)
+    #expect(Phrase.stepBack(from: 2.5, in: phrases) == 0)
+    #expect(Phrase.stepBack(from: 1, in: phrases) == 0)
+    #expect(Phrase.stepBack(from: 3, in: []) == 0)
+}
+
+@Test func aStepForwardGoesToTheStartOfTheNextPhrase() {
+    let phrases = Phrase.phrases(of: [note(2, 5), note(6, 9)])
+    #expect(Phrase.stepForward(from: 0, in: phrases) == 2)
+    #expect(Phrase.stepForward(from: 1.99999, in: phrases) == 6)
+    #expect(Phrase.stepForward(from: 4, in: phrases) == 6)
+    #expect(Phrase.stepForward(from: 6, in: phrases) == nil)
+    #expect(Phrase.stepForward(from: 0, in: []) == nil)
+}

@@ -116,7 +116,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 
 - Compute the geometry in the core module with no display framework. The display module only draws it.
 - Show 8 s of song time. Put the time marker at 30 % of the width. A later time is to the right of the marker.
-- Use the song time that the singer hears: the time of the audio clock minus the output latency.
+- Use the song time that the singer hears: the place in the song stream at the time of the audio clock minus the output latency. In a pause, use the place at which the song continues.
 - Map pitch to height on a semitone scale. A higher pitch is higher in the display.
 - Fit the pitch range to the notes near the visible time, with a margin of 2 semitones and a span of 12 semitones or more.
 - Fix the pitch range at each 2 s of song time and move it without a jump between these times.
@@ -166,7 +166,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 
 - A section has a start and an end in song time. Refuse a section that is shorter than 1 s or outside the song.
 - Wrap in the render call of the song signal: the frame after the last frame of the section is its first frame.
-- Start the repeat at the start of the section. After the stop of the repeat, do not wrap at the end of the section.
+- Go to the start of the section when the singer starts the repeat. A session with a repeat starts at the current place when it is in the section. After the stop of the repeat, do not wrap at the end of the section.
 - Open a new run of the song stream at each wrap. Each run holds the number of its pass.
 - Detect the pitch of the microphone on the time of the song stream, which has no jump at a wrap.
 - Subtract the device delay from the stream time of each pitch value. Then find the song time and the pass in the runs.
@@ -259,6 +259,29 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Show the values as three columns in each note table. Where the width is too small, show them as a second row below the scores of each note.
 - For two takes, show the values of both takes in one row. Where the width is too small, show one row for each take.
 
+#### SDD-1.1.15 Moves in the song
+<!-- id: SDD-1.1.15 | implements: SRS-PR-15 | code: Sources/PitchPractice/SongBar.swift#SongBar, Sources/PitchPractice/NoteDisplayDrag.swift#NoteDisplayDrag, Sources/PitchPractice/PlaybackKeys.swift#PlaybackKeys, Sources/PitchPractice/PracticeModel.swift#PracticeModel, Sources/PitchAudio/PracticeEngine.swift#PracticeEngine, Sources/PitchAudio/SongRenderer.swift#SongRenderer, Sources/PitchCore/Phrase.swift#Phrase | tests: Tests/PitchPracticeTests/SongMoveModelTests.swift, Tests/PitchAudioTests/SongMoveTests.swift, Tests/PitchAudioTests/TakeAudioTests.swift, Tests/PitchCoreTests/PhraseTests.swift -->
+
+- The practice model holds the place. With a session, a move gives the place to the audio engine. With no session, the next start begins at the place.
+- A move sets the frame position of the song renderer. The next render call opens a run of the song stream there and keeps the session.
+- Several moves before one render call open one run, because only the last one sounds.
+- Do not reset the pitch detection at a move. The runs give each pitch value its song time, so a voice that arrives after the move gets the place before it.
+- Keep the last 64 runs, and copy each new run to the timeline of the take at each piece of the microphone signal and at each refresh.
+- A pitch value whose run is not kept gets no song time and gives no sample.
+- After a move, the heard place is the new place until the output sounds it. The time marker does not go back to the old place in that time.
+- End the session at the end of the song only when no move and no other run comes after that end.
+- During a drag, the model holds the place of the pointer for the display and for the song bar. One move follows at the end of the drag, so a drag opens one run.
+- A drag that the system cancels also ends with a move to its last place.
+- Convert a drag of the note display with its time scale: the full width of the plot is 8 s.
+- A move clears the live cue, the values of the moment and the quality of the note in progress. During the song, the voice that is late by the device delay can still show for that time. It is too short for a cue at a delay below 0.35 s.
+- Find the phrase starts from the place at the time marker, in song time. A place 50 ms or less before a start is at that start.
+- Compare a place with a repeated section with a tolerance of 10 ms, because each mark is rounded to 10 ms.
+- Read the playback keys with a monitor of the key events of the window, so that a click on a control does not take the keys.
+- Give the event to the control with the focus when it is a text, or when the keyboard navigation of the system is on and the control uses the key.
+- A held arrow key moves again and again. A held space bar is one key.
+- Draw the song bar at the full width directly below the note display. End the mark of a phrase one point before the next one, so that a song of 15 minutes shows separate phrases.
+- VoiceOver reads the song bar as an adjustable element with the place and the duration. One step is 5 s.
+
 #### SDD-1.1.16 Live help
 <!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchCore/LiveHelp.swift#NextNote, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
 
@@ -278,6 +301,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - The current note is the last certain bar that starts at or before the song time. The next note is the certain bar after it.
 - Round the difference of the two pitches to a semitone. Do not use the difference of the two note names, which can be one semitone more.
 - Show the next note from 1 s before its start, but not before the start of the current note. Show nothing when this time is less than 0.5 s.
-- The result depends on the song time only and has no state, so a move in the song needs no reset.
+- The result depends on the song time only and has no state, so a move in the song needs no reset. During a drag, use the place of the drag.
+- Clear the cue at a move, also in a pause where no new sample comes. Show no cue during a drag.
 - Draw the next note as a filled label with the color of the target notes, at a fixed place at the top of the plot next to the time marker. The cue is an outlined label at the voice and stays below that place.
 - VoiceOver says the word of the cue in place of the error, then the next note with its semitones and its direction.

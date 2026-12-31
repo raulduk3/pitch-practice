@@ -86,6 +86,12 @@ public struct CueReader: Sendable, Equatable {
         differsSince = nil
     }
 
+    /// Call at a move in the song, so that the cue of the old place goes away before the next sample comes.
+    public mutating func moved() {
+        clear()
+        lastTime = nil
+    }
+
     private func decision() -> Cue {
         let limit = tolerance + Self.clampCents
         let mean = points.reduce(0) { $0 + min(max($1.cents, -limit), limit) } / Double(points.count)
