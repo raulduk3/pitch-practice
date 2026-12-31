@@ -81,7 +81,10 @@ func image(of view: some View, width: CGFloat, height: CGFloat? = nil, scheme: C
 /// The view is in a hosting view that is in no window, so nothing shows on the screen.
 @MainActor
 func controlImage(of view: some View, width: CGFloat, height: CGFloat, scheme: ColorScheme, name: String) throws -> NSBitmapImageRep {
-    let host = NSHostingView(rootView: view.frame(width: width, height: height).environment(\.colorScheme, scheme))
+    let host = NSHostingView(rootView: view
+        .frame(width: width, height: height)
+        .background(scheme == .dark ? Color(red: 0.12, green: 0.12, blue: 0.13) : Color(red: 0.93, green: 0.93, blue: 0.93))
+        .environment(\.colorScheme, scheme))
     host.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
     host.frame = CGRect(x: 0, y: 0, width: width, height: height)
     host.layoutSubtreeIfNeeded()

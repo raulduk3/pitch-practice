@@ -11,6 +11,8 @@ struct NoteDisplayContent {
     var now = 0.0
     var toleranceCents = NoteScorer.defaultToleranceCents
     var marks = SectionMarks()
+    /// The voice of a second take, in the sequence of time.
+    var second: [ComparisonSample] = []
 }
 
 /// The note display of the practice view: target notes, the original pitch curve and the live voice on one time axis.
@@ -192,6 +194,7 @@ struct NoteDisplayDrawing {
         drawBars(in: &plot)
         drawCurve(in: &plot)
         drawLive(in: &plot)
+        drawSecondVoice(in: &plot)
         drawMarker(in: &plot)
 
         drawNoteNames(in: &context)

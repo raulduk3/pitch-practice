@@ -33,6 +33,8 @@ final class PracticeModel {
         var permission: @Sendable () async -> Bool
         var makeEngine: @MainActor (PracticeMaterial) throws -> PracticeEngine
         var saveTransposition: @Sendable (Song, Int) throws -> Void = { _, _ in }
+        /// Nil saves no take.
+        var takeKeeper: @MainActor (Song) -> TakeKeeper? = { _ in nil }
 
         static func system(library: Library) -> Dependencies {
             Dependencies(
@@ -45,7 +47,8 @@ final class PracticeModel {
                 },
                 permission: { isSmokeTest ? false : await MicrophonePermission.request() },
                 makeEngine: { try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SystemMicrophone()) },
-                saveTransposition: { song, semitones in try library.setTransposition(semitones, of: song.id) }
+                saveTransposition: { song, semitones in try library.setTransposition(semitones, of: song.id) },
+                takeKeeper: { TakeKeeper(library: library, songID: $0.id) }
             )
         }
     }
@@ -67,6 +70,8 @@ final class PracticeModel {
     /// The last complete session. A take is made from it.
     private(set) var result: PracticeResult?
     let sectionLoop = SectionLoopModel()
+    /// The take of the last session that has a note with a voice.
+    private(set) var lastTake: TakeInfo?
 
     var signal = SongSignal.accompaniment {
         didSet { engine?.songSignal = signal }
@@ -82,6 +87,7 @@ final class PracticeModel {
     @ObservationIgnored private var loaded: PracticeMaterial?
     @ObservationIgnored private(set) var engine: PracticeEngine?
     @ObservationIgnored private var poll: Task<Void, Never>?
+    @ObservationIgnored private lazy var takeKeeper = dependencies.takeKeeper(song)
 
     init(song: Song, dependencies: Dependencies) {
         self.song = song
@@ -153,6 +159,7 @@ final class PracticeModel {
         let time = engine.songTime
         let wasPaused = state == .paused
         engine.stop()
+        keepTake(of: engine)
         poll?.cancel()
         poll = nil
         self.engine = nil
@@ -173,6 +180,7 @@ final class PracticeModel {
         engine.settings = settings
         if time > 0 { engine.seek(to: time) }
         sectionLoop.attach(to: engine)
+        takeKeeper?.begin(engine)
         try engine.start()
         self.engine = engine
         rows = []
@@ -204,6 +212,15 @@ final class PracticeModel {
         refresh()
     }
 
+    /// Each session that ends becomes a take, when it has a note with a voice.
+    private func keepTake(of engine: PracticeEngine) {
+        do {
+            lastTake = try takeKeeper?.finish(engine) ?? lastTake
+        } catch {
+            message = "The take was not saved in full: \(error.localizedDescription)"
+        }
+    }
+
     /// The comparison samples of the current or the last session from `index`, in the sequence of their emission.
     func comparisonSamples(from index: Int = 0) -> [ComparisonSample] {
         engine?.samples(from: index) ?? Array((result?.samples ?? []).dropFirst(index))
@@ -227,6 +244,7 @@ final class PracticeModel {
         let result = engine.result
         self.result = result
         sectionLoop.finish(result)
+        keepTake(of: engine)
         rows = zip(engine.reference.notes, result.scores).enumerated().map { index, pair in
             NoteRow(id: index + 1, note: pair.0, score: pair.1)
         }

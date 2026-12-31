@@ -17,6 +17,11 @@ struct PracticeView: View {
                     .font(.title2)
                     .lineLimit(1)
                 Spacer()
+                if let take = model.lastTake {
+                    Text(TakeText.saved(take))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Text(PracticeText.state(model.state))
                     .foregroundStyle(.secondary)
             }

@@ -100,9 +100,6 @@ public final class TakePlayer: @unchecked Sendable {
     /// False before `start`, after `stop` and after the end of the take.
     public var isPlaying: Bool { state.playing.load(ordering: .sequentiallyConsistent) }
 
-    /// The seconds of clock that the playback gave.
-    public var time: Double { Double(state.frames.load(ordering: .sequentiallyConsistent)) / StereoAudio.sampleRate }
-
     /// Plays from the start of the take. It opens the output only.
     public func start() throws {
         guard !engine.isRunning else { return }

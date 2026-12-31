@@ -89,3 +89,12 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Behavior: After the stop of the repeat, the song continues after the end of the section.
 - Verified by: Repeat a section of a known signal three times and confirm no gap, the song time of each pass and different scores for a singer who is sharp in one pass.
 - Limits: A section is 1 s or longer. With no transposition at full tempo, the output at the repeat is exact to the sample. The repeat has no cross-fade, and the owner judges its sound by ear.
+
+**PR-12.** The system MUST save each take with its audio, pitch curve, scores, transposition and tempo, and show two takes of one song together.
+<!-- id: SRS-PR-12 | sdd: SDD-1.1.12 -->
+
+- Behavior: The program saves a take at the end of each session in which the voice has a pitch in one note or more.
+- Behavior: The singer can hear a take again with the accompaniment, at the transposition and the tempo of the take, and can delete a take after a confirmation.
+- Behavior: Two takes together show their two summaries, their two voice curves and the score of each note in both takes with the change.
+- Verified by: Save a take, read it with a new start of the library, and confirm its audio, its curve and its scores. Show two takes of one song together.
+- Limits: A session that does not end, for example at the end of the program, leaves no take. The owner judges the sound of a take by ear.

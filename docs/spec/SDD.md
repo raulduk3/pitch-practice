@@ -154,3 +154,22 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Set each mark at the song time that the singer hears. Move a mark in steps of 0.1 s.
 - Show the section on the note display as a band with a line at each mark. Show the voice of the pass in progress only.
 - Show one line for each pass with its summary, and the notes of the selected pass.
+
+#### SDD-1.1.12 Takes
+<!-- id: SDD-1.1.12 | implements: SRS-PR-12 | code: Sources/PitchCore/Take.swift#Take, Sources/PitchAudio/TakeRecorder.swift#TakeRecorder, Sources/PitchAudio/TakePlayer.swift#TakePlayer, Sources/PitchPractice/TakesModel.swift#TakesModel | tests: Tests/PitchCoreTests/TakeTests.swift, Tests/PitchAudioTests/TakeAudioTests.swift, Tests/PitchPracticeTests/TakesTests.swift -->
+
+- Keep each take in `takes/<take identifier>/` below the folder of its song. The identifier starts with the date, so the names sort by time.
+- `take.json` holds the date, the transposition, the tempo, the tolerance, the device delay, the scores, the comparison samples and the passes of a section.
+- Only the date is a necessary field. Give each absent field a value, so that a later version reads an earlier file.
+- Read the fields of a list of takes without the samples and the scores.
+- A folder with no `take.json` is not a take. Remove such a folder at the start of the next session of the song.
+- Write the microphone signal of the session to `voice.wav`: mono, 16 bit, at the rate of the device.
+- Give each piece of the microphone signal to a queue that writes the file. The microphone thread does not wait for the disk.
+- Keep the timeline of the session in the take: each run of the song stream, the time of the first voice sample and the latency of the time-pitch unit.
+- For the playback of a take, play the accompaniment along the timeline through a time-pitch unit with the settings of the take.
+- The voice file is real time. Start it earlier than the song by the device delay minus the latency of the unit.
+- The summary of a take counts each note that has a comparison sample in its time. Each note counts with its duration.
+- The summary holds the mean absolute error, the mean signed error and the percentage in tolerance. A note with no voice counts as 0 % in tolerance.
+- Put two takes in the sequence of their dates. Show one row for each note with its score in both takes and the change.
+- Show the two voice curves over the target notes in the key of the first take. Move the voice of the second take by the difference of the keys.
+- Ask for a confirmation before the delete of a take. The delete removes the folder of the take.
