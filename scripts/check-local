@@ -1,0 +1,24 @@
+#!/usr/bin/env sh
+# Project check: build the Swift package and run its tests, here or on the Mac build machine.
+set -eu
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$root"
+
+if command -v swift >/dev/null 2>&1; then
+  swift build
+  swift test
+  exit 0
+fi
+
+env_file="$HOME/.config/raspy/env.d/pitch-practice.sh"
+if [ -z "${PITCH_BUILD_HOST:-}" ] && [ -f "$env_file" ]; then
+  . "$env_file"
+fi
+
+if [ -n "${PITCH_BUILD_HOST:-}" ]; then
+  scripts/mac swift build
+  scripts/mac swift test
+else
+  echo "check-local: the Swift tests did not run, because no Swift and no build host are present."
+fi

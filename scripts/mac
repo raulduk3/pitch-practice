@@ -1,0 +1,36 @@
+#!/usr/bin/env sh
+# Copy this tree to the Mac build machine and run one command there.
+set -eu
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+
+if [ -z "${PITCH_BUILD_HOST:-}" ]; then
+  echo "scripts/mac: PITCH_BUILD_HOST is not set. Set it to the SSH name of the Mac build machine." >&2
+  exit 2
+fi
+if [ "$#" -eq 0 ]; then
+  echo "usage: scripts/mac <command...>" >&2
+  exit 2
+fi
+
+quote() {
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+dest="dev/pitch-practice-build/$(basename "$root")"
+# The copy has no git data, so the version goes with the command.
+version="$(python3 "$root/scripts/version.py" --cwd "$root")"
+
+command=""
+for word in "$@"; do
+  command="$command$(quote "$word") "
+done
+
+ssh "$PITCH_BUILD_HOST" "mkdir -p $(quote "$dest")"
+rsync -a --delete --exclude=.git --exclude=.build --exclude=build \
+  "$root/" "$PITCH_BUILD_HOST:$dest/"
+# The optional env.sh on the Mac sets what only that machine knows, for example a toolchain path.
+ssh "$PITCH_BUILD_HOST" \
+  "export PATH=/opt/homebrew/bin:\$PATH PITCH_VERSION=$(quote "$version"); \
+if [ -f dev/pitch-practice-build/env.sh ]; then . dev/pitch-practice-build/env.sh; fi; \
+cd $(quote "$dest") && $command"
