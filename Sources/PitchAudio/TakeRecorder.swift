@@ -11,15 +11,17 @@ public final class TakeRecorder: @unchecked Sendable {
     private var sampleRate = 0.0
     private var frameCount = 0
     private var failure: (any Error)?
+    private var isFinished = false
 
     public init(url: URL) {
         self.url = url
     }
 
     /// The first piece sets the rate of the file. A piece with a different rate is not written.
+    /// The microphone can give a piece after `finish`. Such a piece is not written, so the complete file stays.
     public func append(_ buffer: MicrophoneBuffer) {
         queue.async { [self] in
-            guard failure == nil, !buffer.samples.isEmpty else { return }
+            guard !isFinished, failure == nil, !buffer.samples.isEmpty else { return }
             do {
                 try write(buffer)
             } catch {
@@ -31,6 +33,7 @@ public final class TakeRecorder: @unchecked Sendable {
     /// Waits for the pieces that are not written, and closes the file. Nil when the microphone gave no signal.
     public func finish() throws -> TakeAudio? {
         try queue.sync {
+            isFinished = true
             file?.close()
             file = nil
             if let failure { throw failure }

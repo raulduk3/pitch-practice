@@ -171,6 +171,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - A folder with no `take.json` is not a take. Remove such a folder at the start of the next session of the song.
 - Write the microphone signal of the session to `voice.wav`: mono, 16 bit, at the rate of the device.
 - Give each piece of the microphone signal to a queue that writes the file. The microphone thread does not wait for the disk.
+- Do not write a piece that arrives after the end of the session. The complete voice file stays.
 - Keep the timeline of the session in the take: each run of the song stream, the time of the first voice sample and the latency of the time-pitch unit.
 - For the playback of a take, play the accompaniment along the timeline through a time-pitch unit with the settings of the take.
 - The voice file is real time. Start it earlier than the song by the device delay minus the latency of the unit.

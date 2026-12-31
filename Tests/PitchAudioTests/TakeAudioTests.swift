@@ -38,6 +38,22 @@ private let sampleRate = StereoAudio.sampleRate
     #expect(abs(rms(samples[...]) - 0.5 / 2.0.squareRoot()) < 0.004)
 }
 
+@Test func pieceAfterTheFinishDoesNotChangeTheVoiceFile() throws {
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("takes/a/voice.wav")
+    let recorder = TakeRecorder(url: url)
+    recorder.append(MicrophoneBuffer(samples: tone(440, seconds: 0.5, sampleRate: 48_000), sampleRate: 48_000, time: 0))
+    let audio = try #require(try recorder.finish())
+    #expect(audio.frameCount == 24_000)
+    let written = try Data(contentsOf: url)
+
+    recorder.append(MicrophoneBuffer(samples: tone(880, seconds: 0.1, sampleRate: 48_000), sampleRate: 48_000, time: 0.5))
+    #expect(try recorder.finish() == audio)
+    #expect(try Data(contentsOf: url) == written)
+    #expect(try AVAudioFile(forReading: url).length == 24_000)
+}
+
 @Test func recorderWithNoSignalMakesNoFile() throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
