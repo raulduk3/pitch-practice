@@ -31,6 +31,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 **PR-01.** The system MUST separate a local song into vocals and accompaniment and save both tracks and the pitch analysis locally for repeat practice.
 <!-- id: SRS-PR-01 | sdd: SDD-1.1.1, SDD-1.1.7 -->
 
+- Behavior: The program downloads the separation model one time, at the first separation, and verifies its checksum. It downloads no song.
 - Verified by: Reopen a complete song and confirm that neither separation nor analysis repeats.
 
 **PR-02.** The system MUST identify lead notes and preserve the original pitch curve, slides, vibrato and tuning.

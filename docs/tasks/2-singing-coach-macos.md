@@ -29,7 +29,7 @@ Pitch Practice becomes a local macOS program that coaches a singer and helps the
 - The language is Swift, built with the Swift package manager and no Xcode project. The Mac build machine has Swift from the Command Line Tools and no Xcode.
 - A core module with no Apple framework holds the note model, the cents calculation, the scores, the library model and the range logic. A macOS module holds audio capture, playback, separation, analysis and the display.
 - `scripts/check-local` runs the core tests where Swift is present. One command builds and tests the full program on the Mac build machine through SSH.
-- The library has one intake folder in the home folder of the user. The program takes each audio file from it into its own library, then does the separation and the analysis automatically. The program downloads nothing.
+- The library has one intake folder in the home folder of the user. The program takes each audio file from it into its own library, then does the separation and the analysis automatically. The program downloads no song. It gets the separation model one time on first use and verifies its checksum. The model weights are not in the repository or in a release.
 - Transposition moves the accompaniment, the guide vocal and the target notes together by the same number of semitones. The tempo stays the same.
 - A song is one library entry: the original mix, the vocal track, the accompaniment track, the lead notes with their pitch curve, and the takes.
 - Pitch Coach is a browser product, so the program cannot use it directly. Task #1 selects the separation model and the pitch method.
