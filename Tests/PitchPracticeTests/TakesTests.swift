@@ -424,6 +424,8 @@ func takesViewDrawsTheListAndTwoTakesTogether(scheme: ColorScheme) throws {
 
     let content = TakeCurves.content(pair, at: 5.6)
     #expect(content.live.count > 300)
+    #expect(content.help == nil)
+    #expect(NoteDisplayReadout(content: content).guidance.caption == "Error")
     #expect(!content.phrases.isEmpty)
     #expect(content.phrases == Phrase.phrases(of: pair.analysis.notes))
     #expect(content.second.count > 300)
