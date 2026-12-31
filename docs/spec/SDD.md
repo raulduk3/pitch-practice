@@ -195,6 +195,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Do not write a piece that arrives after the end of the session. The complete voice file stays.
 - Keep the timeline of the session in the take: each run of the song stream, the time of the first voice sample and the latency of the time-pitch unit.
 - For the playback of a take, play the accompaniment along the timeline through a time-pitch unit with the settings of the take.
+- In that playback, give each move and each pause of the timeline the fades of the session (SDD-1.1.15). The repeat of the section of the take has no fade.
 - The voice file is real time. Start it earlier than the song by the device delay minus the latency of the unit.
 - The summary of a take counts each note that has a comparison sample in its time. Each note counts with its duration.
 - The summary holds the mean absolute error, the mean signed error and the percentage in tolerance. A note with no voice counts as 0 % in tolerance.

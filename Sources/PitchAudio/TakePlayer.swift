@@ -42,7 +42,7 @@ public final class TakePlayer: @unchecked Sendable {
             try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
         }
 
-        let song = TakeSong(accompaniment: accompaniment, timeline: take.timeline)
+        let song = TakeSong(accompaniment: accompaniment, timeline: take.timeline, section: take.section)
         let state = state
         let songNode = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
@@ -153,25 +153,43 @@ private final class TakeSong: @unchecked Sendable {
         var stream: Int
         var frame: Int
         var plays: Bool
+        /// True where the session cut the song: at a move and at a pause. The repeat of a section is exact and has no fade.
+        var isCut = false
     }
 
     private let accompaniment: StereoAudio
     private let parts: [Part]
     private let end: Int
-    /// Only `render` uses these two.
+    /// Only `render` uses these three.
     private var stream = 0
     private var part = 0
+    private let fade = CutFade()
 
-    init(accompaniment: StereoAudio, timeline: TakeTimeline) {
+    init(accompaniment: StereoAudio, timeline: TakeTimeline, section: SongSection?) {
         self.accompaniment = accompaniment
         let sampleRate = StereoAudio.sampleRate
         if timeline.runs.isEmpty {
             parts = [Part(stream: 0, frame: 0, plays: true)]
             end = accompaniment.frameCount
         } else {
-            parts = timeline.runs.map {
-                Part(stream: Int(($0.stream * sampleRate).rounded()), frame: Int(($0.songTime * sampleRate).rounded()), plays: $0.plays)
+            var parts: [Part] = []
+            for run in timeline.runs {
+                var part = Part(
+                    stream: Int((run.stream * sampleRate).rounded()),
+                    frame: Int((run.songTime * sampleRate).rounded()),
+                    plays: run.plays
+                )
+                if let last = parts.last, last.plays {
+                    let isRepeat = section.map {
+                        part.plays
+                            && part.frame == Int(($0.start * sampleRate).rounded())
+                            && last.frame + part.stream - last.stream == Int(($0.end * sampleRate).rounded())
+                    }
+                    part.isCut = isRepeat != true
+                }
+                parts.append(part)
             }
+            self.parts = parts
             end = Int((timeline.end * sampleRate).rounded())
         }
     }
@@ -180,18 +198,27 @@ private final class TakeSong: @unchecked Sendable {
         accompaniment.left.withUnsafeBufferPointer { songLeft in
         accompaniment.right.withUnsafeBufferPointer { songRight in
             for index in 0..<count {
-                var value: (Float, Float) = (0, 0)
+                var value: (left: Float, right: Float) = (0, 0)
                 if isPlaying, stream < end {
-                    while part + 1 < parts.count, parts[part + 1].stream <= stream { part += 1 }
+                    while part + 1 < parts.count, parts[part + 1].stream <= stream {
+                        let old = parts[part]
+                        part += 1
+                        guard parts[part].isCut else { continue }
+                        fade.cut { index in
+                            let frame = old.frame + stream - old.stream + index
+                            return frame >= 0 && frame < songLeft.count ? (songLeft[frame], songRight[frame]) : (0, 0)
+                        }
+                    }
                     let current = parts[part]
                     let frame = current.frame + stream - current.stream
                     if current.plays, stream >= current.stream, frame >= 0, frame < songLeft.count {
                         value = (songLeft[frame], songRight[frame])
                     }
+                    if fade.isActive { value = fade.next(value, plays: current.plays) }
                     stream += 1
                 }
-                left[index] = value.0
-                right[index] = value.1
+                left[index] = value.left
+                right[index] = value.right
             }
         }}
     }
