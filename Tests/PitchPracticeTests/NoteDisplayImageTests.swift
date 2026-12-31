@@ -146,6 +146,71 @@ func aPhraseIsOneConnectedLineThatBreaksAtAStop(scheme: ColorScheme) throws {
 }
 
 @MainActor
+@Test func practiceShowsTheCueWithAShapeAndAWordAndNoCents() {
+    func readout(_ cue: Cue?, hz: Double? = 430) -> NoteDisplayReadout {
+        let sample = ComparisonSample(time: 1, hz: hz, referenceHz: 440, level: 0.1, confidence: 0.9)
+        return NoteDisplayReadout(content: NoteDisplayContent(latest: sample, help: LiveHelp(cue: cue, semitone: 69)))
+    }
+    #expect(readout(.higher).cue == "▲ higher")
+    #expect(readout(.lower).cue == "▼ lower")
+    #expect(readout(.good).cue == "● good")
+    #expect(readout(.octaveHigher).cue == "▲ octave higher")
+    #expect(readout(.octaveLower).cue == "▼ octave lower")
+    #expect(readout(.higher).guidance == ("Cue", "▲ higher"))
+    #expect(readout(nil).guidance == ("Cue", PracticeText.none))
+    #expect(readout(.higher).spoken == "Note A4, cue higher, level -20 dBFS, confidence 90 %, held –, strength –, vibrato –")
+    #expect(readout(nil, hz: nil).spoken.hasPrefix("Note –, no cue, level"))
+}
+
+/// The images are the visual proof of the cue at the normal and the minimum width.
+@MainActor
+@Test(arguments: [ColorScheme.light, ColorScheme.dark])
+func theCueIsNextToTheVoiceAndDoesNotFollowAVibrato(scheme: ColorScheme) throws {
+    let analysis = analysis()
+    let now = 6.5
+    let phrases = Phrase.phrases(of: analysis.notes)
+    let markerX = NoteDisplayDrawing.labelWidth + (900 - NoteDisplayDrawing.labelWidth) * NoteDisplayRules().markerFraction
+
+    func content(cents: Double, cue: Cue?) -> NoteDisplayContent {
+        let live = voice(against: analysis, until: now, cents: cents)
+        return NoteDisplayContent(analysis: analysis, phrases: phrases, live: live, latest: live.last, help: LiveHelp(cue: cue, semitone: 67 + cents / 100), now: now)
+    }
+    func draw(_ content: NoteDisplayContent, name: String, width: Double = 900) throws -> NSBitmapImageRep {
+        try image(of: NoteDisplayCanvas(content: content), width: width, height: 420, scheme: scheme, name: name)
+    }
+    func differs(_ first: NSBitmapImageRep, _ second: NSBitmapImageRep, x: ClosedRange<Double>, y: ClosedRange<Double>) -> Bool {
+        stride(from: x.lowerBound, through: x.upperBound, by: 1).contains { x in
+            stride(from: y.lowerBound, through: y.upperBound, by: 1).contains { y in color(first, x: x, y: y) != color(second, x: x, y: y) }
+        }
+    }
+
+    let flat = content(cents: -45, cue: .higher)
+    let drawing = NoteDisplayDrawing(content: flat, palette: NoteDisplayPalette(scheme), size: CGSize(width: 900, height: 420))
+    let voiceY = NoteDisplayDrawing.readoutHeight + drawing.geometry.y(semitone: 66.55)
+    let shown = try draw(flat, name: "cue-higher")
+    var none = flat
+    none.help = LiveHelp()
+    let without = try draw(none, name: "cue-none")
+    #expect(differs(shown, without, x: (markerX + 12)...(markerX + 60), y: (voiceY + 14)...(voiceY + 30)))
+    #expect(!differs(shown, without, x: (markerX + 12)...(markerX + 60), y: (voiceY - 40)...(voiceY - 8)))
+
+    // At the two ends of a vibrato of 50 cents, the label of one cue is the same.
+    var low = flat
+    var high = flat
+    low.latest?.hz = Semitone.hz(66.05)
+    high.latest?.hz = Semitone.hz(67.05)
+    let label = (markerX + 12)...(markerX + 60)
+    #expect(!differs(try draw(low, name: "cue-vibrato-low"), try draw(high, name: "cue-vibrato-high"), x: label, y: 70...415))
+
+    _ = try draw(content(cents: 45, cue: .lower), name: "cue-lower")
+    _ = try draw(content(cents: 4, cue: .good), name: "cue-good")
+    var octave = content(cents: -1200, cue: .octaveHigher)
+    octave.live = []
+    _ = try draw(octave, name: "cue-octave")
+    _ = try draw(octave, name: "cue-octave-minimum", width: 608)
+}
+
+@MainActor
 @Test func readoutStatesTheSideOfTheErrorWithAShapeAndAWord() {
     func readout(_ hz: Double?) -> NoteDisplayReadout {
         let sample = ComparisonSample(time: 1, hz: hz, referenceHz: 440, level: 0.1, confidence: 0.9)

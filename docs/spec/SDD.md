@@ -122,7 +122,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Show each target note as a bar. The height of the bar is the tolerance on each side of the note.
 - Show the original pitch curve as a line. Break the line at a rest and at a step of more than 3 semitones.
 - Show the live voice as a thicker line and as a point at the time marker.
-- State the error with color and with a second cue: the position against the bar, the sign of the number, a shape and a word.
+- State the side of the voice with color and with a second sign: the position against the bar, and the live cue (SDD-1.1.16) or the error.
+- The error is a number with its sign, a shape and a word. Show it only where the content has no live help, which is the takes view.
 - Show an uncertain note as a bar with a broken outline and its curve as a thin line. Do not show an uncertain note shorter than 0.25 s or its curve.
 - Draw only the notes and the samples of the visible time at each frame of the display.
 - Use fixed colors for the light and the dark appearance.
@@ -248,3 +249,20 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Show the values of the note in progress in a second line of the readout, at fixed places. Keep the note display below it.
 - Show the values as three columns in each note table. Where the width is too small, show them as a second row below the scores of each note.
 - For two takes, show the values of both takes in one row. Where the width is too small, show one row for each take.
+
+#### SDD-1.1.16 Live help
+<!-- id: SDD-1.1.16 | implements: SRS-PR-16 | code: Sources/PitchCore/LiveHelp.swift#CueReader, Sources/PitchPractice/NoteDisplayArea.swift#LiveHelp, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/LiveHelpTests.swift, Tests/PitchPracticeTests/NoteDisplayImageTests.swift, Tests/PitchPracticeTests/PracticeModelTests.swift -->
+
+- Decide the cue in the core module from each comparison sample in sequence. The practice model gives the new samples to the reader at each refresh of 50 ms.
+- Divide the song time by the playback rate, so that each time limit is in real time.
+- Use the mean error of the last 0.2 s. This is one cycle of a vibrato of 5 Hz, and the mean of a full cycle is its center.
+- Limit each error in the mean to the tolerance plus 100 cents. A short octave error of the pitch detector then moves the mean little.
+- Change the cue when the mean asks for a different cue for 0.15 s without a break. This is longer than half a cycle of a vibrato of 4 Hz.
+- Keep each cue for 0.6 s before a different cue replaces it. A singer can read one word in this time.
+- Go from "good" to a direction at 5 cents outside the tolerance, and from a direction to "good" at the tolerance.
+- Use the median error to select an octave cue. From 1000 cents, a move of one octave puts the voice nearer to the target.
+- Clear the cue and the mean after 0.3 s with no comparison, and when the song time goes back or goes forward by more than that.
+- Do not clear them at a new target note. Its errors fill the mean in 0.2 s, and a clear at each note would make the cue blink.
+- Draw the cue next to the time marker, on the side of the voice that is away from the target. Its height is the mean pitch of the last 0.2 s, so a vibrato does not move it.
+- Give the point of the voice the color of the cue. A voice outside the visible pitches is a ring at the edge, because an arrow there has the opposite direction of the cue.
+- VoiceOver says the word of the cue in place of the error.

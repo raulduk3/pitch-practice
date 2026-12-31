@@ -268,3 +268,37 @@ private func settingsModel(stored: Int? = nil, engines: Engines = Engines(), sav
     model.stop()
     #expect(model.result?.settings == PracticeSettings(transposeSemitones: -2, tempoPercent: 50))
 }
+
+/// The song is one tone of 220 Hz. The singer sings it flat, sharp or in tolerance.
+@MainActor
+@Test(arguments: [(-60.0, Cue.higher, 100), (60, .lower, 100), (0, .good, 100), (-60, .higher, 50)])
+func practiceGivesTheCueOfTheVoiceAndKeepsTheCentsForTheScores(cents: Double, cue: Cue, tempo: Int) async throws {
+    let microphone = SentMicrophone()
+    var engines: [PracticeEngine] = []
+    let model = PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
+        load: { _ in toneMaterial() },
+        permission: { true },
+        makeEngine: {
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: microphone, output: .offline, toleranceCents: $1)
+            engines.append(engine)
+            return engine
+        }
+    ))
+    await model.load()
+    model.setTempo(tempo)
+    await model.start()
+    #expect(model.cue.cue == nil)
+
+    let hz = 220 * pow(2, cents / 1200)
+    try sing(engines[0], microphone: microphone, hz: hz, blocks: 0..<12)
+    model.refresh()
+    #expect(model.state == .playing)
+    #expect(model.cue.cue == cue)
+    #expect(NoteDisplayArea(model: model).content(at: Date()).help?.cue == cue)
+
+    model.stop()
+    #expect(model.state == .finished)
+    #expect(abs(try #require(model.rows.first?.score?.medianSignedCents) - cents) < 5)
+    let after = try #require(NoteDisplayArea(model: model).content(at: Date()).help)
+    #expect(after.cue == nil)
+}

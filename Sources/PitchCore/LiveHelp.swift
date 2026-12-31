@@ -1,0 +1,104 @@
+import Foundation
+
+/// What the singer must do now to reach the pitch of the original voice.
+public enum Cue: Sendable, Equatable {
+    case higher
+    case lower
+    case good
+    /// The voice is about one octave or more below the original.
+    case octaveHigher
+    case octaveLower
+}
+
+/// Decides the live cue from the comparison samples in the sequence of their emission.
+/// The song goes slower than the clock at a lower tempo, so each time limit is in real time.
+public struct CueReader: Sendable, Equatable {
+    /// About one cycle of a vibrato, which has 4 to 8 cycles in one second. The mean of one full cycle is its center.
+    public static let smoothingSeconds = 0.2
+    /// The cue changes only when the mean asks for a different one through this time. It is longer than half a cycle of a slow vibrato.
+    public static let confirmSeconds = 0.15
+    /// The shortest time from one cue to a different one, so that the singer can read each.
+    public static let holdSeconds = 0.6
+    /// With no comparison for this time, the cue goes away. A consonant is shorter.
+    public static let silenceSeconds = 0.3
+    /// "Good" stays until the mean is this far outside the tolerance. A singer hardly hears this difference.
+    public static let marginCents = 5.0
+    /// One error counts with the tolerance plus this value at most, so an octave error of the pitch detector moves the mean little.
+    /// It is the extent of a wide vibrato, which must count in full.
+    public static let clampCents = 100.0
+    /// From this error, a move of one octave brings the voice near the target.
+    public static let octaveCents = 1000.0
+
+    public private(set) var cue: Cue?
+    /// The mean pitch of the voice through the smoothing time. The cue is drawn at this height, so it does not follow a vibrato.
+    public private(set) var semitone: Double?
+    /// The count of the samples that the reader got.
+    public private(set) var sampleCount = 0
+
+    private struct Point: Equatable {
+        var time: Double
+        var cents: Double
+        var semitone: Double
+    }
+
+    private let tolerance: Double
+    private let rate: Double
+    private var points: [Point] = []
+    private var lastTime: Double?
+    private var voiceStart = 0.0
+    private var shownAt = 0.0
+    /// The start of the time in which the mean asks for a different cue without a break.
+    private var differsSince: Double?
+
+    /// `rate` is the seconds of song in one second of clock.
+    public init(toleranceCents: Double = NoteScorer.defaultToleranceCents, rate: Double = 1) {
+        tolerance = toleranceCents
+        self.rate = rate
+    }
+
+    public mutating func add(_ sample: ComparisonSample) {
+        sampleCount += 1
+        let time = sample.time / rate
+        // A move in the song breaks the sequence of time.
+        if let lastTime, time < lastTime || time - lastTime > Self.silenceSeconds { clear() }
+        lastTime = time
+        guard let cents = sample.cents, let hz = sample.hz else {
+            if let last = points.last, time - last.time >= Self.silenceSeconds { clear() }
+            return
+        }
+
+        if points.isEmpty { voiceStart = time }
+        points.append(Point(time: time, cents: cents, semitone: Semitone.of(hz: hz)))
+        points.removeAll { $0.time <= time - Self.smoothingSeconds }
+        semitone = points.reduce(0) { $0 + $1.semitone } / Double(points.count)
+
+        guard time - voiceStart >= Self.smoothingSeconds else { return }
+        let next = decision()
+        guard next != cue else {
+            differsSince = nil
+            return
+        }
+        let start = differsSince ?? time
+        differsSince = start
+        guard time - start >= Self.confirmSeconds, cue == nil || time - shownAt >= Self.holdSeconds else { return }
+        cue = next
+        shownAt = time
+        differsSince = nil
+    }
+
+    private func decision() -> Cue {
+        let limit = tolerance + Self.clampCents
+        let mean = points.reduce(0) { $0 + min(max($1.cents, -limit), limit) } / Double(points.count)
+        guard abs(mean) > tolerance + (cue == .good ? Self.marginCents : 0) else { return .good }
+        let median = points.map(\.cents).sorted()[points.count / 2]
+        if mean < 0 { return median <= -Self.octaveCents ? .octaveHigher : .higher }
+        return median >= Self.octaveCents ? .octaveLower : .lower
+    }
+
+    private mutating func clear() {
+        cue = nil
+        semitone = nil
+        points = []
+        differsSince = nil
+    }
+}
