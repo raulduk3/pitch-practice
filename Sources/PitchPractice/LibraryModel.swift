@@ -12,6 +12,7 @@ final class LibraryModel {
     private(set) var modelState = ModelState.idle
     private(set) var folderError: String?
     let library: Library
+    let keys: KeyAdvice
 
     @ObservationIgnored private var watcher: IntakeWatcher?
 
@@ -29,6 +30,7 @@ final class LibraryModel {
         pollSeconds: Double = 2
     ) {
         library = Library(root: root)
+        keys = KeyAdvice(library: library)
         self.environment = environment
         self.pollSeconds = pollSeconds
     }
@@ -54,6 +56,10 @@ final class LibraryModel {
         Task {
             for await event in events { apply(event) }
         }
+    }
+
+    func reload() {
+        songs = library.songs()
     }
 
     func tryAgain() {

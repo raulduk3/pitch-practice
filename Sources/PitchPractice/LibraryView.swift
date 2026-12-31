@@ -19,11 +19,15 @@ struct LibraryView: View {
                 )
             } else {
                 List(model.songs) { song in
-                    SongRow(song: song, progress: model.separationProgress[song.id]) { practice(song) }
+                    SongRow(song: song, progress: model.separationProgress[song.id], library: model) { practice(song) }
                 }
             }
             Divider()
             LibraryFooter(model: model)
+        }
+        .task(id: model.songs) {
+            model.reload()
+            await model.keys.load(songs: model.songs)
         }
     }
 }
@@ -31,6 +35,7 @@ struct LibraryView: View {
 private struct SongRow: View {
     let song: Song
     let progress: Double?
+    let library: LibraryModel
     let practice: () -> Void
 
     var body: some View {
@@ -44,6 +49,7 @@ private struct SongRow: View {
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                KeySuggestionLine(song: song, library: library)
             }
             Spacer()
             if song.state == .separating {
@@ -83,6 +89,7 @@ private struct LibraryFooter: View {
                 }
             }
             Spacer()
+            RangeFooterItem(advice: model.keys)
             Button("Show Inbox") {
                 NSWorkspace.shared.open(model.library.inbox)
             }

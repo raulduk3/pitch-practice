@@ -135,3 +135,21 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - End the session when the output sounded the last frame of the song and the voice of that frame arrived.
 - Keep one tempo for one session. A change during practice ends the session and starts a new session at the same song time.
 - The tempo is a setting of the practice view. The result of a session holds its transposition and its tempo.
+
+#### SDD-1.1.13 Range check
+<!-- id: SDD-1.1.13 | implements: SRS-PR-13 | code: Sources/PitchCore/RangeCheck.swift#RangeCheck, Sources/PitchCore/KeySuggestion.swift#KeySuggestion, Sources/PitchCore/VocalRange.swift#VocalRange, Sources/PitchAudio/LivePitchSource.swift#LivePitchSource, Sources/PitchPractice/RangeCheckModel.swift#RangeCheckModel, Sources/PitchPractice/KeyAdvice.swift#KeyAdvice | tests: Tests/PitchCoreTests/RangeCheckTests.swift, Tests/PitchCoreTests/KeySuggestionTests.swift, Tests/PitchAudioTests/LivePitchSourceTests.swift, Tests/PitchPracticeTests/RangeCheckModelTests.swift -->
+
+- Detect the pitch of the microphone with the live tracker and no song. Open the microphone only for the time of the check.
+- A frame is reliable at a confidence of 0.85 or more and a level of -40 dBFS or more.
+- A held note is a run of reliable frames of 0.5 s or more in a span of one semitone or less. A gap of more than 50 ms ends the run. The pitch of the note is the median of the run.
+- When a frame goes outside the span, remove the oldest frames of the run until the span is one semitone or less.
+- The check is a state machine with three steps: lowest, highest and finished. The lowest step keeps the lowest held note. The highest step keeps the highest held note that is a semitone or more above the lowest note.
+- A step goes to the next step only at the command of the singer and only with a held note. A check that the singer stops changes nothing.
+- Store the two frequencies and the date of the check in `range.json` in the root folder of the library.
+- Compare the nearest semitone of each note. For a song, add the durations of the notes with a clear pitch at each semitone.
+- From each end of the song range, remove the semitones that hold 1 % or less of the note time together.
+- Examine each transposition of the transposition range in the sequence of its size, the downward one first. Use the first that leaves no note time outside the range.
+- When each transposition leaves note time outside, use the one with the least note time outside. Between equal ones, use the one whose notes outside are nearest to the range, then the smallest one.
+- The suggestion is one of three cases: the song fits, a transposition fits, or a transposition leaves a stated note time below and above the range.
+- Read the analysis of each ready song one time, off the main thread. Show the suggestion in the library list only when a range is stored.
+- Save an applied suggestion as the transposition of the song.
