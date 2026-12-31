@@ -132,6 +132,9 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 - Verified by: Give a tone of a known length, level and vibrato, and confirm each value. Give a steady tone, a glide, a pitch step and noise, and confirm no vibrato.
 - Verified by: Practice at a tempo of 50 % with a tone of a known length and vibrato, and confirm the length and the rate in real time. Do the same for a stored take.
 - Limits: Two absent samples or fewer are no break. The level is the mean of the dB values of the samples with a pitch, not of the power.
-- Limits: A vibrato has a rate from 4 Hz to 8 Hz, an extent of 10 cents or more and a regular cycle. It needs a run of 1 s or longer.
+- Limits: A vibrato has a rate from 4 Hz to 8 Hz, an extent from 10 cents to 200 cents and a regular cycle. It needs a run of 1 s or longer.
+- Limits: A pitch step of more than 300 cents between two samples is an error of the pitch detector. A run with this step shows no vibrato.
+- Limits: A cycle is regular when the pitch is like itself one cycle later and two cycles later. Two cycles of overshoot after a pitch change are no vibrato.
+- Limits: A wobble with no regular cycle can show as a vibrato when three or four of its cycles are almost equal, most of all in a run shorter than 2 s.
 - Limits: For a sine vibrato, the rate is correct to 0.25 Hz and the extent to 5 cents. The pitch detector reads the extent of a fast vibrato some cents low.
 - Limits: The note in progress uses the last 30 s of samples. A target note with no clear pitch starts no new values next to the note.

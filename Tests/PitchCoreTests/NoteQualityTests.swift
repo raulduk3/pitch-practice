@@ -136,6 +136,61 @@ func cycleOutsideTheRateRangeIsNoVibrato(rate: Double) throws {
     #expect(walk == nil)
 }
 
+@Test func wobbleOfOneSecondWithNoRegularCycleGivesNoVibrato() throws {
+    func found(_ rate: (Double) -> Double) throws -> Vibrato? {
+        var phase = 0.0
+        return try #require(NoteQuality.measure(run(seconds: 1) { time in
+            phase += 2 * .pi * rate(time) * interval
+            return 40 * sin(phase)
+        })).vibrato
+    }
+    // The rate changes from 5 Hz to 7 Hz in the middle of the note.
+    #expect(try found({ $0 < 0.5 ? 5 : 7 }) == nil)
+    // The rate rises from 4 Hz to 9 Hz through the note.
+    #expect(try found({ 4 + 5 * $0 }) == nil)
+    #expect(try found({ _ in 6 }) != nil)
+}
+
+@Test(arguments: [2, 3])
+func octaveErrorsOfTheDetectorInANoteGiveNoVibrato(count: Int) throws {
+    #expect(VibratoDetector.maximumStepCents == 300)
+    // The detector reads the pitch one octave low for `width` samples, `count` times at a distance of 0.2 s.
+    for width in [1, 2, 4] {
+        let quality = try #require(NoteQuality.measure(run(seconds: 1.5) { time in
+            let slot = Int((time / interval).rounded())
+            let isError = (0..<count).contains { slot >= 30 + 20 * $0 && slot < 30 + 20 * $0 + width }
+            return isError ? -1200 : 0
+        }))
+        #expect(quality.vibrato == nil, "\(count) errors of \(width) samples")
+    }
+    // A vibrato of the largest extent and rate has no step above the limit, also at half of the tempo.
+    let fast = try #require(NoteQuality.measure(run(seconds: 2) { 190 * sin(2 * .pi * 8 * $0 / 0.5) }, rate: 0.5)?.vibrato)
+    #expect(abs(fast.rateHz - 8) < rateTolerance)
+}
+
+@Test(arguments: [4.0, 5.0, 6.0])
+func pitchCorrectionWithTwoCyclesOfOvershootGivesNoVibrato(rate: Double) throws {
+    // The voice goes 200 cents up at 0.2 s and swings around the new pitch for two cycles.
+    for decay in [0.15, 0.25] {
+        let quality = try #require(NoteQuality.measure(run(seconds: 1.5) { time in
+            let after = time - 0.2
+            guard after >= 0 else { return 0 }
+            let swing = after <= 2 / rate ? exp(-after / decay) * cos(2 * .pi * rate * after) : 0
+            return 200 - 200 * swing
+        }))
+        #expect(quality.vibrato == nil, "a decay of \(decay) s")
+    }
+}
+
+@Test func cycleAboveTheExtentLimitIsNoVibrato() throws {
+    #expect(VibratoDetector.maximumExtentCents == 200)
+    let wide = try #require(NoteQuality.measure(vibrato(rate: 6, extent: 190, seconds: 2))?.vibrato)
+    #expect(abs(wide.extentCents - 190) < extentTolerance)
+    for extent in [210.0, 250, 400] {
+        #expect(try #require(NoteQuality.measure(vibrato(rate: 6, extent: extent, seconds: 2))).vibrato == nil)
+    }
+}
+
 @Test func shortNoteAndASmallCycleGiveNoVibrato() throws {
     #expect(VibratoDetector.minimumRunSeconds == 1)
     #expect(VibratoDetector.minimumExtentCents == 10)

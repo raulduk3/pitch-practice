@@ -133,12 +133,17 @@ public enum VibratoDetector {
     public static let endSeconds = 0.12
     /// A cycle with a smaller extent is not a vibrato.
     public static let minimumExtentCents = 10.0
-    /// The correlation of the pitch with itself one cycle later. Below this, the cycle is not regular.
+    /// A cycle with a larger extent is not a vibrato. A wide vibrato of a trained voice has about 150 cents.
+    public static let maximumExtentCents = 200.0
+    /// A larger step between two samples is an error of the pitch detector, for example an octave. A vibrato of the largest extent and rate moves less than 200 cents in 20 ms.
+    public static let maximumStepCents = 300.0
+    /// The correlation of the pitch with itself one cycle later and two cycles later. Below this, the cycle is not regular.
     public static let minimumRegularity = 0.5
 
     /// `cents` holds one pitch value for each interval, with no break.
     public static func vibrato(inCents cents: [Double], interval: Double = NoteQuality.interval) -> Vibrato? {
         guard interval > 0, Double(cents.count) * interval >= minimumRunSeconds - 1e-9 else { return nil }
+        guard zip(cents, cents.dropFirst()).allSatisfy({ abs($1 - $0) <= maximumStepCents }) else { return nil }
         let half = max(Int((endSeconds / interval).rounded()), 1)
         let residual = withoutTrend(cents, half: half)
         let count = residual.count
@@ -149,7 +154,7 @@ public enum VibratoDetector {
         // A sine of the minimum extent has four times this power, so the margin holds for a cycle with noise.
         guard power >= minimumExtentCents * minimumExtentCents / 8 else { return nil }
 
-        let likeness = (0...longestLag + 1).map { correlation(of: residual, lag: $0) }
+        let likeness = (0...longestLag + 1).map { correlation(of: residual, lag: $0, power: power) }
         guard let firstNegative = likeness.firstIndex(where: { $0 < 0 }), firstNegative < longestLag else { return nil }
         let top = likeness[firstNegative...longestLag].max() ?? 0
         guard top >= minimumRegularity else { return nil }
@@ -157,6 +162,9 @@ public enum VibratoDetector {
         guard let lag = (firstNegative + 1...longestLag).first(where: {
             likeness[$0] >= 0.9 * top && likeness[$0] >= likeness[$0 - 1] && likeness[$0] > likeness[$0 + 1]
         }) else { return nil }
+        // A cycle that continues is also like itself two cycles later. A wobble with a rate that changes is not.
+        let twoCycles = (2 * lag - 1...2 * lag + 1).map { correlation(of: residual, lag: $0, power: power) }.max() ?? 0
+        guard twoCycles >= minimumRegularity else { return nil }
 
         let (before, at, after) = (likeness[lag - 1], likeness[lag], likeness[lag + 1])
         let bend = before - 2 * at + after
@@ -165,7 +173,7 @@ public enum VibratoDetector {
         guard rate >= rates.lowerBound - rateTolerance, rate <= rates.upperBound + rateTolerance else { return nil }
 
         let extent = amplitude(of: residual, rate: rate, interval: interval) / trendGain(rate: rate, half: half, interval: interval)
-        guard extent >= minimumExtentCents else { return nil }
+        guard extent >= minimumExtentCents, extent <= maximumExtentCents else { return nil }
         return Vibrato(rateHz: rate, extentCents: extent)
     }
 
@@ -191,18 +199,15 @@ public enum VibratoDetector {
         return 1 - sin(width * angle) / (width * sin(angle))
     }
 
-    private static func correlation(of values: [Double], lag: Int) -> Double {
+    /// The mean product of the values with the values `lag` later, as a part of `power`, the mean square of all values.
+    /// The scale is the power of the full run, so a cycle that is in one part of the run only, or that decays, gets a low value.
+    private static func correlation(of values: [Double], lag: Int, power: Double) -> Double {
+        guard power > 0, lag < values.count else { return 0 }
         var product = 0.0
-        var early = 0.0
-        var late = 0.0
         for index in 0..<values.count - lag {
-            let (a, b) = (values[index], values[index + lag])
-            product += a * b
-            early += a * a
-            late += b * b
+            product += values[index] * values[index + lag]
         }
-        let scale = (early * late).squareRoot()
-        return scale > 0 ? product / scale : 0
+        return product / (power * Double(values.count - lag))
     }
 
     /// The amplitude of the part of the values that moves at `rate`, with a Hann window.
