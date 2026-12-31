@@ -9,6 +9,7 @@ The repository uses SemVer derived from the git graph. Nobody types the working 
 - Other version-like tags are not part of the product version contract.
 
 A push of a `vX.Y.Z` tag builds the macOS app and attaches its zip file to the GitHub release of that tag.
+The released app has an ad hoc signature and is not notarized. So macOS asks the user to permit the app at its first start.
 
 ## Derived versions
 
