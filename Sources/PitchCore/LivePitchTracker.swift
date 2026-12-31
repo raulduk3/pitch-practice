@@ -4,11 +4,14 @@ public struct LivePitchTracker: Sendable {
     static let continuityTolerance = 0.02
 
     public let yin: YIN
+    /// The seconds of the clock of the caller in one second of signal. It is the rate of a song that plays at a lower tempo.
+    public let timeScale: Double
     private var pending: [Float] = []
     private var pendingTime = 0.0
 
-    public init(sampleRate: Double) {
+    public init(sampleRate: Double, timeScale: Double = 1) {
         yin = YIN(sampleRate: sampleRate)
+        self.timeScale = timeScale
     }
 
     public mutating func reset() {
@@ -17,7 +20,7 @@ public struct LivePitchTracker: Sendable {
 
     /// `time` is the time of `samples[0]` on the clock of the caller. Each frame gets its time on the same clock.
     public mutating func add(_ samples: [Float], time: Double) -> [YINFrame] {
-        let pendingSeconds = Double(pending.count) / yin.sampleRate
+        let pendingSeconds = Double(pending.count) / yin.sampleRate * timeScale
         if pending.isEmpty || abs(time - (pendingTime + pendingSeconds)) > Self.continuityTolerance {
             pending.removeAll(keepingCapacity: true)
             pendingTime = time
@@ -26,10 +29,13 @@ public struct LivePitchTracker: Sendable {
             pendingTime = time - pendingSeconds
         }
         pending += samples
-        let frames = yin.frames(in: pending, startTime: pendingTime)
+        var frames = yin.frames(in: pending)
+        for index in frames.indices {
+            frames[index].time = pendingTime + frames[index].time * timeScale
+        }
         let used = yin.consumed(sampleCount: pending.count)
         pending.removeFirst(used)
-        pendingTime += Double(used) / yin.sampleRate
+        pendingTime += Double(used) / yin.sampleRate * timeScale
         return frames
     }
 }

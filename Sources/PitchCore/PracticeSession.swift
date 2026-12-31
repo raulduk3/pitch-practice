@@ -11,7 +11,7 @@ public struct PracticeResult: Codable, Sendable, Equatable {
     /// One element for each note of the reference, in the same sequence.
     public var scores: [NoteScore?]
     public var toleranceCents: Double
-    /// The transposition of the session. The reference pitch of each sample and each score has it.
+    /// The transposition and the tempo of the session. The reference pitch of each sample and each score has the transposition.
     public var settings: PracticeSettings
 
     public init(
@@ -78,13 +78,14 @@ public struct PracticeSession: Sendable {
     }
 
     /// The time of each frame is the song time of the playback clock at the capture.
+    /// The device delay is a time of the clock, so its song time is shorter at a lower tempo.
     /// Frames outside the state `playing` are ignored.
     @discardableResult
     public mutating func add(_ frames: [YINFrame]) -> [ComparisonSample] {
         guard state == .playing else { return [] }
         var emitted: [ComparisonSample] = []
         for var frame in frames {
-            frame.time -= delay.total
+            frame.time -= delay.total * settings.rate
             emitted += grid.add(frame)
         }
         samples += emitted
