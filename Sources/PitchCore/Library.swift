@@ -47,6 +47,13 @@ public struct Library: Sendable {
         try write(song, to: Self.songFile, id: song.id)
     }
 
+    /// Saves the transposition of a song with the song. A value outside the range becomes the nearest limit.
+    public func setTransposition(_ semitones: Int, of id: String) throws {
+        guard var song = song(id: id) else { throw CocoaError(.fileNoSuchFile) }
+        song.transposeSemitones = Transposition.clamped(semitones)
+        try save(song)
+    }
+
     public func files(of id: String) -> Set<String> {
         Set((try? FileManager.default.contentsOfDirectory(atPath: folder(of: id).path)) ?? [])
     }

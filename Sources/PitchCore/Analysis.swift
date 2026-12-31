@@ -16,7 +16,7 @@ extension Analysis {
     /// The same curve and notes, moved by semitones. Times do not change.
     public func transposed(semitones: Double) -> Analysis {
         guard semitones != 0 else { return self }
-        let factor = pow(2, semitones / 12)
+        let factor = Transposition.ratio(semitones: semitones)
         var result = self
         for index in result.samples.indices {
             result.samples[index].hz = result.samples[index].hz.map { $0 * factor }

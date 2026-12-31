@@ -11,30 +11,42 @@ public struct PracticeResult: Codable, Sendable, Equatable {
     /// One element for each note of the reference, in the same sequence.
     public var scores: [NoteScore?]
     public var toleranceCents: Double
+    /// The transposition of the session. The reference pitch of each sample and each score has it.
+    public var settings: PracticeSettings
 
-    public init(samples: [ComparisonSample], scores: [NoteScore?], toleranceCents: Double) {
+    public init(
+        samples: [ComparisonSample],
+        scores: [NoteScore?],
+        toleranceCents: Double,
+        settings: PracticeSettings = PracticeSettings()
+    ) {
         self.samples = samples
         self.scores = scores
         self.toleranceCents = toleranceCents
+        self.settings = settings
     }
 }
 
 /// One practice of one song: live pitch frames go in, comparison samples and the score of each note come out.
 public struct PracticeSession: Sendable {
+    /// The analysis of the song at the transposition of the session.
     public let reference: Analysis
+    public let settings: PracticeSettings
     public var delay: DeviceDelay
     public var toleranceCents: Double
     public private(set) var state = PracticeState.idle
     public private(set) var samples: [ComparisonSample] = []
     private var grid: LiveGrid
 
-    /// For a transposed song, give the transposed analysis.
+    /// `song` is the analysis of the song in its original key. The session moves it by the transposition of `settings`.
     public init(
-        reference: Analysis,
+        reference song: Analysis,
         delay: DeviceDelay = DeviceDelay(),
-        toleranceCents: Double = NoteScorer.defaultToleranceCents
+        toleranceCents: Double = NoteScorer.defaultToleranceCents,
+        settings: PracticeSettings = PracticeSettings()
     ) {
-        self.reference = reference
+        reference = song.transposed(semitones: Double(settings.transposeSemitones))
+        self.settings = settings
         self.delay = delay
         self.toleranceCents = toleranceCents
         grid = LiveGrid(reference: reference)
@@ -85,7 +97,7 @@ public struct PracticeSession: Sendable {
     }
 
     public var result: PracticeResult {
-        PracticeResult(samples: samples, scores: scores(), toleranceCents: toleranceCents)
+        PracticeResult(samples: samples, scores: scores(), toleranceCents: toleranceCents, settings: settings)
     }
 
     private mutating func move(from allowed: [PracticeState], to next: PracticeState) -> Bool {
