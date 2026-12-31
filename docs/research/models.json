@@ -15,7 +15,7 @@
       "open_decisions": [
         "The goal says that the program downloads nothing. Each path needs the model weights one time. The owner must accept one download of the model on first use, or supply the model file by a different method.",
         "The license of the HTDemucs weights is not clear (see license_summary). Do not put the weights in the repository or in a release.",
-        "The model needs macOS 15 or later (Core ML specification version 9). The package platform is macOS 14 at this time."
+        "The model needs macOS 15 or later (Core ML specification version 9). The package platform is macOS 15."
       ]
     },
     "pitch": {
