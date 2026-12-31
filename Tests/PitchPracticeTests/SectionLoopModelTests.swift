@@ -19,7 +19,7 @@ private func model(_ made: Made) -> PracticeModel {
         load: { _ in toneMaterial(seconds: 3) },
         permission: { true },
         makeEngine: {
-            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: made.microphone, output: .offline)
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: made.microphone, output: .offline, toleranceCents: $1)
             made.engines.append(engine)
             return engine
         }
@@ -194,7 +194,7 @@ func passTablesAndSectionBandDrawFromFixedData(scheme: ColorScheme) throws {
     #expect(bitmap.pixelsHigh > 200)
 
     let marks = PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
-        load: { _ in toneMaterial() }, permission: { true }, makeEngine: { _ in throw CocoaError(.featureUnsupported) }
+        load: { _ in toneMaterial() }, permission: { true }, makeEngine: { _, _ in throw CocoaError(.featureUnsupported) }
     ))
     marks.sectionLoop.setStart(5.2)
     marks.sectionLoop.setEnd(8.9)

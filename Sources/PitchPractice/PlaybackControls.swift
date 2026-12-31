@@ -34,6 +34,19 @@ struct PlaybackControls: View {
                 }
             }
             GridRow {
+                Text("Tolerance")
+                HStack(spacing: 12) {
+                    Stepper(
+                        PracticeText.tolerance(model.toleranceCents),
+                        value: Binding(get: { model.toleranceCents }, set: { model.setTolerance($0) }),
+                        in: Tolerance.range,
+                        step: Tolerance.step
+                    )
+                    Button("Standard Tolerance") { model.setTolerance(Tolerance.standard) }
+                        .disabled(model.toleranceCents == Tolerance.standard)
+                }
+            }
+            GridRow {
                 Text("")
                 Text("A change during practice starts a new session at the same song time.")
                     .font(.caption)

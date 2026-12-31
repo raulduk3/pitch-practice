@@ -26,7 +26,7 @@ private func practiceModel(_ session: Session, library: Library) -> PracticeMode
         load: { _ in toneMaterial() },
         permission: { true },
         makeEngine: {
-            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: session.microphone, output: .offline)
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: session.microphone, output: .offline, toleranceCents: $1)
             session.engines.append(engine)
             return engine
         },
@@ -78,6 +78,46 @@ private func practiceModel(_ session: Session, library: Library) -> PracticeMode
     let pitch = YIN(sampleRate: 44_100).frames(in: Array(heard[4410..<48_510])).filter(\.isVoiced).map { abs(Cents.between($0.hz, and: 220)) }
     #expect(pitch.count > 50)
     #expect((pitch.max() ?? .infinity) < 3)
+}
+
+@MainActor
+@Test func toleranceOfTheSingerScoresTheSessionAndIsSavedWithTheTake() async throws {
+    let root = try temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let library = Library(root: root)
+    let session = Session()
+    let model = practiceModel(session, library: library)
+    await model.load()
+    #expect(model.toleranceCents == 25)
+    model.setTolerance(400)
+    #expect(model.toleranceCents == 100)
+    model.setTolerance(1)
+    #expect(model.toleranceCents == 5)
+    model.setTolerance(50)
+    let sharpBy40Cents = 220 * pow(2, 40.0 / 1200)
+
+    await model.start()
+    try sing(session.engines[0], microphone: session.microphone, hz: sharpBy40Cents, blocks: 0..<10)
+    model.setTolerance(25)
+    #expect(session.engines.count == 2)
+    #expect(session.engines[0].state == .finished)
+    #expect(model.state == .playing)
+    let wide = try library.take(try #require(model.lastTake).id, of: song.id)
+    #expect(wide.info.toleranceCents == 50)
+    #expect(try #require(wide.scores.first??.percentInTolerance) > 40)
+
+    try sing(session.engines[1], microphone: session.microphone, hz: sharpBy40Cents, blocks: 0..<10)
+    model.stop()
+    #expect(model.result?.toleranceCents == 25)
+    let narrow = try library.take(try #require(model.lastTake).id, of: song.id)
+    #expect(narrow.id != wide.id)
+    #expect(narrow.info.toleranceCents == 25)
+    let score = try #require(narrow.scores.first ?? nil)
+    #expect(score.percentInTolerance == 0)
+    #expect(abs(try #require(score.medianSignedCents) - 40) < 3)
+
+    model.setTolerance(30)
+    #expect(session.engines.count == 2)
 }
 
 @MainActor

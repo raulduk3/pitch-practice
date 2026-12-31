@@ -52,6 +52,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 <!-- id: SRS-PR-05 | sdd: SDD-1.1.5 -->
 
 - Behavior: The default tolerance is ±25 cents.
+- Behavior: The singer sets the tolerance from ±5 cents to ±100 cents. One session has one tolerance, and a take keeps it.
 - Verified by: Against 440 Hz, check 440 Hz (100%), 880 Hz (+1200 cents, 0%) and half silence after a correct half (50%).
 
 **PR-07.** The system MUST take each audio file from one intake folder into the library and prepare it for practice with no further action.

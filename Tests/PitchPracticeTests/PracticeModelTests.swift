@@ -47,7 +47,7 @@ private func model(requests: Requests, permitted: Bool = true) -> PracticeModel 
             return permitted
         },
         makeEngine: {
-            try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SilentMicrophone(), output: .offline)
+            try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SilentMicrophone(), output: .offline, toleranceCents: $1)
         }
     ))
 }
@@ -111,7 +111,7 @@ private func model(requests: Requests, permitted: Bool = true) -> PracticeModel 
     let model = PracticeModel(song: song, dependencies: PracticeModel.Dependencies(
         load: { _ in throw AudioFileError.unreadable },
         permission: { true },
-        makeEngine: { _ in throw PracticeEngineError.noMicrophone }
+        makeEngine: { _, _ in throw PracticeEngineError.noMicrophone }
     ))
     await model.load()
     #expect(model.material == .failed("The song could not be opened: The file is not an audio file that this Mac can read."))
@@ -169,7 +169,7 @@ private func settingsModel(stored: Int? = nil, engines: Engines = Engines(), sav
         },
         permission: { true },
         makeEngine: {
-            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SilentMicrophone(), output: .offline)
+            let engine = try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SilentMicrophone(), output: .offline, toleranceCents: $1)
             engines.made.append(engine)
             return engine
         },

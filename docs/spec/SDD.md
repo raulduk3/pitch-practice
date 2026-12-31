@@ -67,7 +67,7 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Keep the emitted samples as the result of the session, and score each note from them.
 
 #### SDD-1.1.5 Note accuracy
-<!-- id: SDD-1.1.5 | implements: SRS-PR-05 | code: Sources/PitchCore/NoteScorer.swift#NoteScorer | tests: Tests/PitchCoreTests/NoteScorerTests.swift -->
+<!-- id: SDD-1.1.5 | implements: SRS-PR-05 | code: Sources/PitchCore/NoteScorer.swift#NoteScorer, Sources/PitchPractice/PracticeModel.swift#PracticeModel | tests: Tests/PitchCoreTests/NoteScorerTests.swift, Tests/PitchPracticeTests/TakesTests.swift -->
 
 - Use twelve-tone equal temperament with A4 at 440 Hz for labels only.
 - Compute cents as 1200 × log₂(live Hz / reference Hz) without rounding or octave reduction.
@@ -76,6 +76,8 @@ How Pitch Practice meets each requirement, item by item, with the code and tests
 - Divide time within tolerance by reliable target duration, including missed time in the denominator.
 - Exclude rests and uncertain targets.
 - Return no score for zero target duration and no error statistics without valid pairs.
+- The practice view has one tolerance control with steps of 5 cents. The note display uses the same value for the height of each target bar.
+- Keep one tolerance for one session. A change during practice ends the session and starts a new session at the same song time.
 
 #### SDD-1.1.6 Intake folder
 <!-- id: SDD-1.1.6 | implements: SRS-PR-07 | code: Sources/PitchAudio/IntakeWatcher.swift#IntakeWatcher | tests: Tests/PitchAudioTests/ImportPipelineTests.swift -->

@@ -31,7 +31,8 @@ final class PracticeModel {
         var load: @Sendable (Song) throws -> PracticeMaterial
         /// Called only when the singer starts practice.
         var permission: @Sendable () async -> Bool
-        var makeEngine: @MainActor (PracticeMaterial) throws -> PracticeEngine
+        /// The second value is the tolerance of the session in cents.
+        var makeEngine: @MainActor (PracticeMaterial, Double) throws -> PracticeEngine
         var saveTransposition: @Sendable (Song, Int) throws -> Void = { _, _ in }
         /// Nil saves no take.
         var takeKeeper: @MainActor (Song) -> TakeKeeper? = { _ in nil }
@@ -46,7 +47,9 @@ final class PracticeModel {
                     )
                 },
                 permission: { isSmokeTest ? false : await MicrophonePermission.request() },
-                makeEngine: { try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SystemMicrophone()) },
+                makeEngine: {
+                    try PracticeEngine(song: $0.audio, analysis: $0.analysis, microphone: SystemMicrophone(), toleranceCents: $1)
+                },
                 saveTransposition: { song, semitones in try library.setTransposition(semitones, of: song.id) },
                 takeKeeper: { TakeKeeper(library: library, songID: $0.id) }
             )
@@ -67,6 +70,8 @@ final class PracticeModel {
     private(set) var transposeSemitones: Int
     /// The tempo of the practice as a percentage. It belongs to this view and is not saved. `setTempo` changes it.
     private(set) var tempoPercent = 100
+    /// The tolerance of the scores in cents. It belongs to this view and is not saved. `setTolerance` changes it.
+    private(set) var toleranceCents = Tolerance.standard
     /// The last complete session. A take is made from it.
     private(set) var result: PracticeResult?
     let sectionLoop = SectionLoopModel()
@@ -139,6 +144,14 @@ final class PracticeModel {
         restartSession()
     }
 
+    /// One session has one tolerance, so a change during practice ends the session and starts a new one at the same song time.
+    func setTolerance(_ cents: Int) {
+        let cents = Tolerance.clamped(cents)
+        guard cents != toleranceCents else { return }
+        toleranceCents = cents
+        restartSession()
+    }
+
     /// Saves the transposition with the song. One session has one transposition,
     /// so a change during practice ends the session and starts a new one at the same song time.
     func setTransposition(_ semitones: Int) {
@@ -173,7 +186,7 @@ final class PracticeModel {
     }
 
     private func begin(_ loaded: PracticeMaterial, at time: Double) throws {
-        let engine = try dependencies.makeEngine(loaded)
+        let engine = try dependencies.makeEngine(loaded, Double(toleranceCents))
         engine.songSignal = signal
         engine.monitoring = monitoring
         engine.delayOffset = delayOffsetMilliseconds / 1000

@@ -57,6 +57,10 @@ enum PracticeText {
         }
     }
 
+    static func tolerance(_ cents: Int) -> String {
+        "±\(cents) cents"
+    }
+
     /// The key shift of a transposition, with the name of its interval.
     static func transposition(_ semitones: Int) -> String {
         let count = abs(semitones)
