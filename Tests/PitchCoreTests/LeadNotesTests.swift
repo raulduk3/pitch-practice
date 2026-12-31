@@ -120,3 +120,42 @@ func restIsNoNote(kind: Int) {
     let score = NoteScorer.score(reference: analysis, live: analysis.samples)
     #expect(score.first??.percentInTolerance == 100)
 }
+
+/// A voice-like tone of 8 harmonics. `level` gives the level at each time in seconds.
+private func voice(_ hz: Double, seconds: Double, level: (Double) -> Double) -> [Double] {
+    let harmonics = [1.0, 0.8, 0.9, 0.5, 0.35, 0.25, 0.15, 0.1]
+    return (0..<Int(seconds * 44_100)).map { index in
+        let phase = 2 * Double.pi * hz * Double(index) / 44_100
+        let value = harmonics.enumerated().reduce(0.0) { $0 + $1.element * sin(Double($1.offset + 1) * phase) }
+        return level(Double(index) / 44_100) * value / harmonics.reduce(0, +)
+    }
+}
+
+@Test func duetGivesTheLeadNotesWhereOneVoiceIsClearAndUncertainMarksWhereTwoVoicesMix() {
+    let lead = 220.0
+    let second = 311.13
+    // Lead alone, lead with a second voice 14 dB below it, both voices 3 dB apart, then the second voice alone.
+    let first = voice(lead, seconds: 4) { $0 < 3 ? 0.5 : 0 }
+    let other = voice(second, seconds: 4) { $0 < 1 ? 0 : $0 < 2 ? 0.1 : $0 < 3 ? 0.35 : 0.5 }
+    let analysis = LeadNotes.analysis(of: zip(first, other).map { Float($0 + $1) }, sampleRate: 44_100)
+
+    let clear = analysis.notes.filter { !$0.uncertain }
+    #expect(clear.count == 2)
+    if clear.count == 2 {
+        #expect(abs(Cents.between(clear[0].hz, and: lead)) < 5)
+        #expect(clear[0].start < 0.05)
+        #expect(abs(clear[0].end - 2) < 0.05)
+        #expect(abs(Cents.between(clear[1].hz, and: second)) < 5)
+        #expect(abs(clear[1].start - 3) < 0.05)
+        #expect(clear[1].end > 3.95)
+    }
+
+    let unclear = analysis.notes.filter(\.uncertain)
+    #expect(!unclear.isEmpty)
+    #expect(unclear.allSatisfy { $0.start > 1.95 && $0.end < 3.05 })
+    #expect(unclear.reduce(0) { $0 + $1.end - $1.start } > 0.9)
+
+    let mixed = analysis.samples.filter { $0.time > 2.05 && $0.time < 2.95 }
+    #expect(mixed.count > 80)
+    #expect(mixed.allSatisfy { $0.hz == nil && $0.confidence >= 0.5 })
+}

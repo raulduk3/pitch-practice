@@ -37,6 +37,7 @@ What Pitch Practice must do, stated as requirements that a reader can verify.
 <!-- id: SRS-PR-02 | sdd: SDD-1.1.2 -->
 
 - Verified by: Compare a solo glide and a duet with known pitches and mark uncertain intervals for review.
+- Limits: The uncertain mark is measured for a second voice from 3 dB to 4 dB below the lead, with no common period. Two voices at equal level can read as a rest or as one note at their common period.
 
 **PR-03.** The singer MUST be able to hear the uncorrected microphone with either the original mix or the accompaniment through headphones.
 <!-- id: SRS-PR-03 | sdd: SDD-1.1.3 -->
